@@ -62,10 +62,14 @@ services:
       GeoIp__DatabasePath: /app/data/dbip-city-lite.mmdb
       Integrations__AlertsEnergy__Token: ${ALERTS_ENERGY_TOKEN:-}
       Integrations__AlertsInUa__Token: ${ALERTS_IN_UA_TOKEN:-}
+      Integrations__Fcm__ServiceAccountJson: ${FCM_SERVICE_ACCOUNT_JSON:-}
+      Integrations__Smtp__Host: ${SMTP_HOST:-}
+      Integrations__Smtp__Port: ${SMTP_PORT:-587}
+      Integrations__Smtp__User: ${SMTP_USER:-}
+      Integrations__Smtp__Password: ${SMTP_PASSWORD:-}
+      Integrations__Smtp__From: ${SMTP_FROM:-ModeSync <noreply@modesync.app>}
       Integrations__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       Integrations__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
-      Integrations__Fcm__CredentialsJson: ${FCM_CREDENTIALS_JSON:-}
-      Integrations__Email__SmtpUrl: ${SMTP_URL:-}
     volumes:
       - geoip:/app/data
     ports:

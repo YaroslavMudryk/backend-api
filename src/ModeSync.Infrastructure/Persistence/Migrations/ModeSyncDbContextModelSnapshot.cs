@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0029_Notifications";
+    public override string LastMigrationId => "0030_DeviceTokens";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2351,6 +2351,62 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("tags");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Notifications.DeviceToken", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("LastSeenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_seen_at");
+
+                b.Property<string>("Platform")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("platform");
+
+                b.Property<Guid>("SessionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("session_id");
+
+                b.Property<string>("Sound")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("sound");
+
+                b.Property<string>("Token")
+                    .IsRequired()
+                    .HasMaxLength(4096)
+                    .HasColumnType("character varying(4096)")
+                    .HasColumnName("token");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<bool>("Vibrate")
+                    .HasColumnType("boolean")
+                    .HasColumnName("vibrate");
+
+                b.HasKey("Id")
+                    .HasName("pk_device_tokens");
+
+                b.HasIndex("SessionId")
+                    .HasDatabaseName("ix_device_tokens_session_id");
+
+                b.HasIndex("Token")
+                    .IsUnique()
+                    .HasDatabaseName("ix_device_tokens_token");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_device_tokens_user_id");
+
+                b.ToTable("device_tokens");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Notifications.Notification", b =>
             {
                 b.Property<Guid>("Id")
@@ -2603,7 +2659,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                         Name = "Усе",
                         NameEn = "Everything",
                         SortOrder = 1,
-                        Types = new List<string> { "task.reminder", "task.assigned", "task.completed_by_other", "task.overdue", "task.my_turn", "event.reminder", "event.changed", "reminder.custom", "debt.due_soon", "debt.created", "debt.payment_pending", "debt.repaid", "shopping.assigned", "shopping.item_bought", "budget.exceeded", "announcement.created", "announcement.important", "poll.created", "poll.result", "comment.created", "power.off_soon", "power.state_changed", "power.schedule_changed", "alert.started", "alert.ended", "weather.danger", "fx.changed", "sharing.invited", "sharing.role_changed", "sharing.member_joined", "system.announcement", "system.pause_summary", "security.new_sign_in", "security.account_blocked", "security.admin_action", "system.integration_failing" }
+                        Types = new List<string> { "task.reminder", "task.assigned", "task.completed_by_other", "task.overdue", "task.my_turn", "event.reminder", "event.changed", "reminder.custom", "debt.due_soon", "debt.created", "debt.payment_pending", "debt.repaid", "shopping.assigned", "shopping.item_bought", "budget.exceeded", "announcement.created", "announcement.important", "poll.created", "poll.result", "comment.created", "power.off_soon", "power.state_changed", "power.schedule_changed", "alert.started", "alert.ended", "weather.danger", "fx.changed", "sharing.invited", "sharing.role_changed", "sharing.member_joined", "system.announcement", "system.pause_summary", "system.test_push", "security.new_sign_in", "security.account_blocked", "security.admin_action", "system.integration_failing" }
                     },
                     new
                     {
@@ -3017,6 +3073,17 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     new
                     {
                         Key = "system.pause_summary",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "System",
+                        IsAlert = false,
+                        Policy = "Mandatory"
+                    },
+                    new
+                    {
+                        Key = "system.test_push",
                         AllowedInQuietHours = false,
                         Audience = "User",
                         DefaultChannels = new List<string> { "PUSH", "IN_APP" },
@@ -6640,6 +6707,23 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_tags_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.DeviceToken", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.UserSession", null)
+                    .WithMany()
+                    .HasForeignKey("SessionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_device_tokens_user_sessions_session_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_device_tokens_users_user_id");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Notifications.Notification", b =>

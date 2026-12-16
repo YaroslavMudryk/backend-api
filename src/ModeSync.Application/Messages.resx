@@ -297,4 +297,37 @@
   <data name="notify.alert_ended" xml:space="preserve">
     <value>Відбій тривоги</value>
   </data>
+  <data name="email.intro.sharing.invited" xml:space="preserve">
+    <value>Вас запросили до локації в ModeSync</value>
+  </data>
+  <data name="email.intro.sharing.role_changed" xml:space="preserve">
+    <value>Вашу роль у локації змінено</value>
+  </data>
+  <data name="email.intro.sharing.member_joined" xml:space="preserve">
+    <value>У вашій локації новий учасник</value>
+  </data>
+  <data name="email.intro.system.announcement" xml:space="preserve">
+    <value>Повідомлення від ModeSync</value>
+  </data>
+  <data name="email.intro.security.new_sign_in" xml:space="preserve">
+    <value>Вхід у ваш акаунт ModeSync з нового пристрою</value>
+  </data>
+  <data name="email.intro.security.account_blocked" xml:space="preserve">
+    <value>Ваш акаунт ModeSync заблоковано</value>
+  </data>
+  <data name="email.intro.security.admin_action" xml:space="preserve">
+    <value>Адміністратор змінив ваш акаунт ModeSync</value>
+  </data>
+  <data name="email.intro.system.integration_failing" xml:space="preserve">
+    <value>Збій інтеграції ModeSync</value>
+  </data>
+  <data name="email.footer" xml:space="preserve">
+    <value>Ви отримали цей лист, бо ввімкнули сповіщення поштою в ModeSync. Змінити це можна в налаштуваннях сповіщень.</value>
+  </data>
+  <data name="notify.test_push" xml:space="preserve">
+    <value>Тестове сповіщення</value>
+  </data>
+  <data name="error.test_push_limit" xml:space="preserve">
+    <value>Не більше 3 тестових сповіщень на годину</value>
+  </data>
 </root>

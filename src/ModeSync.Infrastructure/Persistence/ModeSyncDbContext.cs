@@ -139,6 +139,8 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
 
     public DbSet<NotificationDelivery> NotificationDeliveries => Set<NotificationDelivery>();
 
+    public DbSet<DeviceToken> DeviceTokens => Set<DeviceToken>();
+
     public DbSet<Debt> Debts => Set<Debt>();
 
     public DbSet<DebtPayment> DebtPayments => Set<DebtPayment>();

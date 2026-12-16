@@ -69,7 +69,7 @@ public sealed record NotificationTypeRequest(NotificationPolicy? Policy = null, 
 /// Центр сповіщень, матриця «тип × канал», тихі години, дайджести, пауза (акаунт або пристрій), готові профілі
 /// й профіль кожного пристрою; для адміна — політики типів і склад системних профілів.
 /// </summary>
-public static class NotificationEndpoints
+public static partial class NotificationEndpoints
 {
     public static void MapNotificationEndpoints(this RouteGroupBuilder api)
     {
@@ -89,6 +89,7 @@ public static class NotificationEndpoints
         group.MapPost("/notification-presets/{id:guid}/apply", ApplyPreset);
         group.MapGet("/me/sessions/{session}/notification-profile", DeviceProfile);
         group.MapPatch("/me/sessions/{session}/notification-profile", UpdateDeviceProfile);
+        MapDeviceEndpoints(group);
     }
 
     public static void MapAdminNotifications(this RouteGroupBuilder admin)
@@ -97,6 +98,7 @@ public static class NotificationEndpoints
         group.MapGet("/notification-types", async (ModeSyncDbContext db, CancellationToken ct) => await db.NotificationTypes.AsNoTracking().OrderBy(t => t.Group).ThenBy(t => t.Key).ToListAsync(ct));
         group.MapPatch("/notification-types/{key}", UpdateType);
         group.MapPut("/notification-presets/{id:guid}", UpdateSystemPreset);
+        group.MapGet("/notification-stats", Stats);
     }
 
     private static async Task<List<NotificationResponse>> List(

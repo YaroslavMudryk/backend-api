@@ -18,17 +18,22 @@ public sealed class StreamOptions
 }
 
 /// <summary>Одне SSE-з'єднання: локації користувача (оновлюються при зміні членства) і черга подій до відправлення.</summary>
-public sealed class StreamConnection(Guid userId)
+public sealed class StreamConnection(Guid userId, Guid? sessionId = null)
 {
     public Guid Id { get; } = Guid.CreateVersion7();
 
     public Guid UserId { get; } = userId;
 
+    public Guid? SessionId { get; } = sessionId;
+
     public HashSet<Guid> Locations { get; set; } = [];
 
     public Channel<ChangeMessage> Queue { get; } = Channel.CreateBounded<ChangeMessage>(new BoundedChannelOptions(1000) { FullMode = BoundedChannelFullMode.DropOldest });
 
-    public bool Sees(ChangeMessage m) => (m.LocationId is { } l && Locations.Contains(l)) || m.RelatedUserId == UserId;
+    /// <summary>Сповіщення (<c>notification</c>) адресоване конкретному пристрою — лише його з'єднанням.</summary>
+    public bool Sees(ChangeMessage m) => m.Type == "notification"
+        ? m.RelatedUserId == UserId && (m.SessionId is null || m.SessionId == SessionId)
+        : (m.LocationId is { } l && Locations.Contains(l)) || m.RelatedUserId == UserId;
 }
 
 /// <summary>
@@ -89,9 +94,9 @@ public sealed class StreamHub(IConnectionMultiplexer redis, IServiceScopeFactory
         }
     }
 
-    public async Task<StreamConnection> OpenAsync(Guid userId, CancellationToken ct)
+    public async Task<StreamConnection> OpenAsync(Guid userId, CancellationToken ct, Guid? sessionId = null)
     {
-        var connection = new StreamConnection(userId) { Locations = await LocationsAsync(userId, ct) };
+        var connection = new StreamConnection(userId, sessionId) { Locations = await LocationsAsync(userId, ct) };
         connections[connection.Id] = connection;
         return connection;
     }

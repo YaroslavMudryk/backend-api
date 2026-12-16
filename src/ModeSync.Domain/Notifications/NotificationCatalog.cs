@@ -10,6 +10,7 @@ public static class NotificationCatalog
     public const string AccountBlocked = "security.account_blocked";
     public const string AdminAction = "security.admin_action";
     public const string SystemAnnouncement = "system.announcement";
+    public const string TestPush = "system.test_push";
 
     private static readonly string[] PushInApp = [NotificationChannels.Push, NotificationChannels.InApp];
     private static readonly string[] InAppOnly = [NotificationChannels.InApp];
@@ -50,6 +51,7 @@ public static class NotificationCatalog
         T("sharing.member_joined", NotificationGroup.Sharing, Everything),
         T(SystemAnnouncement, NotificationGroup.System, Everything),
         T(PauseSummary, NotificationGroup.System, PushInApp, mandatory: true),
+        T(TestPush, NotificationGroup.System, PushInApp, mandatory: true),
         T(NewSignIn, NotificationGroup.System, Everything, mandatory: true),
         T(AccountBlocked, NotificationGroup.System, [NotificationChannels.Email], mandatory: true),
         T(AdminAction, NotificationGroup.System, [NotificationChannels.InApp, NotificationChannels.Email], mandatory: true),

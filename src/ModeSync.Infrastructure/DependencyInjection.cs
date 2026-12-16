@@ -2,10 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using ModeSync.Application;
 using ModeSync.Infrastructure.Alerts;
 using ModeSync.Infrastructure.GeoIp;
 using ModeSync.Infrastructure.Integrations;
+using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
 using ModeSync.Infrastructure.Reminders;
 using ModeSync.Infrastructure.Power;
@@ -47,6 +49,13 @@ public static class DependencyInjection
             client.MaxResponseContentBufferSize = 2_000_000;
             client.DefaultRequestHeaders.UserAgent.ParseAdd("ModeSync/1.0 (+power schedules)");
         }).ConfigurePrimaryHttpMessageHandler(PublicOnlyConnect.Handler);
+        services.Configure<FcmOptions>(configuration.GetSection(FcmOptions.Section));
+        services.AddHttpClient(nameof(FcmPushSender), client => client.Timeout = TimeSpan.FromSeconds(10));
+        // Одиночка: OAuth-токен FCM живе годину й перевикористовується.
+        services.AddSingleton<IPushSender>(sp => new FcmPushSender(
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(FcmPushSender)), sp.GetRequiredService<IOptions<FcmOptions>>(), sp.GetRequiredService<TimeProvider>()));
+        services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.Section));
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
         services.AddDbContext<ModeSyncDbContext>((sp, options) => options
             .UseNpgsql(configuration.GetConnectionString("Postgres"))
             .UseModeSyncConventions()

@@ -37,7 +37,7 @@ public static class StreamEndpoints
             return;
         }
 
-        var connection = await hub.OpenAsync(userId, ct);
+        var connection = await hub.OpenAsync(userId, ct, sessionId);
         try
         {
             http.Response.ContentType = "text/event-stream";
@@ -54,7 +54,12 @@ public static class StreamEndpoints
                 try
                 {
                     var change = await connection.Queue.Reader.ReadAsync(wait.Token);
-                    if (change.Seq > sent)
+                    if (change.Type == "notification")
+                    {
+                        // Спливаюче сповіщення: без id, щоб не зсувати Last-Event-ID журналу змін.
+                        await WriteAsync(http, $"event: notification\ndata: {change.Changes?.ToJsonString(ChangeJournalInterceptor.Json)}\n\n", ct);
+                    }
+                    else if (change.Seq > sent)
                     {
                         await WriteAsync(http, Event(change), ct);
                         sent = change.Seq;

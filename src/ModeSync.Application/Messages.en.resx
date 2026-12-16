@@ -297,4 +297,37 @@
   <data name="notify.alert_ended" xml:space="preserve">
     <value>All clear</value>
   </data>
+  <data name="email.intro.sharing.invited" xml:space="preserve">
+    <value>You were invited to a location in ModeSync</value>
+  </data>
+  <data name="email.intro.sharing.role_changed" xml:space="preserve">
+    <value>Your role in a location changed</value>
+  </data>
+  <data name="email.intro.sharing.member_joined" xml:space="preserve">
+    <value>A new member joined your location</value>
+  </data>
+  <data name="email.intro.system.announcement" xml:space="preserve">
+    <value>A message from ModeSync</value>
+  </data>
+  <data name="email.intro.security.new_sign_in" xml:space="preserve">
+    <value>New sign-in to your ModeSync account</value>
+  </data>
+  <data name="email.intro.security.account_blocked" xml:space="preserve">
+    <value>Your ModeSync account was blocked</value>
+  </data>
+  <data name="email.intro.security.admin_action" xml:space="preserve">
+    <value>An administrator changed your ModeSync account</value>
+  </data>
+  <data name="email.intro.system.integration_failing" xml:space="preserve">
+    <value>A ModeSync integration is failing</value>
+  </data>
+  <data name="email.footer" xml:space="preserve">
+    <value>You get this email because email notifications are on in ModeSync. Change it in notification settings.</value>
+  </data>
+  <data name="notify.test_push" xml:space="preserve">
+    <value>Test notification</value>
+  </data>
+  <data name="error.test_push_limit" xml:space="preserve">
+    <value>No more than 3 test notifications per hour</value>
+  </data>
 </root>

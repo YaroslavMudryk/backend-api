@@ -30,3 +30,33 @@ public class Notification
     /// <summary>Коли доставити (тихі години, дайджест); <c>null</c> — одразу.</summary>
     public DateTimeOffset? ScheduledFor { get; set; }
 }
+
+public enum DevicePlatform
+{
+    Ios,
+    Android,
+    Web,
+}
+
+/// <summary>Токен FCM пристрою (сесії), зі звуком і вібрацією саме цього пристрою.</summary>
+public class DeviceToken
+{
+    public const int TokenMaxLength = 4096;
+
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    public Guid UserId { get; set; }
+
+    public Guid SessionId { get; set; }
+
+    public DevicePlatform Platform { get; set; }
+
+    public required string Token { get; set; }
+
+    /// <summary>Звук тривоги: <c>loud</c> — гучний з обходом «Не турбувати» (за дозволом пристрою), <c>system</c> — системний.</summary>
+    public string Sound { get; set; } = "system";
+
+    public bool Vibrate { get; set; } = true;
+
+    public DateTimeOffset LastSeenAt { get; set; }
+}

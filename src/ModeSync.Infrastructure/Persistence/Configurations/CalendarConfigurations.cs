@@ -56,6 +56,20 @@ internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notif
     }
 }
 
+internal sealed class DeviceTokenConfiguration : IEntityTypeConfiguration<DeviceToken>
+{
+    public void Configure(EntityTypeBuilder<DeviceToken> builder)
+    {
+        builder.HasOne<User>().WithMany().HasForeignKey(t => t.UserId);
+        builder.HasOne<UserSession>().WithMany().HasForeignKey(t => t.SessionId).OnDelete(DeleteBehavior.Cascade);
+        builder.Property(t => t.Platform).HasMaxLength(10);
+        builder.Property(t => t.Token).HasMaxLength(DeviceToken.TokenMaxLength);
+        builder.Property(t => t.Sound).HasMaxLength(20);
+        builder.HasIndex(t => t.Token).IsUnique();
+        builder.HasIndex(t => t.SessionId);
+    }
+}
+
 internal sealed class NotificationTypeConfiguration : IEntityTypeConfiguration<NotificationType>
 {
     public void Configure(EntityTypeBuilder<NotificationType> builder)

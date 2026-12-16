@@ -20,7 +20,8 @@ namespace ModeSync.Infrastructure.Persistence;
 
 /// <summary>Подія для SSE, що йде між вузлами через Redis pub/sub.</summary>
 public sealed record ChangeMessage(
-    long Seq, string Type, string EntityType, Guid EntityId, Guid? LocationId, long Version, Guid? UserId, bool Restricted, Guid? RelatedUserId, JsonNode? Changes, DateTimeOffset At)
+    long Seq, string Type, string EntityType, Guid EntityId, Guid? LocationId, long Version, Guid? UserId, bool Restricted, Guid? RelatedUserId, JsonNode? Changes, DateTimeOffset At,
+    Guid? SessionId = null)
 {
     public static ChangeMessage From(EntityChange c) => new(
         c.Seq, c.Type, c.EntityType, c.EntityId, c.LocationId, c.Version, c.UserId, c.Restricted, c.RelatedUserId,

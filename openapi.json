@@ -7229,6 +7229,95 @@
         ]
       }
     },
+    "/me/sessions/{session}/push-token": {
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "parameters": [
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "parameters": [
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/me/sessions/{session}/test-push": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "parameters": [
+          {
+            "name": "session",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/admin/users": {
       "get": {
         "tags": [
@@ -7881,6 +7970,44 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PresetResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/notification-stats": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryStats"
                 }
               }
             }
@@ -8849,6 +8976,13 @@
           "at": {
             "type": "string",
             "format": "date-time"
+          },
+          "session_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -9510,11 +9644,94 @@
           "FORGIVEN"
         ]
       },
+      "DeliveryError": {
+        "required": [
+          "channel",
+          "error",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "DeliveryMode": {
         "enum": [
           "INSTANT",
           "HOURLY_DIGEST",
           "DAILY_DIGEST"
+        ]
+      },
+      "DeliveryStat": {
+        "required": [
+          "channel",
+          "status",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DeliveryStatus"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DeliveryStats": {
+        "required": [
+          "since",
+          "by_status",
+          "top_errors"
+        ],
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by_status": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryStat"
+            }
+          },
+          "top_errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryError"
+            }
+          }
+        }
+      },
+      "DeliveryStatus": {
+        "enum": [
+          "PENDING",
+          "DEFERRED",
+          "SENT",
+          "FAILED",
+          "SKIPPED"
         ]
       },
       "DeviceKind": {
@@ -9523,6 +9740,13 @@
           "TABLET",
           "DESKTOP",
           null
+        ]
+      },
+      "DevicePlatform": {
+        "enum": [
+          "IOS",
+          "ANDROID",
+          "WEB"
         ]
       },
       "DeviceProfileRequest": {
@@ -12974,6 +13198,36 @@
               {
                 "$ref": "#/components/schemas/ExpenseResponse"
               }
+            ]
+          }
+        }
+      },
+      "PushTokenRequest": {
+        "required": [
+          "platform",
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/DevicePlatform"
+          },
+          "token": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sound": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "vibrate": {
+            "type": [
+              "null",
+              "boolean"
             ]
           }
         }
