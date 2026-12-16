@@ -1,0 +1,3 @@
+[*.cs]
+# Назви тестів пишемо з підкресленнями: Method_does_something
+dotnet_diagnostic.CA1707.severity = none

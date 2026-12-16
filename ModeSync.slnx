@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ModeSync.Api/ModeSync.Api.csproj" />
+    <Project Path="src/ModeSync.Application/ModeSync.Application.csproj" />
+    <Project Path="src/ModeSync.Domain/ModeSync.Domain.csproj" />
+    <Project Path="src/ModeSync.Infrastructure/ModeSync.Infrastructure.csproj" />
+    <Project Path="src/ModeSync.Jobs/ModeSync.Jobs.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ModeSync.Tests.Integration/ModeSync.Tests.Integration.csproj" />
+    <Project Path="tests/ModeSync.Tests.Unit/ModeSync.Tests.Unit.csproj" />
+  </Folder>
+</Solution>
