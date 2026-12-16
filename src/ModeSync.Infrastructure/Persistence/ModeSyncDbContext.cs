@@ -9,6 +9,7 @@ using ModeSync.Domain.Jobs;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Power;
 using ModeSync.Domain.Rates;
+using ModeSync.Domain.Sync;
 using ModeSync.Domain.Tasks;
 using ModeSync.Domain.Users;
 using ModeSync.Domain.Weather;
@@ -88,6 +89,8 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
     public DbSet<PowerSettlementSearch> PowerSettlementSearches => Set<PowerSettlementSearch>();
 
     public DbSet<Integration> Integrations => Set<Integration>();
+
+    public DbSet<EntityChange> EntityChanges => Set<EntityChange>();
 
     public DbSet<IntegrationIncident> IntegrationIncidents => Set<IntegrationIncident>();
 

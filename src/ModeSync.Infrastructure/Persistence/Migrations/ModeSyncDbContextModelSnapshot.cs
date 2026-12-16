@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0018_IntegrationIncidents";
+    public override string LastMigrationId => "0019_EntityChanges";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1480,6 +1480,86 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_exchange_rates");
 
                 b.ToTable("exchange_rates");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Sync.EntityChange", b =>
+            {
+                var seq = b.Property<long>("Seq")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasColumnName("seq");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(seq);
+
+                b.Property<string>("Changes")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("changes");
+
+                b.Property<DateTimeOffset?>("ClientTs")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("client_ts");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("DeviceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("device_id");
+
+                b.Property<Guid>("EntityId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("entity_id");
+
+                b.Property<string>("EntityType")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("entity_type");
+
+                b.Property<Guid?>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<Guid?>("OpId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("op_id");
+
+                b.Property<Guid?>("RelatedUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("related_user_id");
+
+                b.Property<bool>("Restricted")
+                    .HasColumnType("boolean")
+                    .HasColumnName("restricted");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("type");
+
+                b.Property<Guid?>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<long>("Version")
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Seq")
+                    .HasName("pk_entity_changes");
+
+                b.HasIndex("CreatedAt")
+                    .HasDatabaseName("ix_entity_changes_created_at");
+
+                b.HasIndex("OpId")
+                    .HasDatabaseName("ix_entity_changes_op_id");
+
+                b.HasIndex("LocationId", "Seq")
+                    .HasDatabaseName("ix_entity_changes_location_id_seq");
+
+                b.ToTable("entity_changes");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Tasks.TaskActivity", b =>

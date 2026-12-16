@@ -8,6 +8,7 @@ using ModeSync.Api.Dev;
 using ModeSync.Api.Power;
 using ModeSync.Api.Profile;
 using ModeSync.Api.Rates;
+using ModeSync.Api.Stream;
 using ModeSync.Api.Sessions;
 using ModeSync.Api.Tasks;
 using ModeSync.Api.Users;
@@ -55,6 +56,9 @@ public class Program
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddJobs(builder.Configuration);
         builder.Services.AddApiAuth(builder.Configuration, builder.Environment);
+        builder.Services.Configure<StreamOptions>(builder.Configuration.GetSection("Stream"));
+        builder.Services.AddSingleton<StreamHub>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<StreamHub>());
         builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(options =>
         {
             options.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
@@ -149,6 +153,7 @@ public class Program
         api.MapRateEndpoints();
         api.MapWeatherEndpoints();
         api.MapHomeEndpoints();
+        api.MapStreamEndpoints();
         var admin = api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy);
         admin.MapAdminUsers();
         admin.MapAdminUserSecurity();

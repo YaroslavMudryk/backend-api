@@ -7,6 +7,7 @@ using ModeSync.Domain.Integrations;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Power;
 using ModeSync.Domain.Rates;
+using ModeSync.Domain.Sync;
 using ModeSync.Domain.Weather;
 using ModeSync.Domain.Users;
 
@@ -159,6 +160,21 @@ internal sealed class IntegrationIncidentConfiguration : IEntityTypeConfiguratio
         builder.Property(i => i.Status).HasMaxLength(20);
         builder.Property(i => i.Error).HasMaxLength(1000);
         builder.HasIndex(i => i.CreatedAt);
+    }
+}
+
+internal sealed class EntityChangeConfiguration : IEntityTypeConfiguration<EntityChange>
+{
+    public void Configure(EntityTypeBuilder<EntityChange> builder)
+    {
+        builder.HasKey(c => c.Seq);
+        builder.Property(c => c.Seq).UseIdentityAlwaysColumn();
+        builder.Property(c => c.Type).HasMaxLength(60);
+        builder.Property(c => c.EntityType).HasMaxLength(40);
+        builder.Property(c => c.Changes).HasColumnType("jsonb");
+        builder.HasIndex(c => new { c.LocationId, c.Seq });
+        builder.HasIndex(c => c.CreatedAt);
+        builder.HasIndex(c => c.OpId);
     }
 }
 

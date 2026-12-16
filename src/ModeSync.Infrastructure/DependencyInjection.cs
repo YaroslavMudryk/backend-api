@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<CurrentUser>();
         services.AddScoped<EntityStampInterceptor>();
+        services.AddScoped<ChangeJournalInterceptor>();
         services.AddScoped<IAuditLog, AuditLog>();
         services.Configure<GeoIpOptions>(configuration.GetSection("GeoIp"));
         services.AddSingleton<GeoIpLocator>();
@@ -47,7 +48,7 @@ public static class DependencyInjection
         services.AddDbContext<ModeSyncDbContext>((sp, options) => options
             .UseNpgsql(configuration.GetConnectionString("Postgres"))
             .UseModeSyncConventions()
-            .AddInterceptors(sp.GetRequiredService<EntityStampInterceptor>()));
+            .AddInterceptors(sp.GetRequiredService<EntityStampInterceptor>(), sp.GetRequiredService<ChangeJournalInterceptor>()));
 
         // Підключення ліниве й переживає недоступність Redis: клієнт перепідключається сам.
         services.AddSingleton<IConnectionMultiplexer>(_ =>

@@ -81,6 +81,16 @@ public static class AuthSetup
             jwt.Events = new JwtBearerEvents
             {
                 OnTokenValidated = ValidateSessionAsync,
+                // EventSource не вміє заголовків: для SSE-потоку токен можна передати в query.
+                OnMessageReceived = context =>
+                {
+                    if (context.Request.Path.Equals(Stream.StreamEndpoints.Path, StringComparison.Ordinal) && context.Request.Query["access_token"] is [{ Length: > 0 } token])
+                    {
+                        context.Token = token;
+                    }
+
+                    return Task.CompletedTask;
+                },
             };
         });
 
