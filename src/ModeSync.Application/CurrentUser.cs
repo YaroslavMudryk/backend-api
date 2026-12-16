@@ -1,0 +1,13 @@
+namespace ModeSync.Application;
+
+/// <summary>
+/// Хто виконує поточний запит або задачу (scoped). Заповнюється автентифікацією (етап 1)
+/// або фоновою задачею. Порожній — анонімний запит: дані локацій недоступні.
+/// </summary>
+public sealed class CurrentUser
+{
+    public Guid? UserId { get; set; }
+
+    /// <summary>Локації, учасником яких є користувач. Лише їхні дані проходять фільтр запитів.</summary>
+    public IReadOnlyCollection<Guid> LocationIds { get; set; } = [];
+}

@@ -11,3 +11,7 @@ trim_trailing_whitespace = false
 
 [{*.sh,gradlew}]
 end_of_line = lf
+
+# Код, згенерований EF Core
+[**/Migrations/*.cs]
+generated_code = true

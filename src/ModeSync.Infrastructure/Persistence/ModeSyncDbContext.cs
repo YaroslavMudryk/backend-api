@@ -1,0 +1,58 @@
+using System.Reflection;
+using Microsoft.EntityFrameworkCore;
+using ModeSync.Application;
+using ModeSync.Domain;
+
+namespace ModeSync.Infrastructure.Persistence;
+
+public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser) : DbContext(options)
+{
+    /// <summary>Назва фільтра м'якого видалення для <c>IgnoreQueryFilters([...])</c>.</summary>
+    public const string SoftDeleteFilter = "soft_delete";
+
+    /// <summary>Назва фільтра ізоляції локацій. Обходити лише в адмінських і фонових задачах.</summary>
+    public const string LocationFilter = "location";
+
+    // Фільтри посилаються на властивість контексту, тож EF підставляє значення поточного scope в кожен запит.
+    private IReadOnlyCollection<Guid> CurrentLocationIds => currentUser.LocationIds;
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        // Гроші: numeric(18,2); валюта зберігається поруч окремим полем ISO 4217.
+        configurationBuilder.Properties<decimal>().HavePrecision(18, 2);
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ModeSyncDbContext).Assembly);
+
+        foreach (var type in modelBuilder.Model.GetEntityTypes().Select(t => t.ClrType).ToList())
+        {
+            if (!type.IsAssignableTo(typeof(Entity)))
+            {
+                continue;
+            }
+
+            var method = type.IsAssignableTo(typeof(ILocationScoped)) ? nameof(ConfigureLocationEntity) : nameof(ConfigureEntity);
+            typeof(ModeSyncDbContext).GetMethod(method, BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static)!
+                .MakeGenericMethod(type)
+                .Invoke(this, [modelBuilder]);
+        }
+    }
+
+    private static void ConfigureEntity<T>(ModelBuilder modelBuilder)
+        where T : Entity
+    {
+        var entity = modelBuilder.Entity<T>();
+        entity.Property(e => e.Version).IsConcurrencyToken();
+        entity.HasQueryFilter(SoftDeleteFilter, e => e.DeletedAt == null);
+    }
+
+    private void ConfigureLocationEntity<T>(ModelBuilder modelBuilder)
+        where T : Entity, ILocationScoped
+    {
+        ConfigureEntity<T>(modelBuilder);
+        modelBuilder.Entity<T>().HasIndex(e => e.LocationId);
+        modelBuilder.Entity<T>().HasQueryFilter(LocationFilter, e => CurrentLocationIds.Contains(e.LocationId));
+    }
+}

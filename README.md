@@ -60,6 +60,24 @@ API ModeSync: ASP.NET Core (.NET 11), PostgreSQL + EF Core, Redis, Quartz.NET.
 
    API слухає `http://localhost:5025`, Swagger — `http://localhost:5025/swagger`.
 
+## База даних і міграції
+
+- Усі сутності успадковують `Entity` (`src/ModeSync.Domain/Entity.cs`): `id` (UUID v7), `version`, `created_at`, `updated_at`, `updated_by`, `deleted_at`. Поля заповнює `EntityStampInterceptor`; `Remove()` робить м'яке видалення, а `version` — токен конкурентності.
+- Сутності локації реалізують `ILocationScoped`: глобальний фільтр `location` пропускає лише локації поточного користувача (`CurrentUser.LocationIds`). Фільтр `soft_delete` ховає видалені записи. Обхід — `IgnoreQueryFilters([ModeSyncDbContext.LocationFilter])`, лише в адмінських і фонових задачах.
+- Назви в БД — snake_case, час — `timestamptz` (`DateTimeOffset`), гроші — `numeric(18,2)` плюс поле валюти.
+- API застосовує міграції при старті.
+
+Інструмент `dotnet-ef` закріплено в `dotnet-tools.json`, перед першим використанням виконай `dotnet tool restore`.
+
+```powershell
+# нова міграція
+dotnet ef migrations add <Назва> --project src/ModeSync.Infrastructure --startup-project src/ModeSync.Api --output-dir Persistence/Migrations
+# застосувати до локальної БД
+dotnet ef database update --project src/ModeSync.Infrastructure --startup-project src/ModeSync.Api
+# відкотити до попередньої міграції
+dotnet ef database update <ПопередняМіграція> --project src/ModeSync.Infrastructure --startup-project src/ModeSync.Api
+```
+
 ## Домовленості
 
 - Коміти за [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`. Один коміт на задачу плану, в описі — її ID, наприклад `feat(0.3): base entity and EF Core`.
