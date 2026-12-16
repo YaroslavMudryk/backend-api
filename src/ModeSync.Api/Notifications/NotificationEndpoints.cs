@@ -1,0 +1,429 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using ModeSync.Api.Locations;
+using ModeSync.Application;
+using ModeSync.Domain.Notifications;
+using ModeSync.Domain.Tasks;
+using ModeSync.Domain.Users;
+using ModeSync.Infrastructure.Notifications;
+using ModeSync.Infrastructure.Persistence;
+
+namespace ModeSync.Api.Notifications;
+
+public sealed record NotificationResponse(
+    Guid Id, string TypeKey, NotificationGroup Group, Guid? LocationId, string Title, string? Body, string? TargetType, Guid? TargetId,
+    DateTimeOffset CreatedAt, DateTimeOffset? ReadAt);
+
+public sealed record UnreadCount(int Total, IReadOnlyDictionary<NotificationGroup, int> ByGroup);
+
+public sealed record TypeState(string Key, IReadOnlyList<string> Channels, DeliveryMode Delivery, NotificationPolicy Policy, bool Locked, bool Enabled);
+
+/// <param name="State"><c>ON</c>, <c>OFF</c> або <c>PARTIAL</c> — увімкнені не всі типи групи.</param>
+public sealed record GroupState(NotificationGroup Group, string State, IReadOnlyList<TypeState> Types);
+
+public sealed record NotificationSettingsResponse(
+    string? QuietHoursStart, string? QuietHoursEnd, string DailyDigestTime, DateTimeOffset? PauseUntil, bool PauseAllowAlerts, Guid? DefaultPresetId,
+    Guid? AppliedPresetId, bool PresetModified, IReadOnlyList<GroupState> Groups);
+
+/// <param name="QuietHoursStart"><c>HH:mm</c>; порожній рядок вимикає тихі години.</param>
+public sealed record NotificationSettingsRequest(
+    string? QuietHoursStart = null, string? QuietHoursEnd = null, string? DailyDigestTime = null, bool? PauseAllowAlerts = null, Guid? DefaultPresetId = null);
+
+/// <summary>Налаштування для типу або групи, загальне або для локації. Порожній <c>channels</c> вимикає.</summary>
+public sealed record PreferenceRequest(
+    string? TypeKey = null, NotificationGroup? Group = null, Guid? LocationId = null, IReadOnlyList<string>? Channels = null, DeliveryMode? Delivery = null,
+    DateTimeOffset? MutedUntil = null);
+
+public enum PauseMode
+{
+    Hour,
+    UntilMorning,
+    Until,
+    Forever,
+}
+
+public enum PauseScope
+{
+    Account,
+    Device,
+}
+
+public sealed record PauseRequest(PauseMode Mode, DateTimeOffset? Until = null, PauseScope Scope = PauseScope.Account, Guid? SessionId = null, bool? AllowAlerts = null);
+
+public sealed record PresetRequest(string? Name = null, string? NameEn = null, IReadOnlyList<string>? Types = null);
+
+public sealed record ApplyPresetRequest(PauseScope Scope = PauseScope.Account, Guid? SessionId = null);
+
+public sealed record PresetResponse(Guid Id, string Name, string? NameEn, bool IsSystem, IReadOnlyList<string> Types);
+
+public sealed record DeviceProfileResponse(
+    Guid SessionId, IReadOnlyList<string> Types, Guid? PresetId, bool PresetModified, DateTimeOffset? PauseUntil, bool PauseAllowAlerts, IReadOnlyList<GroupState> Groups);
+
+/// <summary><c>types</c> і <c>groups</c>: увімкнути чи вимкнути на цьому пристрої.</summary>
+public sealed record DeviceProfileRequest(IReadOnlyDictionary<string, bool>? Types = null, IReadOnlyDictionary<NotificationGroup, bool>? Groups = null);
+
+public sealed record NotificationTypeRequest(NotificationPolicy? Policy = null, IReadOnlyList<string>? DefaultChannels = null, DeliveryMode? DefaultDelivery = null, bool? AllowedInQuietHours = null);
+
+/// <summary>
+/// Центр сповіщень, матриця «тип × канал», тихі години, дайджести, пауза (акаунт або пристрій), готові профілі
+/// й профіль кожного пристрою; для адміна — політики типів і склад системних профілів.
+/// </summary>
+public static class NotificationEndpoints
+{
+    public static void MapNotificationEndpoints(this RouteGroupBuilder api)
+    {
+        var group = api.MapGroup("").WithTags("Notifications");
+        group.MapGet("/notifications", List);
+        group.MapGet("/notifications/unread-count", Unread);
+        group.MapPost("/notifications/{id:guid}/read", Read);
+        group.MapPost("/notifications/read-all", ReadAll);
+        group.MapGet("/me/notification-settings", Settings);
+        group.MapPatch("/me/notification-settings", UpdateSettings);
+        group.MapPut("/me/notification-preferences", SetPreference);
+        group.MapPost("/me/notification-pause", Pause);
+        group.MapDelete("/me/notification-pause", Resume);
+        group.MapGet("/notification-presets", Presets);
+        group.MapPost("/notification-presets", SavePreset);
+        group.MapDelete("/notification-presets/{id:guid}", DeletePreset);
+        group.MapPost("/notification-presets/{id:guid}/apply", ApplyPreset);
+        group.MapGet("/me/sessions/{session}/notification-profile", DeviceProfile);
+        group.MapPatch("/me/sessions/{session}/notification-profile", UpdateDeviceProfile);
+    }
+
+    public static void MapAdminNotifications(this RouteGroupBuilder admin)
+    {
+        var group = admin.MapGroup("").WithTags("Admin");
+        group.MapGet("/notification-types", async (ModeSyncDbContext db, CancellationToken ct) => await db.NotificationTypes.AsNoTracking().OrderBy(t => t.Group).ThenBy(t => t.Key).ToListAsync(ct));
+        group.MapPatch("/notification-types/{key}", UpdateType);
+        group.MapPut("/notification-presets/{id:guid}", UpdateSystemPreset);
+    }
+
+    private static async Task<List<NotificationResponse>> List(
+        bool? unread, NotificationGroup? group, DateTimeOffset? before, int? limit, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    {
+        var keys = group is { } g ? await db.NotificationTypes.Where(t => t.Group == g).Select(t => t.Key).ToListAsync(ct) : null;
+        var groups = await db.NotificationTypes.AsNoTracking().ToDictionaryAsync(t => t.Key, t => t.Group, ct);
+        var items = await db.Notifications.AsNoTracking().Where(n => n.UserId == me.UserId)
+            .Where(n => unread != true || n.ReadAt == null)
+            .Where(n => keys == null || keys.Contains(n.TypeKey))
+            .Where(n => before == null || n.CreatedAt < before)
+            .OrderByDescending(n => n.CreatedAt).Take(Math.Clamp(limit ?? 50, 1, 200)).ToListAsync(ct);
+        return [.. items.Select(n => new NotificationResponse(n.Id, n.TypeKey, groups.GetValueOrDefault(n.TypeKey), n.LocationId, n.Title, n.Body, n.TargetType, n.TargetId, n.CreatedAt, n.ReadAt))];
+    }
+
+    private static async Task<UnreadCount> Unread(ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    {
+        var counts = await db.Notifications.Where(n => n.UserId == me.UserId && n.ReadAt == null)
+            .Join(db.NotificationTypes, n => n.TypeKey, t => t.Key, (n, t) => t.Group).GroupBy(g => g).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
+        return new(counts.Sum(c => c.Count), counts.ToDictionary(c => c.Key, c => c.Count));
+    }
+
+    private static async Task<IResult> Read(Guid id, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    {
+        var updated = await db.Notifications.Where(n => n.Id == id && n.UserId == me.UserId && n.ReadAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(n => n.ReadAt, time.GetUtcNow()), ct);
+        return updated > 0 || await db.Notifications.AnyAsync(n => n.Id == id && n.UserId == me.UserId, ct)
+            ? Results.NoContent() : throw new AppException(ErrorKind.NotFound, "notification_not_found");
+    }
+
+    private static async Task<IResult> ReadAll(NotificationGroup? group, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    {
+        var keys = group is { } g ? await db.NotificationTypes.Where(t => t.Group == g).Select(t => t.Key).ToListAsync(ct) : null;
+        await db.Notifications.Where(n => n.UserId == me.UserId && n.ReadAt == null && (keys == null || keys.Contains(n.TypeKey)))
+            .ExecuteUpdateAsync(s => s.SetProperty(n => n.ReadAt, time.GetUtcNow()), ct);
+        return Results.NoContent();
+    }
+
+    private static async Task<NotificationSettingsResponse> Settings(ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    {
+        var userId = me.UserId!.Value;
+        var s = (await Notifier.SettingsAsync(db, [userId], ct))[userId];
+        await db.SaveChangesAsync(ct);
+        var (types, prefs) = await MatrixAsync(db, userId, ct);
+        static string? Hm(TimeOnly? t) => t?.ToString("HH:mm", CultureInfo.InvariantCulture);
+        return new(Hm(s.QuietHoursStart), Hm(s.QuietHoursEnd), Hm(s.DailyDigestTime)!, s.PauseUntil, s.PauseAllowAlerts, s.DefaultPresetId, s.AppliedPresetId,
+            s.PresetModified, Groups(types, t => Enabled(prefs, t), prefs));
+    }
+
+    private static async Task<NotificationSettingsResponse> UpdateSettings(NotificationSettingsRequest r, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    {
+        var userId = me.UserId!.Value;
+        var s = (await Notifier.SettingsAsync(db, [userId], ct))[userId];
+        s.QuietHoursStart = r.QuietHoursStart is null ? s.QuietHoursStart : Time(r.QuietHoursStart, "quiet_hours_start");
+        s.QuietHoursEnd = r.QuietHoursEnd is null ? s.QuietHoursEnd : Time(r.QuietHoursEnd, "quiet_hours_end");
+        s.DailyDigestTime = r.DailyDigestTime is null ? s.DailyDigestTime : Time(r.DailyDigestTime, "daily_digest_time") ?? throw LocationAccess.Invalid("daily_digest_time", "required");
+        s.PauseAllowAlerts = r.PauseAllowAlerts ?? s.PauseAllowAlerts;
+        if (r.DefaultPresetId is { } preset)
+        {
+            s.DefaultPresetId = await PresetVisible(db, userId).AnyAsync(p => p.Id == preset, ct) ? preset : throw LocationAccess.Invalid("default_preset_id", "not_found");
+        }
+
+        await db.SaveChangesAsync(ct);
+        return await Settings(db, me, ct);
+    }
+
+    /// <summary>Обов'язковий тип не вимикається, параметр, заблокований адміном, не змінюється; ручна правка позначає профіль «змінено».</summary>
+    private static async Task<NotificationSettingsResponse> SetPreference(PreferenceRequest r, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    {
+        var userId = me.UserId!.Value;
+        if (r.TypeKey is { } key)
+        {
+            var type = await db.NotificationTypes.AsNoTracking().SingleOrDefaultAsync(t => t.Key == key, ct) ?? throw LocationAccess.Invalid("type_key", "not_found");
+            if (type.Policy == NotificationPolicy.Mandatory && r.Channels is not null && !type.DefaultChannels.All(r.Channels.Contains))
+            {
+                throw new AppException(ErrorKind.Validation, "notification_mandatory");
+            }
+        }
+        else if (r.Group is null && r.LocationId is null)
+        {
+            throw LocationAccess.Invalid("type_key", "required");
+        }
+
+        if (r.LocationId is { } location)
+        {
+            await LocationAccess.RequireAsync(db, me, location, Domain.Locations.LocationRole.Viewer, ct);
+        }
+
+        var group = r.TypeKey is null ? r.Group : null;
+        var pref = await db.NotificationPreferences.SingleOrDefaultAsync(p => p.UserId == userId && p.LocationId == r.LocationId && p.TypeKey == r.TypeKey && p.Group == group, ct);
+        if (pref?.LockedByAdmin == true)
+        {
+            throw new AppException(ErrorKind.Forbidden, "notification_locked");
+        }
+
+        if (pref is null)
+        {
+            pref = new NotificationPreference { UserId = userId, LocationId = r.LocationId, TypeKey = r.TypeKey, Group = group };
+            db.NotificationPreferences.Add(pref);
+        }
+
+        pref.Channels = r.Channels is null ? pref.Channels : Channels(r.Channels);
+        pref.Delivery = r.Delivery ?? pref.Delivery;
+        pref.MutedUntil = r.MutedUntil ?? pref.MutedUntil;
+        pref.UpdatedAt = time.GetUtcNow();
+        var s = (await Notifier.SettingsAsync(db, [userId], ct))[userId];
+        s.PresetModified = s.AppliedPresetId is not null;
+        await db.SaveChangesAsync(ct);
+        return await Settings(db, me, ct);
+    }
+
+    private static async Task<IResult> Pause(PauseRequest r, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    {
+        var userId = me.UserId!.Value;
+        var now = time.GetUtcNow();
+        var s = (await Notifier.SettingsAsync(db, [userId], ct))[userId];
+        var zone = LocalTime.Zone(await db.Users.Where(u => u.Id == userId).Select(u => u.Timezone).SingleAsync(ct));
+        var until = r.Mode switch
+        {
+            PauseMode.Hour => now.AddHours(1),
+            PauseMode.UntilMorning => NextLocal(s.QuietHoursEnd ?? new TimeOnly(7, 0), zone, now),
+            PauseMode.Until => r.Until is { } u && u > now ? u : throw LocationAccess.Invalid("until", "in_future"),
+            _ => DateTimeOffset.MaxValue,
+        };
+        if (r.Scope == PauseScope.Device)
+        {
+            var session = await SessionAsync(db, me, r.SessionId?.ToString(), ct);
+            (session.PauseUntil, session.PauseAllowAlerts) = (until, r.AllowAlerts ?? session.PauseAllowAlerts);
+        }
+        else
+        {
+            (s.PauseUntil, s.PauseAllowAlerts) = (until, r.AllowAlerts ?? s.PauseAllowAlerts);
+        }
+
+        await db.SaveChangesAsync(ct);
+        return Results.Ok(new { pause_until = until });
+    }
+
+    /// <summary>Зняти паузу; для акаунта підсумок прийде з наступним запуском дайджесту.</summary>
+    private static async Task<IResult> Resume(PauseScope? scope, [FromQuery(Name = "session_id")] Guid? sessionId, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    {
+        var userId = me.UserId!.Value;
+        if (scope == PauseScope.Device)
+        {
+            (await SessionAsync(db, me, sessionId?.ToString(), ct)).PauseUntil = null;
+        }
+        else
+        {
+            var s = (await Notifier.SettingsAsync(db, [userId], ct))[userId];
+            s.PauseUntil = s.PauseUntil is null ? null : time.GetUtcNow();
+        }
+
+        await db.SaveChangesAsync(ct);
+        return Results.NoContent();
+    }
+
+    private static IQueryable<NotificationPreset> PresetVisible(ModeSyncDbContext db, Guid userId) =>
+        db.NotificationPresets.Where(p => p.OwnerUserId == null || p.OwnerUserId == userId);
+
+    private static async Task<List<PresetResponse>> Presets(ModeSyncDbContext db, CurrentUser me, CancellationToken ct) =>
+        [.. (await PresetVisible(db, me.UserId!.Value).AsNoTracking().OrderBy(p => p.OwnerUserId != null).ThenBy(p => p.SortOrder).ThenBy(p => p.Name).ToListAsync(ct))
+            .Select(p => new PresetResponse(p.Id, p.Name, p.NameEn, p.OwnerUserId is null, p.Types))];
+
+    /// <summary>Зберегти поточні налаштування (або переданий перелік типів) як власний профіль.</summary>
+    private static async Task<IResult> SavePreset(PresetRequest r, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    {
+        var userId = me.UserId!.Value;
+        var (types, prefs) = await MatrixAsync(db, userId, ct);
+        var preset = new NotificationPreset
+        {
+            OwnerUserId = userId,
+            Name = LocationAccess.Name(r.Name, 60),
+            Types = r.Types is null ? [.. types.Where(t => Enabled(prefs, t)).Select(t => t.Key)] : await KnownTypesAsync(db, r.Types, ct),
+            SortOrder = 100,
+        };
+        db.NotificationPresets.Add(preset);
+        await db.SaveChangesAsync(ct);
+        return Results.Created($"/notification-presets/{preset.Id}", new PresetResponse(preset.Id, preset.Name, null, false, preset.Types));
+    }
+
+    private static async Task<IResult> DeletePreset(Guid id, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    {
+        var preset = await db.NotificationPresets.SingleOrDefaultAsync(p => p.Id == id && p.OwnerUserId == me.UserId, ct) ?? throw new AppException(ErrorKind.NotFound, "preset_not_found");
+        db.NotificationPresets.Remove(preset);
+        await db.SaveChangesAsync(ct);
+        return Results.NoContent();
+    }
+
+    /// <summary>
+    /// До пристрою — його перелік типів; до акаунта — типи поза профілем вимикаються в загальних налаштуваннях, решта
+    /// повертаються до типових каналів. Обов'язкові типи не змінюються.
+    /// </summary>
+    private static async Task<IResult> ApplyPreset(Guid id, ApplyPresetRequest r, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    {
+        var userId = me.UserId!.Value;
+        var preset = await PresetVisible(db, userId).SingleOrDefaultAsync(p => p.Id == id, ct) ?? throw new AppException(ErrorKind.NotFound, "preset_not_found");
+        if (r.Scope == PauseScope.Device)
+        {
+            (await SessionAsync(db, me, r.SessionId?.ToString(), ct)).Apply(preset);
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        }
+
+        var types = await db.NotificationTypes.AsNoTracking().Where(t => t.Policy == NotificationPolicy.Optional && t.Audience == NotificationAudience.User).ToListAsync(ct);
+        var global = await db.NotificationPreferences.Where(p => p.UserId == userId && p.LocationId == null && !p.LockedByAdmin).ToListAsync(ct);
+        foreach (var pref in global.Where(p => p.TypeKey is null))
+        {
+            pref.Channels = null;
+        }
+
+        foreach (var type in types)
+        {
+            var pref = global.FirstOrDefault(p => p.TypeKey == type.Key);
+            if (pref is null)
+            {
+                pref = new NotificationPreference { UserId = userId, TypeKey = type.Key };
+                db.NotificationPreferences.Add(pref);
+            }
+
+            (pref.Channels, pref.UpdatedAt) = (preset.Types.Contains(type.Key) ? null : [], time.GetUtcNow());
+        }
+
+        var s = (await Notifier.SettingsAsync(db, [userId], ct))[userId];
+        (s.AppliedPresetId, s.PresetModified) = (preset.Id, false);
+        await db.SaveChangesAsync(ct);
+        return Results.NoContent();
+    }
+
+    private static async Task<DeviceProfileResponse> DeviceProfile(string session, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    {
+        var s = await SessionAsync(db, me, session, ct);
+        var types = await db.NotificationTypes.AsNoTracking().Where(t => t.Audience == NotificationAudience.User).ToListAsync(ct);
+        bool On(NotificationType t) => t.Policy == NotificationPolicy.Mandatory || s.NotifyTypes is null || s.NotifyTypes.Contains(t.Key);
+        return new(s.Id, [.. types.Where(On).Select(t => t.Key)], s.NotifyPresetId, s.NotifyPresetModified, s.PauseUntil, s.PauseAllowAlerts, Groups(types, On, []));
+    }
+
+    private static async Task<DeviceProfileResponse> UpdateDeviceProfile(string session, DeviceProfileRequest r, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    {
+        var s = await SessionAsync(db, me, session, ct);
+        var types = await db.NotificationTypes.AsNoTracking().Where(t => t.Audience == NotificationAudience.User).ToListAsync(ct);
+        var all = types.Select(t => t.Key).ToList();
+        foreach (var (group, on) in r.Groups ?? new Dictionary<NotificationGroup, bool>())
+        {
+            foreach (var type in types.Where(t => t.Group == group))
+            {
+                s.Set(all, type.Key, on);
+            }
+        }
+
+        foreach (var (key, on) in r.Types ?? new Dictionary<string, bool>())
+        {
+            s.Set(all, all.Contains(key) ? key : throw LocationAccess.Invalid("types", "unknown_type"), on);
+        }
+
+        await db.SaveChangesAsync(ct);
+        return await DeviceProfile(s.Id.ToString(), db, me, ct);
+    }
+
+    private static async Task<UserSession> SessionAsync(ModeSyncDbContext db, CurrentUser me, string? session, CancellationToken ct)
+    {
+        var id = session is null or "current" ? me.SessionId : Guid.TryParse(session, out var g) ? g : null;
+        return await db.UserSessions.SingleOrDefaultAsync(s => s.Id == id && s.UserId == me.UserId && s.RevokedAt == null, ct)
+            ?? throw new AppException(ErrorKind.NotFound, "session_not_found");
+    }
+
+    private static async Task<NotificationType> UpdateType(string key, NotificationTypeRequest r, ModeSyncDbContext db, IAuditLog audit, CancellationToken ct)
+    {
+        var type = await db.NotificationTypes.SingleOrDefaultAsync(t => t.Key == key, ct) ?? throw new AppException(ErrorKind.NotFound, "notification_type_not_found");
+        var before = new { type.Policy, type.DefaultChannels, type.DefaultDelivery, type.AllowedInQuietHours };
+        type.Policy = r.Policy ?? type.Policy;
+        type.DefaultChannels = r.DefaultChannels is null ? type.DefaultChannels : Channels(r.DefaultChannels);
+        type.DefaultDelivery = r.DefaultDelivery ?? type.DefaultDelivery;
+        type.AllowedInQuietHours = r.AllowedInQuietHours ?? type.AllowedInQuietHours;
+        audit.Record("notification_type.update", before, new { type.Policy, type.DefaultChannels, type.DefaultDelivery, type.AllowedInQuietHours }, targetRef: key);
+        await db.SaveChangesAsync(ct);
+        return type;
+    }
+
+    private static async Task<PresetResponse> UpdateSystemPreset(Guid id, PresetRequest r, ModeSyncDbContext db, IAuditLog audit, CancellationToken ct)
+    {
+        var preset = await db.NotificationPresets.SingleOrDefaultAsync(p => p.Id == id && p.OwnerUserId == null, ct) ?? throw new AppException(ErrorKind.NotFound, "preset_not_found");
+        var before = new { preset.Name, preset.NameEn, preset.Types };
+        preset.Name = r.Name is null ? preset.Name : LocationAccess.Name(r.Name, 60);
+        preset.NameEn = r.NameEn ?? preset.NameEn;
+        preset.Types = r.Types is null ? preset.Types : await KnownTypesAsync(db, r.Types, ct);
+        audit.Record("notification_preset.update", before, new { preset.Name, preset.NameEn, preset.Types }, targetRef: id.ToString());
+        await db.SaveChangesAsync(ct);
+        return new(preset.Id, preset.Name, preset.NameEn, true, preset.Types);
+    }
+
+    private static async Task<(List<NotificationType> Types, List<NotificationPreference> Prefs)> MatrixAsync(ModeSyncDbContext db, Guid userId, CancellationToken ct) =>
+        (await db.NotificationTypes.AsNoTracking().Where(t => t.Audience == NotificationAudience.User).ToListAsync(ct),
+         await db.NotificationPreferences.AsNoTracking().Where(p => p.UserId == userId && p.LocationId == null).ToListAsync(ct));
+
+    private static bool Enabled(List<NotificationPreference> prefs, NotificationType t) =>
+        t.Policy != NotificationPolicy.Disabled && NotificationChannels.All.Any(c => Notifier.Resolve(prefs, t, c, []).Enabled);
+
+    private static List<GroupState> Groups(List<NotificationType> types, Func<NotificationType, bool> enabled, List<NotificationPreference> prefs) =>
+        [.. types.GroupBy(t => t.Group).OrderBy(g => g.Key).Select(g =>
+        {
+            var states = g.Select(t => new TypeState(
+                t.Key, [.. NotificationChannels.All.Where(c => Notifier.Resolve(prefs, t, c, []).Enabled)], Notifier.Resolve(prefs, t, NotificationChannels.Push, []).Delivery,
+                t.Policy, prefs.Any(p => p.TypeKey == t.Key && p.LockedByAdmin), enabled(t))).ToList();
+            var on = states.Count(s => s.Enabled);
+            return new GroupState(g.Key, on == states.Count ? "ON" : on == 0 ? "OFF" : "PARTIAL", states);
+        })];
+
+    private static async Task<List<string>> KnownTypesAsync(ModeSyncDbContext db, IReadOnlyList<string> keys, CancellationToken ct)
+    {
+        var known = await db.NotificationTypes.Where(t => keys.Contains(t.Key)).Select(t => t.Key).ToListAsync(ct);
+        return known.Count == keys.Distinct().Count() ? known : throw LocationAccess.Invalid("types", "unknown_type");
+    }
+
+    private static List<string> Channels(IReadOnlyList<string> values)
+    {
+        var channels = values.Select(v => v.ToUpperInvariant()).Distinct().ToList();
+        return channels.All(NotificationChannels.All.Contains) ? channels : throw LocationAccess.Invalid("channels", "unknown_value");
+    }
+
+    private static TimeOnly? Time(string value, string field) =>
+        value.Length == 0 ? null
+        : TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t : throw LocationAccess.Invalid(field, "format:HH:mm");
+
+    private static DateTimeOffset NextLocal(TimeOnly time, TimeZoneInfo zone, DateTimeOffset after)
+    {
+        var date = LocalTime.DateOf(after, zone);
+        var at = LocalTime.ToUtc(date, time, zone);
+        return at > after ? at : LocalTime.ToUtc(date.AddDays(1), time, zone);
+    }
+}

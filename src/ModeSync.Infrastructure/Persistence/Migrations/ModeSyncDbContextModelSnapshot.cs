@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0028_Calendar";
+    public override string LastMigrationId => "0029_Notifications";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2414,7 +2414,718 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId", "CreatedAt")
                     .HasDatabaseName("ix_notifications_user_id_created_at");
 
+                b.HasIndex("UserId", "GroupKey", "CreatedAt")
+                    .HasDatabaseName("ix_notifications_user_id_group_key_created_at");
+
                 b.ToTable("notifications");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.NotificationDelivery", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("attempts");
+
+                b.Property<string>("Body")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("body");
+
+                b.Property<string>("Channel")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("channel");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("error");
+
+                b.Property<Guid>("NotificationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("notification_id");
+
+                b.Property<DateTimeOffset?>("ScheduledFor")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("scheduled_for");
+
+                b.Property<DateTimeOffset?>("SentAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("sent_at");
+
+                b.Property<Guid?>("SessionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("session_id");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("status");
+
+                b.Property<string>("Title")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("title");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_notification_deliveries");
+
+                b.HasIndex("NotificationId")
+                    .HasDatabaseName("ix_notification_deliveries_notification_id");
+
+                b.HasIndex("SessionId")
+                    .HasDatabaseName("ix_notification_deliveries_session_id");
+
+                b.HasIndex("Status", "ScheduledFor")
+                    .HasDatabaseName("ix_notification_deliveries_status_scheduled_for");
+
+                b.ToTable("notification_deliveries");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.NotificationPreference", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.PrimitiveCollection<List<string>>("Channels")
+                    .HasColumnType("text[]")
+                    .HasColumnName("channels");
+
+                b.Property<string>("Delivery")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("delivery");
+
+                b.Property<string>("Group")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("group");
+
+                b.Property<Guid?>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<bool>("LockedByAdmin")
+                    .HasColumnType("boolean")
+                    .HasColumnName("locked_by_admin");
+
+                b.Property<DateTimeOffset?>("MutedUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("muted_until");
+
+                b.Property<bool>("SetByAdmin")
+                    .HasColumnType("boolean")
+                    .HasColumnName("set_by_admin");
+
+                b.Property<string>("TypeKey")
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("type_key");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_notification_preferences");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_notification_preferences_location_id");
+
+                b.HasIndex("TypeKey")
+                    .HasDatabaseName("ix_notification_preferences_type_key");
+
+                var index = b.HasIndex("UserId", "LocationId", "TypeKey", "Group")
+                    .IsUnique()
+                    .HasDatabaseName("ix_notification_preferences_user_id_location_id_type_key_group");
+
+                NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
+
+                b.ToTable("notification_preferences");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.NotificationPreset", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name");
+
+                b.Property<string>("NameEn")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name_en");
+
+                b.Property<Guid?>("OwnerUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("owner_user_id");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.PrimitiveCollection<List<string>>("Types")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("types");
+
+                b.HasKey("Id")
+                    .HasName("pk_notification_presets");
+
+                b.HasIndex("OwnerUserId")
+                    .HasDatabaseName("ix_notification_presets_owner_user_id");
+
+                b.ToTable("notification_presets");
+
+                b.HasData(
+                    new
+                    {
+                        Id = new Guid("0195b000-0000-7000-8000-000000000001"),
+                        Name = "Усе",
+                        NameEn = "Everything",
+                        SortOrder = 1,
+                        Types = new List<string> { "task.reminder", "task.assigned", "task.completed_by_other", "task.overdue", "task.my_turn", "event.reminder", "event.changed", "reminder.custom", "debt.due_soon", "debt.created", "debt.payment_pending", "debt.repaid", "shopping.assigned", "shopping.item_bought", "budget.exceeded", "announcement.created", "announcement.important", "poll.created", "poll.result", "comment.created", "power.off_soon", "power.state_changed", "power.schedule_changed", "alert.started", "alert.ended", "weather.danger", "fx.changed", "sharing.invited", "sharing.role_changed", "sharing.member_joined", "system.announcement", "system.pause_summary", "security.new_sign_in", "security.account_blocked", "security.admin_action", "system.integration_failing" }
+                    },
+                    new
+                    {
+                        Id = new Guid("0195b000-0000-7000-8000-000000000002"),
+                        Name = "Лише важливе",
+                        NameEn = "Important only",
+                        SortOrder = 2,
+                        Types = new List<string> { "alert.started", "alert.ended", "power.state_changed", "power.schedule_changed", "task.assigned", "task.my_turn", "debt.due_soon", "announcement.important" }
+                    },
+                    new
+                    {
+                        Id = new Guid("0195b000-0000-7000-8000-000000000003"),
+                        Name = "Тиша, крім тривог",
+                        NameEn = "Silent except alerts",
+                        SortOrder = 3,
+                        Types = new List<string> { "alert.started", "alert.ended" }
+                    });
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.NotificationType", b =>
+            {
+                b.Property<string>("Key")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("key");
+
+                b.Property<bool>("AllowedInQuietHours")
+                    .HasColumnType("boolean")
+                    .HasColumnName("allowed_in_quiet_hours");
+
+                b.Property<string>("Audience")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("audience");
+
+                b.PrimitiveCollection<List<string>>("DefaultChannels")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("default_channels");
+
+                b.Property<string>("DefaultDelivery")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("default_delivery");
+
+                b.Property<string>("Group")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("group");
+
+                b.Property<bool>("IsAlert")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_alert");
+
+                b.Property<string>("Policy")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("policy");
+
+                b.HasKey("Key")
+                    .HasName("pk_notification_types");
+
+                b.ToTable("notification_types");
+
+                b.HasData(
+                    new
+                    {
+                        Key = "task.reminder",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Tasks",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "task.assigned",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Tasks",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "task.completed_by_other",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Tasks",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "task.overdue",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Tasks",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "task.my_turn",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Tasks",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "event.reminder",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Events",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "event.changed",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Events",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "reminder.custom",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Events",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "debt.due_soon",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Debts",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "debt.created",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Debts",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "debt.payment_pending",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Debts",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "debt.repaid",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Debts",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "shopping.assigned",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Shopping",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "shopping.item_bought",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Shopping",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "budget.exceeded",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Shopping",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "announcement.created",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Social",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "announcement.important",
+                        AllowedInQuietHours = true,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Social",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "poll.created",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Social",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "poll.result",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Social",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "comment.created",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Social",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "power.off_soon",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH" },
+                        DefaultDelivery = "Instant",
+                        Group = "Environment",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "power.state_changed",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH" },
+                        DefaultDelivery = "Instant",
+                        Group = "Environment",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "power.schedule_changed",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH" },
+                        DefaultDelivery = "Instant",
+                        Group = "Environment",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "alert.started",
+                        AllowedInQuietHours = true,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH" },
+                        DefaultDelivery = "Instant",
+                        Group = "Environment",
+                        IsAlert = true,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "alert.ended",
+                        AllowedInQuietHours = true,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH" },
+                        DefaultDelivery = "Instant",
+                        Group = "Environment",
+                        IsAlert = true,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "weather.danger",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Info",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "fx.changed",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "Info",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "sharing.invited",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP", "EMAIL" },
+                        DefaultDelivery = "Instant",
+                        Group = "Sharing",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "sharing.role_changed",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP", "EMAIL" },
+                        DefaultDelivery = "Instant",
+                        Group = "Sharing",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "sharing.member_joined",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP", "EMAIL" },
+                        DefaultDelivery = "Instant",
+                        Group = "Sharing",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "system.announcement",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP", "EMAIL" },
+                        DefaultDelivery = "Instant",
+                        Group = "System",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "system.pause_summary",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP" },
+                        DefaultDelivery = "Instant",
+                        Group = "System",
+                        IsAlert = false,
+                        Policy = "Mandatory"
+                    },
+                    new
+                    {
+                        Key = "security.new_sign_in",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP", "EMAIL" },
+                        DefaultDelivery = "Instant",
+                        Group = "System",
+                        IsAlert = false,
+                        Policy = "Mandatory"
+                    },
+                    new
+                    {
+                        Key = "security.account_blocked",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "EMAIL" },
+                        DefaultDelivery = "Instant",
+                        Group = "System",
+                        IsAlert = false,
+                        Policy = "Mandatory"
+                    },
+                    new
+                    {
+                        Key = "security.admin_action",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "IN_APP", "EMAIL" },
+                        DefaultDelivery = "Instant",
+                        Group = "System",
+                        IsAlert = false,
+                        Policy = "Mandatory"
+                    },
+                    new
+                    {
+                        Key = "system.integration_failing",
+                        AllowedInQuietHours = false,
+                        Audience = "Admin",
+                        DefaultChannels = new List<string> { "PUSH", "EMAIL" },
+                        DefaultDelivery = "Instant",
+                        Group = "System",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    });
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.UserNotificationSettings", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<Guid?>("AppliedPresetId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("applied_preset_id");
+
+                b.Property<TimeOnly>("DailyDigestTime")
+                    .HasColumnType("time without time zone")
+                    .HasColumnName("daily_digest_time");
+
+                b.Property<Guid?>("DefaultPresetId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("default_preset_id");
+
+                b.Property<bool>("PauseAllowAlerts")
+                    .HasColumnType("boolean")
+                    .HasColumnName("pause_allow_alerts");
+
+                b.Property<DateTimeOffset?>("PauseUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("pause_until");
+
+                b.Property<int>("PausedCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("paused_count");
+
+                b.Property<bool>("PresetModified")
+                    .HasColumnType("boolean")
+                    .HasColumnName("preset_modified");
+
+                b.Property<TimeOnly?>("QuietHoursEnd")
+                    .HasColumnType("time without time zone")
+                    .HasColumnName("quiet_hours_end");
+
+                b.Property<TimeOnly?>("QuietHoursStart")
+                    .HasColumnType("time without time zone")
+                    .HasColumnName("quiet_hours_start");
+
+                b.HasKey("UserId")
+                    .HasName("pk_user_notification_settings");
+
+                b.HasIndex("AppliedPresetId")
+                    .HasDatabaseName("ix_user_notification_settings_applied_preset_id");
+
+                b.HasIndex("DefaultPresetId")
+                    .HasDatabaseName("ix_user_notification_settings_default_preset_id");
+
+                b.HasIndex("PauseUntil")
+                    .HasDatabaseName("ix_user_notification_settings_pause_until");
+
+                b.ToTable("user_notification_settings");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Power.PowerScheduleChange", b =>
@@ -4382,6 +5093,18 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_active_at");
 
+                b.Property<Guid?>("NotifyPresetId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("notify_preset_id");
+
+                b.Property<bool>("NotifyPresetModified")
+                    .HasColumnType("boolean")
+                    .HasColumnName("notify_preset_modified");
+
+                b.PrimitiveCollection<List<string>>("NotifyTypes")
+                    .HasColumnType("text[]")
+                    .HasColumnName("notify_types");
+
                 b.Property<string>("OsName")
                     .HasMaxLength(50)
                     .HasColumnType("character varying(50)")
@@ -4391,6 +5114,14 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("character varying(50)")
                     .HasColumnName("os_version");
+
+                b.Property<bool>("PauseAllowAlerts")
+                    .HasColumnType("boolean")
+                    .HasColumnName("pause_allow_alerts");
+
+                b.Property<DateTimeOffset?>("PauseUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("pause_until");
 
                 b.Property<DateTimeOffset?>("RevokedAt")
                     .HasColumnType("timestamp with time zone")
@@ -5919,6 +6650,75 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_notifications_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.NotificationDelivery", b =>
+            {
+                b.HasOne("ModeSync.Domain.Notifications.Notification", null)
+                    .WithMany()
+                    .HasForeignKey("NotificationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_notification_deliveries_notifications_notification_id");
+
+                b.HasOne("ModeSync.Domain.Users.UserSession", null)
+                    .WithMany()
+                    .HasForeignKey("SessionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_notification_deliveries_user_sessions_session_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.NotificationPreference", b =>
+            {
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_notification_preferences_locations_location_id");
+
+                b.HasOne("ModeSync.Domain.Notifications.NotificationType", null)
+                    .WithMany()
+                    .HasForeignKey("TypeKey")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_notification_preferences_notification_types_type_key");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_notification_preferences_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.NotificationPreset", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("OwnerUserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_notification_presets_users_owner_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.UserNotificationSettings", b =>
+            {
+                b.HasOne("ModeSync.Domain.Notifications.NotificationPreset", null)
+                    .WithMany()
+                    .HasForeignKey("AppliedPresetId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_user_notification_settings_notification_presets_applied_pre");
+
+                b.HasOne("ModeSync.Domain.Notifications.NotificationPreset", null)
+                    .WithMany()
+                    .HasForeignKey("DefaultPresetId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_user_notification_settings_notification_presets_default_pre");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithOne()
+                    .HasForeignKey("ModeSync.Domain.Notifications.UserNotificationSettings", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_user_notification_settings_users_user_id");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Power.PowerScheduleChange", b =>

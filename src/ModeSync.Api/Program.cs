@@ -13,6 +13,7 @@ using ModeSync.Api.Profile;
 using ModeSync.Api.Rates;
 using ModeSync.Api.Calendar;
 using ModeSync.Api.Money;
+using ModeSync.Api.Notifications;
 using ModeSync.Api.Recipes;
 using ModeSync.Api.Shopping;
 using ModeSync.Api.Stream;
@@ -172,10 +173,12 @@ public class Program
         api.MapExpenseEndpoints();
         api.MapDebtEndpoints();
         api.MapCalendarEndpoints();
+        api.MapNotificationEndpoints();
         var admin = api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy);
         admin.MapAdminUsers();
         admin.MapAdminUserSecurity();
         admin.MapAdminIntegrations();
+        admin.MapAdminNotifications();
 
         await app.RunAsync();
     }

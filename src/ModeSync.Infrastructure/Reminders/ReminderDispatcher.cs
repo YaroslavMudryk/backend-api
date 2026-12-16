@@ -2,8 +2,8 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Application;
 using ModeSync.Domain.Calendar;
-using ModeSync.Domain.Notifications;
 using ModeSync.Domain.Tasks;
+using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Infrastructure.Reminders;
@@ -17,7 +17,7 @@ public static class ReminderDispatcher
     /// <summary>Пізніше за це (простій сервера) нагадування вже не надсилається, а позначається пропущеним.</summary>
     public static readonly TimeSpan MaxLateness = TimeSpan.FromHours(1);
 
-    public static async Task<int> DispatchAsync(ModeSyncDbContext db, DateTimeOffset now, Func<Notification, CancellationToken, Task>? publish, CancellationToken ct)
+    public static async Task<int> DispatchAsync(ModeSyncDbContext db, DateTimeOffset now, CancellationToken ct)
     {
         var due = await db.Reminders.AsNoTracking()
             .Where(r => (r.Status == ReminderStatus.Pending || r.Status == ReminderStatus.Snoozed) && r.RemindAt <= now)
@@ -47,32 +47,20 @@ public static class ReminderDispatcher
                 continue;
             }
 
-            var notification = new Notification
+            var typeKey = r.TargetType switch
             {
-                UserId = r.UserId,
-                TypeKey = r.TargetType switch
-                {
-                    ReminderTarget.Event => "event.reminder",
-                    ReminderTarget.Task => "task.reminder",
-                    ReminderTarget.Debt => "debt.due_soon",
-                    _ => "reminder.custom",
-                },
-                LocationId = location,
-                Title = title,
-                Body = body,
-                TargetType = r.TargetType == ReminderTarget.None ? "reminder" : r.TargetType.ToString().ToLowerInvariant(),
-                TargetId = r.TargetId ?? r.Id,
-                CreatedAt = now,
+                ReminderTarget.Event => "event.reminder",
+                ReminderTarget.Task => "task.reminder",
+                ReminderTarget.Debt => "debt.due_soon",
+                _ => "reminder.custom",
             };
-            db.Notifications.Add(notification);
-            await db.SaveChangesAsync(ct);
+            var draft = new NotificationDraft(
+                typeKey, title, body, r.TargetType == ReminderTarget.None ? "reminder" : r.TargetType.ToString().ToLowerInvariant(), r.TargetId ?? r.Id,
+                DedupKey: $"reminder:{r.Id}:{r.RemindAt:O}", ForceInQuietHours: r.AllowInQuietHours);
+            await Notifier.PublishAsync(db, draft, [new(r.UserId, location)], now, ct);
             await tx.CommitAsync(ct);
             db.ChangeTracker.Clear();
             sent++;
-            if (publish is not null)
-            {
-                await publish(notification, ct);
-            }
         }
 
         return sent;

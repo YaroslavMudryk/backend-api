@@ -129,6 +129,16 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
 
     public DbSet<Notification> Notifications => Set<Notification>();
 
+    public DbSet<NotificationType> NotificationTypes => Set<NotificationType>();
+
+    public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
+
+    public DbSet<UserNotificationSettings> UserNotificationSettings => Set<UserNotificationSettings>();
+
+    public DbSet<NotificationPreset> NotificationPresets => Set<NotificationPreset>();
+
+    public DbSet<NotificationDelivery> NotificationDeliveries => Set<NotificationDelivery>();
+
     public DbSet<Debt> Debts => Set<Debt>();
 
     public DbSet<DebtPayment> DebtPayments => Set<DebtPayment>();

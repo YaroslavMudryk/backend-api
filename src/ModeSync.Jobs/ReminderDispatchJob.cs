@@ -8,7 +8,7 @@ public sealed class ReminderDispatchJob(ModeSyncDbContext db, TimeProvider time)
 {
     protected override async Task RunAsync(JobRunContext run, CancellationToken cancellationToken)
     {
-        var sent = await ReminderDispatcher.DispatchAsync(db, time.GetUtcNow(), null, cancellationToken);
+        var sent = await ReminderDispatcher.DispatchAsync(db, time.GetUtcNow(), cancellationToken);
         run.Metric("notifications_sent", sent);
         run.Summary = $"{sent} reminders sent";
     }

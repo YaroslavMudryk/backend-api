@@ -56,8 +56,8 @@ public sealed class CalendarTests(Containers containers) : IDisposable
         await using var a = api.Services.CreateAsyncScope();
         await using var b = api.Services.CreateAsyncScope();
         var sent = await Task.WhenAll(
-            ReminderDispatcher.DispatchAsync(a.ServiceProvider.GetRequiredService<ModeSyncDbContext>(), at.AddSeconds(30), null, Ct),
-            ReminderDispatcher.DispatchAsync(b.ServiceProvider.GetRequiredService<ModeSyncDbContext>(), at.AddSeconds(30), null, Ct));
+            ReminderDispatcher.DispatchAsync(a.ServiceProvider.GetRequiredService<ModeSyncDbContext>(), at.AddSeconds(30), Ct),
+            ReminderDispatcher.DispatchAsync(b.ServiceProvider.GetRequiredService<ModeSyncDbContext>(), at.AddSeconds(30), Ct));
 
         Assert.Equal(1, sent.Sum());
         await using var scope = api.Services.CreateAsyncScope();

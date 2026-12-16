@@ -270,4 +270,31 @@
   <data name="error.event_owner_only" xml:space="preserve">
     <value>Змінити подію може автор або Редактор локації</value>
   </data>
+  <data name="error.notification_not_found" xml:space="preserve">
+    <value>Сповіщення не знайдено</value>
+  </data>
+  <data name="error.notification_mandatory" xml:space="preserve">
+    <value>Це сповіщення обов'язкове, його не можна вимкнути</value>
+  </data>
+  <data name="error.notification_locked" xml:space="preserve">
+    <value>Цей параметр встановив адміністратор</value>
+  </data>
+  <data name="error.notification_type_not_found" xml:space="preserve">
+    <value>Тип сповіщення не знайдено</value>
+  </data>
+  <data name="error.preset_not_found" xml:space="preserve">
+    <value>Профіль сповіщень не знайдено</value>
+  </data>
+  <data name="notify.digest" xml:space="preserve">
+    <value>{0} сповіщень</value>
+  </data>
+  <data name="notify.pause_summary" xml:space="preserve">
+    <value>Поки ви були на паузі: {0} сповіщень</value>
+  </data>
+  <data name="notify.alert_started" xml:space="preserve">
+    <value>Повітряна тривога</value>
+  </data>
+  <data name="notify.alert_ended" xml:space="preserve">
+    <value>Відбій тривоги</value>
+  </data>
 </root>

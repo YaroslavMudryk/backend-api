@@ -52,5 +52,73 @@ internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notif
         builder.Property(n => n.TargetType).HasMaxLength(30);
         builder.Property(n => n.GroupKey).HasMaxLength(200);
         builder.HasIndex(n => new { n.UserId, n.CreatedAt });
+        builder.HasIndex(n => new { n.UserId, n.GroupKey, n.CreatedAt });
+    }
+}
+
+internal sealed class NotificationTypeConfiguration : IEntityTypeConfiguration<NotificationType>
+{
+    public void Configure(EntityTypeBuilder<NotificationType> builder)
+    {
+        builder.HasKey(t => t.Key);
+        builder.Property(t => t.Key).HasMaxLength(60);
+        builder.Property(t => t.Group).HasMaxLength(20);
+        builder.Property(t => t.DefaultDelivery).HasMaxLength(20);
+        builder.Property(t => t.Policy).HasMaxLength(20);
+        builder.Property(t => t.Audience).HasMaxLength(10);
+        builder.HasData(NotificationCatalog.Types);
+    }
+}
+
+internal sealed class NotificationPreferenceConfiguration : IEntityTypeConfiguration<NotificationPreference>
+{
+    public void Configure(EntityTypeBuilder<NotificationPreference> builder)
+    {
+        builder.HasOne<User>().WithMany().HasForeignKey(p => p.UserId);
+        builder.HasOne<Location>().WithMany().HasForeignKey(p => p.LocationId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<NotificationType>().WithMany().HasForeignKey(p => p.TypeKey).OnDelete(DeleteBehavior.Cascade);
+        builder.Property(p => p.Group).HasMaxLength(20);
+        builder.Property(p => p.Delivery).HasMaxLength(20);
+        builder.HasIndex(p => new { p.UserId, p.LocationId, p.TypeKey, p.Group }).IsUnique().AreNullsDistinct(false);
+    }
+}
+
+internal sealed class UserNotificationSettingsConfiguration : IEntityTypeConfiguration<UserNotificationSettings>
+{
+    public void Configure(EntityTypeBuilder<UserNotificationSettings> builder)
+    {
+        builder.ToTable("user_notification_settings");
+        builder.HasKey(s => s.UserId);
+        builder.HasOne<User>().WithOne().HasForeignKey<UserNotificationSettings>(s => s.UserId);
+        builder.HasOne<NotificationPreset>().WithMany().HasForeignKey(s => s.DefaultPresetId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<NotificationPreset>().WithMany().HasForeignKey(s => s.AppliedPresetId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasIndex(s => s.PauseUntil);
+    }
+}
+
+internal sealed class NotificationPresetConfiguration : IEntityTypeConfiguration<NotificationPreset>
+{
+    public void Configure(EntityTypeBuilder<NotificationPreset> builder)
+    {
+        builder.HasOne<User>().WithMany().HasForeignKey(p => p.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
+        builder.Property(p => p.Name).HasMaxLength(60);
+        builder.Property(p => p.NameEn).HasMaxLength(60);
+        builder.HasData(NotificationCatalog.Presets);
+    }
+}
+
+internal sealed class NotificationDeliveryConfiguration : IEntityTypeConfiguration<NotificationDelivery>
+{
+    public void Configure(EntityTypeBuilder<NotificationDelivery> builder)
+    {
+        builder.HasOne<Notification>().WithMany().HasForeignKey(d => d.NotificationId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<UserSession>().WithMany().HasForeignKey(d => d.SessionId).OnDelete(DeleteBehavior.Cascade);
+        builder.Property(d => d.Channel).HasMaxLength(10);
+        builder.Property(d => d.Status).HasMaxLength(10);
+        builder.Property(d => d.Error).HasMaxLength(500);
+        builder.Property(d => d.Title).HasMaxLength(300);
+        builder.Property(d => d.Body).HasMaxLength(2000);
+        builder.HasIndex(d => new { d.Status, d.ScheduledFor });
+        builder.HasIndex(d => d.NotificationId);
     }
 }

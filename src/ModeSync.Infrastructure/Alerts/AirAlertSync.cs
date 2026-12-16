@@ -5,7 +5,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ModeSync.Domain.Alerts;
 using ModeSync.Domain.Integrations;
+using ModeSync.Domain.Notifications;
 using ModeSync.Infrastructure.Integrations;
+using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Infrastructure.Alerts;
@@ -131,6 +133,7 @@ public sealed class AirAlertSync(HttpClient http, IOptions<AlertsInUaOptions> op
         var watched = await WatchedAsync(ct);
         var regions = await db.AirAlertRegions.Where(r => watched.Contains(r.Uid)).ToDictionaryAsync(r => r.Uid, ct);
         var events = 0;
+        var fired = new List<(int Uid, AlertState Kind)>();
         foreach (var uid in watched)
         {
             var observed = statuses is null ? regions.GetValueOrDefault(uid)?.State : AirAlertRules.StateAt(statuses, uid);
@@ -148,11 +151,34 @@ public sealed class AirAlertSync(HttpClient http, IOptions<AlertsInUaOptions> op
             if (AirAlertRules.Step(region, seen, now) is { } kind)
             {
                 db.AirAlertEvents.Add(new AirAlertEvent { RegionUid = uid, Kind = kind, CreatedAt = now });
+                fired.Add((uid, kind));
                 events++;
             }
         }
 
         await db.SaveChangesAsync(ct);
+        await NotifyAsync(fired, now, ct);
         return events;
+    }
+
+    /// <summary>Учасникам локацій регіонів — одне сповіщення на людину зі списком її локацій.</summary>
+    private async Task NotifyAsync(List<(int Uid, AlertState Kind)> fired, DateTimeOffset now, CancellationToken ct)
+    {
+        if (fired.Count == 0)
+        {
+            return;
+        }
+
+        var locations = await db.Locations.Where(l => l.RegionId != null).Select(l => new { l.Id, l.RegionId }).ToListAsync(ct);
+        foreach (var group in fired.GroupBy(f => f.Kind))
+        {
+            var uids = group.Select(f => f.Uid).ToHashSet();
+            var ids = locations.Where(l => AirAlertRules.Uid(l.RegionId) is { } u && uids.Contains(u)).Select(l => l.Id).ToList();
+            var recipients = await db.LocationMembers.IgnoreQueryFilters([ModeSyncDbContext.LocationFilter])
+                .Where(m => ids.Contains(m.LocationId)).Select(m => new Recipient(m.UserId, m.LocationId)).ToListAsync(ct);
+            var (type, title) = group.Key == AlertState.AirAlert
+                ? (NotificationCatalog.AlertStarted, "@notify.alert_started") : (NotificationCatalog.AlertEnded, "@notify.alert_ended");
+            await Notifier.PublishAsync(db, new NotificationDraft(type, title, DedupKey: $"{type}:{string.Join(',', uids.Order())}", ListLocations: true), recipients, now, ct);
+        }
     }
 }

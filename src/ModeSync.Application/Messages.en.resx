@@ -270,4 +270,31 @@
   <data name="error.event_owner_only" xml:space="preserve">
     <value>Only the author or a location Editor can change the event</value>
   </data>
+  <data name="error.notification_not_found" xml:space="preserve">
+    <value>Notification not found</value>
+  </data>
+  <data name="error.notification_mandatory" xml:space="preserve">
+    <value>This notification is mandatory and cannot be turned off</value>
+  </data>
+  <data name="error.notification_locked" xml:space="preserve">
+    <value>This setting was set by an administrator</value>
+  </data>
+  <data name="error.notification_type_not_found" xml:space="preserve">
+    <value>Notification type not found</value>
+  </data>
+  <data name="error.preset_not_found" xml:space="preserve">
+    <value>Notification profile not found</value>
+  </data>
+  <data name="notify.digest" xml:space="preserve">
+    <value>{0} notifications</value>
+  </data>
+  <data name="notify.pause_summary" xml:space="preserve">
+    <value>While you were paused: {0} notifications</value>
+  </data>
+  <data name="notify.alert_started" xml:space="preserve">
+    <value>Air raid alert</value>
+  </data>
+  <data name="notify.alert_ended" xml:space="preserve">
+    <value>All clear</value>
+  </data>
 </root>

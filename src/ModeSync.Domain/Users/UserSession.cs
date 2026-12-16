@@ -15,7 +15,7 @@ public enum ClientApp
 }
 
 /// <summary>Вхід на пристрої («Мої пристрої»).</summary>
-public class UserSession
+public class UserSession : Notifications.IDeviceNotificationProfile
 {
     public const int CustomNameMaxLength = 40;
 
@@ -51,6 +51,18 @@ public class UserSession
     public DateTimeOffset LastActiveAt { get; set; }
 
     public DateTimeOffset? RevokedAt { get; set; }
+
+    /// <summary>Типи, які показує цей пристрій; <c>null</c> — усе, що ввімкнено в загальних налаштуваннях.</summary>
+    public List<string>? NotifyTypes { get; set; }
+
+    public Guid? NotifyPresetId { get; set; }
+
+    public bool NotifyPresetModified { get; set; }
+
+    /// <summary>Пауза лише цього пристрою.</summary>
+    public DateTimeOffset? PauseUntil { get; set; }
+
+    public bool PauseAllowAlerts { get; set; } = true;
 }
 
 /// <summary>

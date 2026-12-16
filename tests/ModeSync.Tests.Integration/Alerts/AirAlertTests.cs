@@ -39,6 +39,31 @@ public sealed class AirAlertTests(Containers containers) : IDisposable
     }
 
     [Fact]
+    public async Task Alert_in_the_region_of_two_locations_gives_their_member_one_notification()
+    {
+        await using var node = await StartAsync();
+        var first = await LocationAsync(node);
+        var second = await LocationAsync(node, "Дача");
+        var user = await node.DbAsync(async db =>
+        {
+            var u = db.Users.Add(new ModeSync.Domain.Users.User { Email = $"{Guid.NewGuid():N}@example.com" }).Entity;
+            db.LocationMembers.AddRange(
+                new LocationMember { LocationId = first, UserId = u.Id, Role = LocationRole.Owner },
+                new LocationMember { LocationId = second, UserId = u.Id, Role = LocationRole.Member });
+            await db.SaveChangesAsync(Ct);
+            return u.Id;
+        });
+        await PollAsync(node);
+
+        fake.Set(Lviv, 'A');
+        await PollAsync(node);
+        await PollAsync(node);
+
+        var titles = await node.DbAsync(db => db.Notifications.Where(n => n.UserId == user).Select(n => n.Title).ToListAsync(Ct));
+        Assert.Equal(["Повітряна тривога: Батьки, Дача"], titles);
+    }
+
+    [Fact]
     public async Task Alert_clear_alert_within_30_seconds_notifies_once()
     {
         await using var node = await StartAsync();
@@ -140,9 +165,9 @@ public sealed class AirAlertTests(Containers containers) : IDisposable
         return await scope.ServiceProvider.GetRequiredService<AirAlertSync>().PollAsync(Ct);
     }
 
-    private static Task<Guid> LocationAsync(JobNode node) => node.DbAsync(async db =>
+    private static Task<Guid> LocationAsync(JobNode node, string name = "Батьки") => node.DbAsync(async db =>
     {
-        var location = db.Locations.Add(new Location { Name = "Батьки", RegionId = Lviv.ToString(System.Globalization.CultureInfo.InvariantCulture) }).Entity;
+        var location = db.Locations.Add(new Location { Name = name, RegionId = Lviv.ToString(System.Globalization.CultureInfo.InvariantCulture) }).Entity;
         await db.SaveChangesAsync(Ct);
         return location.Id;
     });
