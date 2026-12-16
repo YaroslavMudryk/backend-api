@@ -4,10 +4,12 @@ using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ModeSync.Api.Locations;
+using ModeSync.Api.Shopping;
 using ModeSync.Api.Stream;
 using ModeSync.Api.Tasks;
 using ModeSync.Application;
 using ModeSync.Domain.Locations;
+using ModeSync.Domain.Shopping;
 using ModeSync.Domain.Sync;
 using ModeSync.Domain.Tasks;
 using ModeSync.Infrastructure.Persistence;
@@ -72,6 +74,22 @@ public static class SyncEndpoints
         ["schedule_anchor"] = SyncFieldKind.Setting,
         ["schedule_until"] = SyncFieldKind.Setting,
         ["recurrence_rule"] = SyncFieldKind.Setting,
+    };
+
+    /// <summary>Поля позиції списку покупок: «куплено» — як виконання (перемагає), ціни — гроші (лише вручну).</summary>
+    public static readonly IReadOnlyDictionary<string, SyncFieldKind> ShoppingItemFields = new Dictionary<string, SyncFieldKind>
+    {
+        ["name"] = SyncFieldKind.Text,
+        ["note"] = SyncFieldKind.Text,
+        ["url"] = SyncFieldKind.Text,
+        ["quantity"] = SyncFieldKind.Quantity,
+        ["unit"] = SyncFieldKind.Setting,
+        ["store_section"] = SyncFieldKind.Setting,
+        ["priority"] = SyncFieldKind.Setting,
+        ["is_recurring"] = SyncFieldKind.Setting,
+        ["estimated_price"] = SyncFieldKind.Money,
+        ["actual_price"] = SyncFieldKind.Money,
+        ["is_bought"] = SyncFieldKind.Completion,
     };
 
     public static void MapSyncEndpoints(this RouteGroupBuilder api)
@@ -140,6 +158,7 @@ public static class SyncEndpoints
             record = op.EntityType switch
             {
                 "task" => await TaskOpAsync(op, db, me, time, json, ct),
+                "shopping_item" => await ShoppingItemOpAsync(op, db, me, time, json, ct),
                 _ => throw LocationAccess.Invalid("entity_type", "not_syncable"),
             };
         }
@@ -179,7 +198,7 @@ public static class SyncEndpoints
         var task = await db.Tasks.IgnoreQueryFilters([ModeSyncDbContext.SoftDeleteFilter]).AsNoTracking().SingleOrDefaultAsync(t => t.Id == id, ct)
             ?? throw new AppException(ErrorKind.NotFound, "task_not_found");
         var baseVersion = op.BaseVersion ?? throw LocationAccess.Invalid("base_version", "required");
-        var history = await HistoryAsync(db, id, baseVersion, task.Version, ct);
+        var history = await HistoryAsync(db, id, baseVersion, task.Version, TaskFields.Keys, ct);
 
         if (task.DeletedAt is not null)
         {
@@ -244,19 +263,105 @@ public static class SyncEndpoints
         }
     }
 
+    private static async Task<SyncOp> ShoppingItemOpAsync(SyncOpRequest op, ModeSyncDbContext db, CurrentUser me, TimeProvider time, JsonSerializerOptions json, CancellationToken ct)
+    {
+        var id = op.EntityId ?? throw LocationAccess.Invalid("entity_id", "required");
+        var fields = op.Fields ?? [];
+        if (fields.Select(f => f.Key).FirstOrDefault(k => !ShoppingItemFields.ContainsKey(k) && !(op.Action == SyncAction.Create && k is "list_id" or "split_mode" or "split_user_ids")) is { } unknown)
+        {
+            throw LocationAccess.Invalid(unknown, "not_syncable");
+        }
+
+        if (op.Action == SyncAction.Create)
+        {
+            if (await db.ShoppingItems.IgnoreQueryFilters().Where(i => i.Id == id).Select(i => (long?)i.Version).SingleOrDefaultAsync(ct) is { } existing)
+            {
+                return Applied(existing, id);
+            }
+
+            var listId = fields["list_id"]?.GetValue<Guid>() ?? throw LocationAccess.Invalid("list_id", "required");
+            var (list, _) = await ShoppingEndpoints.LoadAsync(db, me, listId, LocationRole.Member, ct);
+            var created = ShoppingEndpoints.Add(db, list, [fields.Deserialize<ShoppingItemRequest>(json)!], me.UserId!.Value, time.GetUtcNow(), id)[0];
+            await db.SaveChangesAsync(ct);
+            return Applied(created.Version, id);
+        }
+
+        var item = await db.ShoppingItems.IgnoreQueryFilters([ModeSyncDbContext.SoftDeleteFilter]).AsNoTracking().SingleOrDefaultAsync(i => i.Id == id, ct)
+            ?? throw new AppException(ErrorKind.NotFound, "shopping_item_not_found");
+        var baseVersion = op.BaseVersion ?? throw LocationAccess.Invalid("base_version", "required");
+        var history = await HistoryAsync(db, id, baseVersion, item.Version, ShoppingItemFields.Keys, ct);
+        JsonObject Server(ShoppingItem i) => JsonSerializer.SerializeToNode(ShoppingItemResponse.From(i), json)!.AsObject();
+
+        if (item.DeletedAt is not null)
+        {
+            return op.Action == SyncAction.Delete ? Applied(item.Version, id)
+                : await ConflictAsync(db, me, time, "shopping_item", id, item.LocationId, item.Version, Server(item), SyncConflictKind.EditDeleted,
+                    [.. fields.Select(f => f.Key)], history, fields, ct);
+        }
+
+        switch (op.Action)
+        {
+            case SyncAction.Delete:
+                if (history.Changed.Count > 0)
+                {
+                    return await ConflictAsync(db, me, time, "shopping_item", id, item.LocationId, item.Version, Server(item), SyncConflictKind.DeleteEdited,
+                        [.. history.Changed], history, [], ct);
+                }
+
+                await ShoppingEndpoints.DeleteItem(id, db, me, ct);
+                return Applied(item.Version + 1, id);
+
+            case SyncAction.Update:
+                var server = Server(item);
+                var apply = new JsonObject();
+                var conflicts = new List<string>();
+                foreach (var (field, value) in fields)
+                {
+                    switch (SyncMerge.Decide(ShoppingItemFields[field], history.Changed.Contains(field), value, server[field]))
+                    {
+                        case SyncDecision.Apply:
+                            apply[field] = value?.DeepClone();
+                            break;
+                        case SyncDecision.Conflict:
+                            conflicts.Add(field);
+                            break;
+                    }
+                }
+
+                if (apply.Count > 0)
+                {
+                    await ShoppingEndpoints.UpdateItem(id, apply.Deserialize<ShoppingItemRequest>(json)!, db, me, time, ct);
+                    db.ChangeTracker.Clear();
+                }
+
+                if (conflicts.Count > 0)
+                {
+                    var current = await db.ShoppingItems.AsNoTracking().SingleAsync(i => i.Id == id, ct);
+                    return await ConflictAsync(db, me, time, "shopping_item", id, current.LocationId, current.Version, Server(current), SyncConflictKind.FieldConflict,
+                        conflicts, history, fields, ct);
+                }
+
+                return Applied(await db.ShoppingItems.Where(i => i.Id == id).Select(i => i.Version).SingleAsync(ct), id);
+
+            default:
+                throw LocationAccess.Invalid("action", "required");
+        }
+    }
+
     private sealed record History(HashSet<string> Changed, Dictionary<string, JsonNode?> BaseValues);
 
     /// <summary>
     /// Що змінилось на сервері після <paramref name="baseVersion"/> — з журналу змін. Якщо журнал неповний (очищено),
     /// вважаємо, що змінилось усе: для тексту й грошей це конфлікт, а не тихий перезапис.
     /// </summary>
-    private static async Task<History> HistoryAsync(ModeSyncDbContext db, Guid id, long baseVersion, long currentVersion, CancellationToken ct)
+    private static async Task<History> HistoryAsync(
+        ModeSyncDbContext db, Guid id, long baseVersion, long currentVersion, IEnumerable<string> allFields, CancellationToken ct)
     {
         var changes = await db.EntityChanges.AsNoTracking().Where(c => c.EntityId == id && c.Version > baseVersion)
             .OrderBy(c => c.Seq).Select(c => new { c.Version, c.Changes }).ToListAsync(ct);
         if (currentVersion > baseVersion && !changes.Any(c => c.Version == baseVersion + 1))
         {
-            return new([.. TaskFields.Keys], []);
+            return new([.. allFields], []);
         }
 
         var changed = new HashSet<string>();
@@ -277,17 +382,22 @@ public static class SyncEndpoints
         return new(changed, baseValues);
     }
 
-    private static async Task<SyncOp> ConflictAsync(
+    private static Task<SyncOp> ConflictAsync(
         ModeSyncDbContext db, CurrentUser me, TimeProvider time, TaskItem task, SyncConflictKind kind, List<string> fields, History history,
-        JsonObject client, JsonSerializerOptions json, CancellationToken ct)
+        JsonObject client, JsonSerializerOptions json, CancellationToken ct) =>
+        ConflictAsync(db, me, time, "task", task.Id, task.LocationId, task.Version,
+            JsonSerializer.SerializeToNode(TaskResponse.From(task, time.GetUtcNow()), json)!.AsObject(), kind, fields, history, client, ct);
+
+    private static async Task<SyncOp> ConflictAsync(
+        ModeSyncDbContext db, CurrentUser me, TimeProvider time, string entityType, Guid entityId, Guid locationId, long version, JsonObject server,
+        SyncConflictKind kind, List<string> fields, History history, JsonObject client, CancellationToken ct)
     {
         var now = time.GetUtcNow();
-        var server = JsonSerializer.SerializeToNode(TaskResponse.From(task, now), json)!.AsObject();
         var conflict = new SyncConflict
         {
-            EntityType = "task",
-            EntityId = task.Id,
-            LocationId = task.LocationId,
+            EntityType = entityType,
+            EntityId = entityId,
+            LocationId = locationId,
             UserId = me.UserId!.Value,
             Kind = kind,
             Fields = fields,
@@ -300,7 +410,7 @@ public static class SyncEndpoints
         };
         db.SyncConflicts.Add(conflict);
         await db.SaveChangesAsync(ct);
-        return new SyncOp { Status = SyncOpStatus.Conflict, EntityId = task.Id, Version = task.Version, ConflictId = conflict.Id };
+        return new SyncOp { Status = SyncOpStatus.Conflict, EntityId = entityId, Version = version, ConflictId = conflict.Id };
     }
 
     private static SyncOp Applied(long version, Guid id) => new() { Status = SyncOpStatus.Applied, EntityId = id, Version = version };
@@ -383,6 +493,26 @@ public static class SyncEndpoints
             {
                 var apply = new JsonObject(fields.Select(f => KeyValuePair.Create(f.Key, f.Value?.DeepClone())));
                 await TaskEndpoints.Update(task.Id, apply.Deserialize<TaskRequest>(json.Value.SerializerOptions)!, db, me, time, ct);
+            }
+        }
+
+        if (conflict.EntityType == "shopping_item")
+        {
+            var item = await db.ShoppingItems.IgnoreQueryFilters([ModeSyncDbContext.SoftDeleteFilter]).SingleAsync(i => i.Id == conflict.EntityId, ct);
+            if (resolution != SyncResolution.KeepServer && item.DeletedAt is not null)
+            {
+                item.DeletedAt = null;
+                await db.SaveChangesAsync(ct);
+            }
+
+            if (resolution != SyncResolution.KeepServer && conflict.Kind == SyncConflictKind.DeleteEdited)
+            {
+                await ShoppingEndpoints.DeleteItem(item.Id, db, me, ct);
+            }
+            else if (values.Where(v => ShoppingItemFields.ContainsKey(v.Key)).ToList() is { Count: > 0 } fields)
+            {
+                var apply = new JsonObject(fields.Select(f => KeyValuePair.Create(f.Key, f.Value?.DeepClone())));
+                await ShoppingEndpoints.UpdateItem(item.Id, apply.Deserialize<ShoppingItemRequest>(json.Value.SerializerOptions)!, db, me, time, ct);
             }
         }
 

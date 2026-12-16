@@ -5,6 +5,7 @@ using ModeSync.Domain;
 using ModeSync.Domain.Admin;
 using ModeSync.Domain.Announcements;
 using ModeSync.Domain.Comments;
+using ModeSync.Domain.Shopping;
 using ModeSync.Domain.Alerts;
 using ModeSync.Domain.Integrations;
 using ModeSync.Domain.Jobs;
@@ -99,6 +100,10 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
     public DbSet<Announcement> Announcements => Set<Announcement>();
 
     public DbSet<Comment> Comments => Set<Comment>();
+
+    public DbSet<ShoppingList> ShoppingLists => Set<ShoppingList>();
+
+    public DbSet<ShoppingItem> ShoppingItems => Set<ShoppingItem>();
 
     public DbSet<Reaction> Reactions => Set<Reaction>();
 

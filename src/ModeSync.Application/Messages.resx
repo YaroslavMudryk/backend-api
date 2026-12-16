@@ -207,4 +207,10 @@
   <data name="error.comment_edit_window_passed" xml:space="preserve">
     <value>Коментар можна змінити лише протягом 15 хвилин</value>
   </data>
+  <data name="error.shopping_list_not_found" xml:space="preserve">
+    <value>Список покупок не знайдено</value>
+  </data>
+  <data name="error.shopping_item_not_found" xml:space="preserve">
+    <value>Позицію не знайдено</value>
+  </data>
 </root>

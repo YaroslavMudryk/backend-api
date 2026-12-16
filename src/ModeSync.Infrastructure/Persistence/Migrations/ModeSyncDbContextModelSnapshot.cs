@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0023_SeenMarkers";
+    public override string LastMigrationId => "0024_ShoppingLists";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1853,6 +1853,280 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_exchange_rates");
 
                 b.ToTable("exchange_rates");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Shopping.ShoppingItem", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<decimal?>("ActualPrice")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)")
+                    .HasColumnName("actual_price");
+
+                b.Property<Guid>("AddedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("added_by");
+
+                b.Property<DateTimeOffset?>("BoughtAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("bought_at");
+
+                b.Property<Guid?>("BoughtBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("bought_by");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<decimal?>("EstimatedPrice")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)")
+                    .HasColumnName("estimated_price");
+
+                b.Property<Guid?>("ExpenseId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("expense_id");
+
+                b.Property<bool>("IsBought")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_bought");
+
+                b.Property<bool>("IsRecurring")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_recurring");
+
+                b.Property<Guid>("ListId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("list_id");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("name");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("note");
+
+                b.Property<string>("Priority")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("priority");
+
+                b.Property<decimal?>("Quantity")
+                    .HasPrecision(12, 3)
+                    .HasColumnType("numeric(12,3)")
+                    .HasColumnName("quantity");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<Guid?>("SourceRecipeId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("source_recipe_id");
+
+                b.Property<string>("SplitMode")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("split_mode");
+
+                b.PrimitiveCollection<List<Guid>>("SplitUserIds")
+                    .HasColumnType("uuid[]")
+                    .HasColumnName("split_user_ids");
+
+                b.Property<string>("StoreSection")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("store_section");
+
+                b.Property<string>("Unit")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("unit");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<string>("Url")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("url");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_shopping_items");
+
+                b.HasIndex("AddedBy")
+                    .HasDatabaseName("ix_shopping_items_added_by");
+
+                b.HasIndex("BoughtBy")
+                    .HasDatabaseName("ix_shopping_items_bought_by");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_shopping_items_location_id");
+
+                b.HasIndex("ListId", "SortOrder")
+                    .HasDatabaseName("ix_shopping_items_list_id_sort_order");
+
+                b.ToTable("shopping_items");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Shopping.ShoppingList", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("AssigneeMode")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("assignee_mode");
+
+                b.PrimitiveCollection<List<Guid>>("AssigneeUserIds")
+                    .IsRequired()
+                    .HasColumnType("uuid[]")
+                    .HasColumnName("assignee_user_ids");
+
+                b.Property<decimal?>("Budget")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)")
+                    .HasColumnName("budget");
+
+                b.Property<string>("Color")
+                    .HasMaxLength(7)
+                    .HasColumnType("character varying(7)")
+                    .HasColumnName("color");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<string>("Currency")
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("currency");
+
+                b.Property<Guid?>("DefaultCategoryId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("default_category_id");
+
+                b.Property<string>("DefaultSplitMode")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("default_split_mode");
+
+                b.PrimitiveCollection<List<Guid>>("DefaultSplitUserIds")
+                    .IsRequired()
+                    .HasColumnType("uuid[]")
+                    .HasColumnName("default_split_user_ids");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<DateTimeOffset?>("DueAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("due_at");
+
+                b.Property<string>("DuePreset")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("due_preset");
+
+                b.Property<Guid?>("ExpenseId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("expense_id");
+
+                b.Property<string>("Grouping")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("grouping");
+
+                b.Property<string>("Icon")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("icon");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("title");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.Property<string>("Visibility")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("visibility");
+
+                b.HasKey("Id")
+                    .HasName("pk_shopping_lists");
+
+                b.HasIndex("CreatedBy")
+                    .HasDatabaseName("ix_shopping_lists_created_by");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_shopping_lists_location_id");
+
+                b.ToTable("shopping_lists");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Sync.EntityChange", b =>
@@ -4349,6 +4623,46 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_power_sources_users_created_by");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Shopping.ShoppingItem", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("AddedBy")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_shopping_items_users_added_by");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("BoughtBy")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_shopping_items_users_bought_by");
+
+                b.HasOne("ModeSync.Domain.Shopping.ShoppingList", null)
+                    .WithMany("Items")
+                    .HasForeignKey("ListId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_shopping_items_shopping_lists_list_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Shopping.ShoppingList", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedBy")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_shopping_lists_users_created_by");
+
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_shopping_lists_locations_location_id");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Sync.SeenMarker", b =>
             {
                 b.HasOne("ModeSync.Domain.Locations.Location", null)
@@ -4668,6 +4982,11 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Locations.Location", b =>
             {
                 b.Navigation("Zones");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Shopping.ShoppingList", b =>
+            {
+                b.Navigation("Items");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Tasks.TaskItem", b =>

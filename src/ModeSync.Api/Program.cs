@@ -11,6 +11,7 @@ using ModeSync.Api.Dev;
 using ModeSync.Api.Power;
 using ModeSync.Api.Profile;
 using ModeSync.Api.Rates;
+using ModeSync.Api.Shopping;
 using ModeSync.Api.Stream;
 using ModeSync.Api.Sync;
 using ModeSync.Api.Sessions;
@@ -163,6 +164,7 @@ public class Program
         api.MapPollEndpoints();
         api.MapCommentEndpoints();
         api.MapWhatsNewEndpoints();
+        api.MapShoppingEndpoints();
         var admin = api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy);
         admin.MapAdminUsers();
         admin.MapAdminUserSecurity();

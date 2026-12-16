@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ModeSync.Api.Shopping;
 using ModeSync.Api.Tasks;
 using ModeSync.Domain.Comments;
 using ModeSync.Infrastructure.Persistence;
@@ -22,6 +23,19 @@ public static class RestrictedChanges
         var taskIds = tasks.Concat(comments.Select(c => c.TargetId)).Distinct().ToList();
         var visibleTasks = taskIds.Count == 0 ? []
             : (await db.Tasks.IgnoreQueryFilters().Where(t => taskIds.Contains(t.Id)).Where(TaskEndpoints.VisibleTo(userId)).Select(t => t.Id).ToListAsync(ct)).ToHashSet();
-        return [.. tasks.Where(visibleTasks.Contains), .. comments.Where(c => visibleTasks.Contains(c.TargetId)).Select(c => c.Id)];
+        var listIds = list.Where(c => c.EntityType == "shopping_list").Select(c => c.EntityId).ToList();
+        var itemIds = list.Where(c => c.EntityType == "shopping_item").Select(c => c.EntityId).ToList();
+        var items = itemIds.Count == 0 ? []
+            : await db.ShoppingItems.IgnoreQueryFilters().Where(i => itemIds.Contains(i.Id)).Select(i => new { i.Id, i.ListId }).ToListAsync(ct);
+        var allLists = listIds.Concat(items.Select(i => i.ListId)).Distinct().ToList();
+        var visibleLists = allLists.Count == 0 ? []
+            : (await db.ShoppingLists.IgnoreQueryFilters().Where(l => allLists.Contains(l.Id)).Where(ShoppingEndpoints.VisibleTo(userId)).Select(l => l.Id).ToListAsync(ct)).ToHashSet();
+        return
+        [
+            .. tasks.Where(visibleTasks.Contains),
+            .. comments.Where(c => visibleTasks.Contains(c.TargetId)).Select(c => c.Id),
+            .. listIds.Where(visibleLists.Contains),
+            .. items.Where(i => visibleLists.Contains(i.ListId)).Select(i => i.Id),
+        ];
     }
 }

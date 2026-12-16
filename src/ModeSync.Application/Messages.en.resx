@@ -207,4 +207,10 @@
   <data name="error.comment_edit_window_passed" xml:space="preserve">
     <value>A comment can be edited only within 15 minutes</value>
   </data>
+  <data name="error.shopping_list_not_found" xml:space="preserve">
+    <value>Shopping list not found</value>
+  </data>
+  <data name="error.shopping_item_not_found" xml:space="preserve">
+    <value>Shopping item not found</value>
+  </data>
 </root>

@@ -9,6 +9,7 @@ using ModeSync.Application;
 using ModeSync.Domain;
 using ModeSync.Domain.Announcements;
 using ModeSync.Domain.Comments;
+using ModeSync.Domain.Shopping;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Sync;
 using ModeSync.Domain.Tasks;
@@ -54,6 +55,8 @@ public sealed partial class ChangeJournalInterceptor(TimeProvider time, CurrentU
         [typeof(Announcement)] = "announcement",
         [typeof(Poll)] = "poll",
         [typeof(Comment)] = "comment",
+        [typeof(ShoppingList)] = "shopping_list",
+        [typeof(ShoppingItem)] = "shopping_item",
     };
 
     /// <summary>Поля, зміна яких — це стан локації (світло, тривога), а не її налаштування.</summary>
@@ -167,7 +170,8 @@ public sealed partial class ChangeJournalInterceptor(TimeProvider time, CurrentU
         Changes = modified.Count == 0 ? null : JsonSerializer.Serialize(
             modified.ToDictionary(p => p.Metadata.GetColumnName(), p => new { old = p.EntityEntry.State == EntityState.Added ? null : p.OriginalValue, @new = p.CurrentValue }), Json),
         // Коментар до справи успадковує її видимість: права перевіряються при доставці.
-        Restricted = entity is TaskItem { Visibility: not TaskVisibility.Shared } or Comment { TargetType: CommentTarget.Task },
+        Restricted = entity is TaskItem { Visibility: not TaskVisibility.Shared } or Comment { TargetType: CommentTarget.Task }
+            or ShoppingList { Visibility: ShoppingListVisibility.Private } or ShoppingItem,
         RelatedUserId = entity is LocationMember member ? member.UserId : null,
         UserId = currentUser.UserId,
         OpId = currentUser.OpId,
