@@ -1,0 +1,79 @@
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using ModeSync.Application;
+
+namespace ModeSync.Api.Errors;
+
+/// <summary>
+/// Усі помилки API — Problem Details (RFC 9457) з <c>error_code</c> і <c>correlation_id</c>.
+/// </summary>
+public static class ProblemDetailsSetup
+{
+    public static IServiceCollection AddApiProblemDetails(this IServiceCollection services)
+    {
+        services.AddExceptionHandler<AppExceptionHandler>();
+        services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+        {
+            var problem = context.ProblemDetails;
+            problem.Extensions.TryAdd("error_code", DefaultErrorCode(problem.Status));
+            problem.Extensions["correlation_id"] = context.HttpContext.TraceIdentifier;
+            problem.Extensions.Remove("traceId");
+            problem.Extensions.Remove("requestId");
+        });
+        return services;
+    }
+
+    public static string DefaultErrorCode(int? status) => status switch
+    {
+        400 => "bad_request",
+        401 => "unauthorized",
+        403 => "forbidden",
+        404 => "not_found",
+        405 => "method_not_allowed",
+        409 => "conflict",
+        422 => "validation_failed",
+        429 => "rate_limited",
+        >= 500 => "internal_error",
+        _ => "error",
+    };
+}
+
+internal sealed class AppExceptionHandler(IProblemDetailsService problemDetails) : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+    {
+        var (status, code, detail, errors) = exception switch
+        {
+            AppException e => (Status(e.Kind), e.ErrorCode, e.Message, e.Errors),
+            DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "version_conflict", "The record was changed by someone else.", null),
+            BadHttpRequestException e => (e.StatusCode, ProblemDetailsSetup.DefaultErrorCode(e.StatusCode), null, null),
+            // Необроблений виняток: деталі лише в лозі, клієнт отримує загальну відповідь без стека.
+            _ => (StatusCodes.Status500InternalServerError, "internal_error", null, null),
+        };
+
+        var problem = errors is null
+            ? new ProblemDetails()
+            : new HttpValidationProblemDetails(errors);
+        problem.Status = status;
+        problem.Detail = detail;
+        problem.Extensions["error_code"] = code;
+
+        httpContext.Response.StatusCode = status;
+        return await problemDetails.TryWriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            ProblemDetails = problem,
+            Exception = exception,
+        });
+    }
+
+    private static int Status(ErrorKind kind) => kind switch
+    {
+        ErrorKind.Validation => StatusCodes.Status422UnprocessableEntity,
+        ErrorKind.NotFound => StatusCodes.Status404NotFound,
+        ErrorKind.Forbidden => StatusCodes.Status403Forbidden,
+        ErrorKind.Conflict => StatusCodes.Status409Conflict,
+        _ => StatusCodes.Status500InternalServerError,
+    };
+}

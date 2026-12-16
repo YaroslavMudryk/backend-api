@@ -1,3 +1,8 @@
 [*.cs]
 # Назви тестів пишемо з підкресленнями: Method_does_something
 dotnet_diagnostic.CA1707.severity = none
+
+# Продуктивність логування й типів у тестах не важлива
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA1873.severity = none
+dotnet_diagnostic.CA1859.severity = none

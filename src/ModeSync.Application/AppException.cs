@@ -1,0 +1,33 @@
+namespace ModeSync.Application;
+
+/// <summary>Категорія помилки; API перетворює її на HTTP-статус.</summary>
+public enum ErrorKind
+{
+    /// <summary>422: дані запиту не пройшли перевірку.</summary>
+    Validation,
+
+    /// <summary>404: запису немає або він у чужій локації (не розкриваємо, що він існує).</summary>
+    NotFound,
+
+    /// <summary>403: запис видно, але дія не дозволена роллю.</summary>
+    Forbidden,
+
+    /// <summary>409: конфлікт версії чи стану.</summary>
+    Conflict,
+}
+
+/// <summary>Очікувана помилка застосунку з кодом для клієнта (<c>error_code</c>).</summary>
+public sealed class AppException(
+    ErrorKind kind,
+    string errorCode,
+    string? detail = null,
+    IDictionary<string, string[]>? errors = null) : Exception(detail ?? errorCode)
+{
+    public ErrorKind Kind { get; } = kind;
+
+    /// <summary>Стабільний машинний код, наприклад <c>task_not_found</c>.</summary>
+    public string ErrorCode { get; } = errorCode;
+
+    /// <summary>Помилки валідації за полями.</summary>
+    public IDictionary<string, string[]>? Errors { get; } = errors;
+}
