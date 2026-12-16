@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Dev\sign-in.html" LogicalName="dev-sign-in.html" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\ModeSync.Jobs\ModeSync.Jobs.csproj" />
   </ItemGroup>
 

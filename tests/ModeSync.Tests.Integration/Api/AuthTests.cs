@@ -156,5 +156,15 @@ public sealed class AuthTests(Containers containers) : IDisposable
 
     private static string Unique() => Guid.NewGuid().ToString("N");
 
+    [Fact]
+    public async Task Dev_sign_in_page_carries_the_google_client_id()
+    {
+        var response = await api.CreateClient().GetAsync("/dev/sign-in", TestContext.Current.CancellationToken);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains($"data-client_id=\"{FakeGoogle.ClientId}\"", html, StringComparison.Ordinal);
+    }
+
     public void Dispose() => api.Dispose();
 }

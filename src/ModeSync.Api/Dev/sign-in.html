@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>ModeSync · тестовий вхід</title>
+  <script src="https://accounts.google.com/gsi/client" async></script>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 60rem; padding: 0 1rem; }
+    pre { background: #f4f4f5; padding: 1rem; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+    button { margin: 0 .3rem .3rem 0; }
+    .muted { color: #666; }
+  </style>
+</head>
+<body>
+  <h1>Тестовий вхід ModeSync</h1>
+  <p class="muted">Лише для розробки (сторінка є тільки в Development). Origin цієї сторінки має бути серед
+    «Authorized JavaScript origins» OAuth-клієнта в Google Cloud Console.
+    Посилання відновлення від адміна: відкрийте цю сторінку з <code>?recover=ТОКЕН</code>.</p>
+
+  <div id="g_id_onload" data-client_id="__CLIENT_ID__" data-callback="onGoogle" data-auto_prompt="false"></div>
+  <div class="g_id_signin" data-type="standard" data-text="signin_with"></div>
+  <p id="mode" class="muted"></p>
+
+  <div>
+    <button data-call="GET /me">GET /me</button>
+    <button data-call="GET /me/sessions">GET /me/sessions</button>
+    <button data-call="GET /me/security-events">GET /me/security-events</button>
+    <button data-call="GET /me/identities">GET /me/identities</button>
+    <button id="refresh">POST /auth/refresh</button>
+    <button data-call="POST /auth/logout">POST /auth/logout</button>
+    <button id="copy">Копіювати id_token для Postman</button>
+  </div>
+  <pre id="out">Увійдіть через Google.</pre>
+
+  <script>
+    const out = document.getElementById('out');
+    const recover = new URLSearchParams(location.search).get('recover');
+    let idToken = null;
+    let tokens = JSON.parse(sessionStorage.getItem('modesync.tokens') || 'null');
+    document.getElementById('mode').textContent = recover ? 'Режим відновлення: вхід прив\'яже цей Google-акаунт.' : '';
+
+    function show(title, data) {
+      out.textContent = title + '\n\n' + (typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+    }
+
+    function save(pair) {
+      tokens = pair;
+      sessionStorage.setItem('modesync.tokens', JSON.stringify(pair));
+    }
+
+    async function call(method, path, body, auth = true) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (auth && tokens) headers.Authorization = 'Bearer ' + tokens.access_token;
+      const response = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+      const text = await response.text();
+      const data = text ? JSON.parse(text) : '(порожньо)';
+      show(method + ' ' + path + ' → ' + response.status, data);
+      return response.ok ? data : null;
+    }
+
+    async function onGoogle(credential) {
+      idToken = credential.credential;
+      const pair = recover
+        ? await call('POST', '/auth/recover', { token: recover, id_token: idToken }, false)
+        : await call('POST', '/auth/google', { id_token: idToken }, false);
+      if (pair) save(pair);
+    }
+    window.onGoogle = onGoogle;
+
+    document.querySelectorAll('[data-call]').forEach(button => button.addEventListener('click', () => {
+      const [method, path] = button.dataset.call.split(' ');
+      call(method, path);
+    }));
+    document.getElementById('refresh').addEventListener('click', async () => {
+      if (!tokens) return show('Немає refresh-токена', 'Спершу увійдіть.');
+      const pair = await call('POST', '/auth/refresh', { refresh_token: tokens.refresh_token }, false);
+      if (pair) save(pair);
+    });
+    document.getElementById('copy').addEventListener('click', async () => {
+      if (!idToken) return show('Немає id_token', 'Спершу увійдіть через Google на цій сторінці.');
+      await navigator.clipboard.writeText(idToken);
+      show('id_token скопійовано', 'Вставте його в змінну id_token колекції Postman і виконайте «Sign in with Google». Токен діє близько години.');
+    });
+  </script>
+</body>
+</html>

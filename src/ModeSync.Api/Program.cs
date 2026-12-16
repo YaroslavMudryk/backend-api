@@ -107,6 +107,15 @@ public class Program
         {
             app.MapOpenApi();
             app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "ModeSync API v1"));
+
+            // Сторінка для ручної перевірки входу через Google (і id_token для Postman).
+            app.MapGet("/dev/sign-in", () =>
+            {
+                using var stream = typeof(Program).Assembly.GetManifestResourceStream("dev-sign-in.html")!;
+                var clientId = app.Configuration.GetSection("Auth:Google:ClientIds").Get<string[]>()?.FirstOrDefault() ?? "";
+                var html = new StreamReader(stream).ReadToEnd().Replace("__CLIENT_ID__", System.Net.WebUtility.HtmlEncode(clientId), StringComparison.Ordinal);
+                return Results.Content(html, "text/html; charset=utf-8");
+            }).ExcludeFromDescription();
         }
 
         app.MapApiHealthChecks();
