@@ -5,6 +5,7 @@ using ModeSync.Api.Admin;
 using ModeSync.Api.Auth;
 using ModeSync.Api.Profile;
 using ModeSync.Api.Sessions;
+using ModeSync.Api.Tasks;
 using ModeSync.Api.Users;
 using ModeSync.Api.Errors;
 using ModeSync.Api.Health;
@@ -133,6 +134,7 @@ public class Program
         api.MapMemberEndpoints();
         api.MapInviteEndpoints();
         api.MapAliasEndpoints();
+        api.MapTaskEndpoints();
         api.MapUserSearchEndpoints();
         var admin = api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy);
         admin.MapAdminUsers();

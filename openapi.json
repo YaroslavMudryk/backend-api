@@ -447,6 +447,115 @@
         ]
       }
     },
+    "/task-steps/{stepId}": {
+      "patch": {
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
+          {
+            "name": "stepId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
+          {
+            "name": "stepId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/locations/{locationId}/places": {
+      "get": {
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
+          {
+            "name": "locationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/users/search": {
       "get": {
         "tags": [
@@ -1767,6 +1876,478 @@
         ]
       }
     },
+    "/tasks": {
+      "get": {
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
+          {
+            "name": "location_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "zone_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "visibility",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "due",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "custom_place",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Tasks"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/tasks/today": {
+      "get": {
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
+          {
+            "name": "location_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "zone_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/tasks/quick": {
+      "post": {
+        "tags": [
+          "Tasks"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickTaskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/tasks/{id}": {
+      "get": {
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/tasks/{id}/complete": {
+      "patch": {
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/tasks/{id}/uncomplete": {
+      "patch": {
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/tasks/{id}/zones/{zoneId}/complete": {
+      "patch": {
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "zoneId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/tasks/{id}/activity": {
+      "get": {
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskActivityResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/tasks/{id}/steps": {
+      "post": {
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/admin/users": {
       "get": {
         "tags": [
@@ -2451,6 +3032,12 @@
               "null",
               "string"
             ]
+          },
+          "time_zone": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -2524,6 +3111,15 @@
             ]
           }
         }
+      },
+      "DuePreset": {
+        "enum": [
+          "NONE",
+          "TODAY",
+          "TOMORROW",
+          "WEEKEND",
+          "CUSTOM"
+        ]
       },
       "FxRateSide": {
         "enum": [
@@ -2947,7 +3543,8 @@
           "is_pinned",
           "sort_order",
           "geo_suggest",
-          "zones"
+          "zones",
+          "time_zone"
         ],
         "type": "object",
         "properties": {
@@ -3046,6 +3643,9 @@
             "items": {
               "$ref": "#/components/schemas/ZoneResponse"
             }
+          },
+          "time_zone": {
+            "type": "string"
           }
         }
       },
@@ -3342,6 +3942,30 @@
           }
         }
       },
+      "QuickTaskRequest": {
+        "required": [
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "due_preset": {
+            "$ref": "#/components/schemas/DuePreset"
+          },
+          "location_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "ReasonRequest": {
         "required": [
           "reason"
@@ -3490,6 +4114,23 @@
             ]
           }
         }
+      },
+      "ScheduleAnchor": {
+        "enum": [
+          "CALENDAR",
+          "COMPLETION"
+        ]
+      },
+      "ScheduleType": {
+        "enum": [
+          "DAILY",
+          "WEEKDAYS",
+          "WEEKLY",
+          "MONTHLY",
+          "YEARLY",
+          "CUSTOM",
+          null
+        ]
       },
       "SecurityActor": {
         "enum": [
@@ -3722,6 +4363,61 @@
           "ALL"
         ]
       },
+      "StepRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "is_done": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "sort_order": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "StepResponse": {
+        "required": [
+          "id",
+          "title",
+          "sort_order",
+          "is_done"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "sort_order": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "is_done": {
+            "type": "boolean"
+          }
+        }
+      },
       "SystemRole": {
         "enum": [
           "USER",
@@ -3750,6 +4446,546 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "TaskAction": {
+        "enum": [
+          "CREATED",
+          "COMPLETED",
+          "ZONE_COMPLETED",
+          "SNOOZED",
+          "REOPENED",
+          "ASSIGNED",
+          "UPDATED"
+        ]
+      },
+      "TaskActivityResponse": {
+        "required": [
+          "id",
+          "action",
+          "user_id",
+          "zone_id",
+          "occurrence_date",
+          "created_at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "$ref": "#/components/schemas/TaskAction"
+          },
+          "user_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "zone_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "occurrence_date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TaskRequest": {
+        "type": "object",
+        "properties": {
+          "location_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TaskType"
+              }
+            ]
+          },
+          "visibility": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TaskVisibility"
+              }
+            ]
+          },
+          "zone_scope": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ZoneScope"
+              }
+            ]
+          },
+          "zone_ids": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "zone_group_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "scope_label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "place_text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "per_zone_completion": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "schedule_type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScheduleType"
+              }
+            ]
+          },
+          "schedule_interval": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "schedule_weekdays": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "schedule_month_day": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "schedule_month_weekday": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "schedule_anchor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScheduleAnchor"
+              }
+            ]
+          },
+          "recurrence_rule": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "schedule_until": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "due_preset": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DuePreset"
+              }
+            ]
+          },
+          "due_date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "due_time": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "time"
+          },
+          "requires_power": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "allowed_during_alert": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "is_emergency_action": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "steps": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TaskResponse": {
+        "required": [
+          "id",
+          "location_id",
+          "title",
+          "description",
+          "type",
+          "visibility",
+          "status",
+          "zone_scope",
+          "zones",
+          "zone_group_id",
+          "scope_label",
+          "place_text",
+          "per_zone_completion",
+          "schedule_type",
+          "schedule_interval",
+          "schedule_weekdays",
+          "schedule_month_day",
+          "schedule_month_weekday",
+          "schedule_anchor",
+          "recurrence_rule",
+          "schedule_until",
+          "due_preset",
+          "due_start",
+          "due_at",
+          "due_has_time",
+          "is_overdue",
+          "requires_power",
+          "allowed_during_alert",
+          "is_emergency_action",
+          "completed_at",
+          "completed_by",
+          "created_by",
+          "steps",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "$ref": "#/components/schemas/TaskType"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/TaskVisibility"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TaskState"
+          },
+          "zone_scope": {
+            "$ref": "#/components/schemas/ZoneScope"
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskZoneResponse"
+            }
+          },
+          "zone_group_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "scope_label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "place_text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "per_zone_completion": {
+            "type": "boolean"
+          },
+          "schedule_type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScheduleType"
+              }
+            ]
+          },
+          "schedule_interval": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "schedule_weekdays": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "schedule_month_day": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "schedule_month_weekday": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "schedule_anchor": {
+            "$ref": "#/components/schemas/ScheduleAnchor"
+          },
+          "recurrence_rule": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "schedule_until": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "due_preset": {
+            "$ref": "#/components/schemas/DuePreset"
+          },
+          "due_start": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "due_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "due_has_time": {
+            "type": "boolean"
+          },
+          "is_overdue": {
+            "type": "boolean"
+          },
+          "requires_power": {
+            "type": "boolean"
+          },
+          "allowed_during_alert": {
+            "type": "boolean"
+          },
+          "is_emergency_action": {
+            "type": "boolean"
+          },
+          "completed_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "completed_by": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StepResponse"
+            }
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "next_occurrences": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        }
+      },
+      "TaskState": {
+        "enum": [
+          "TODO",
+          "DONE",
+          "SNOOZED"
+        ]
+      },
+      "TaskType": {
+        "enum": [
+          "ONE_OFF",
+          "RECURRING"
+        ]
+      },
+      "TaskVisibility": {
+        "enum": [
+          "SHARED",
+          "ASSIGNEES",
+          "PRIVATE"
+        ]
+      },
+      "TaskZoneResponse": {
+        "required": [
+          "zone_id",
+          "completed_at",
+          "completed_by"
+        ],
+        "type": "object",
+        "properties": {
+          "zone_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "completed_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "completed_by": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -3875,6 +5111,12 @@
             ]
           },
           "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "time_zone": {
             "type": [
               "null",
               "string"
@@ -4227,6 +5469,14 @@
             "format": "int32"
           }
         }
+      },
+      "ZoneScope": {
+        "enum": [
+          "LOCATION",
+          "ZONES",
+          "ZONE_GROUP",
+          "CUSTOM_PLACE"
+        ]
       }
     },
     "securitySchemes": {
@@ -4258,6 +5508,9 @@
     },
     {
       "name": "Member aliases"
+    },
+    {
+      "name": "Tasks"
     },
     {
       "name": "Users"

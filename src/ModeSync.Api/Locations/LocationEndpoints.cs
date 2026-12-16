@@ -28,13 +28,15 @@ public sealed record LocationResponse(
     bool IsPinned,
     int SortOrder,
     bool GeoSuggest,
-    IReadOnlyList<ZoneResponse> Zones)
+    IReadOnlyList<ZoneResponse> Zones,
+    string TimeZone)
 {
     public static LocationResponse From(LocationMember m, IEnumerable<Zone> zones) => new(
         m.Location.Id, m.Location.Name, m.Location.Address, m.Location.RegionId, m.Location.GeoLat, m.Location.GeoLng,
         m.Location.SettlementName, m.Location.ShowWeather, m.Color ?? m.Location.Color, m.Icon ?? m.Location.Icon,
         m.Location.Color, m.Location.Icon, m.Role, m.HomeMode, m.IsPinned, m.SortOrder, m.GeoSuggest,
-        zones.OrderBy(z => z.SortOrder).ThenBy(z => z.CreatedAt).Select(z => new ZoneResponse(z.Id, z.Name, z.Icon, z.SortOrder)).ToList());
+        zones.OrderBy(z => z.SortOrder).ThenBy(z => z.CreatedAt).Select(z => new ZoneResponse(z.Id, z.Name, z.Icon, z.SortOrder)).ToList(),
+        m.Location.TimeZone);
 }
 
 public sealed record CreateLocationRequest(
@@ -47,7 +49,8 @@ public sealed record CreateLocationRequest(
     string? SettlementName = null,
     bool ShowWeather = true,
     string? Color = null,
-    string? Icon = null);
+    string? Icon = null,
+    string? TimeZone = null);
 
 /// <summary>Змінюються лише передані поля; порожній рядок прибирає необов'язкове поле.</summary>
 public sealed record UpdateLocationRequest(
@@ -59,7 +62,8 @@ public sealed record UpdateLocationRequest(
     string? SettlementName = null,
     bool? ShowWeather = null,
     string? Color = null,
-    string? Icon = null);
+    string? Icon = null,
+    string? TimeZone = null);
 
 /// <summary>Особисте для учасника; порожній <c>color</c>/<c>icon</c> повертає спільні.</summary>
 public sealed record MySettingsRequest(
@@ -109,7 +113,8 @@ public static class LocationEndpoints
     {
         var location = new Location { Name = LocationAccess.Name(request.Name, NameMaxLength) };
         Apply(location, new UpdateLocationRequest(
-            null, request.Address, request.RegionId, request.GeoLat, request.GeoLng, request.SettlementName, request.ShowWeather, request.Color, request.Icon));
+            null, request.Address, request.RegionId, request.GeoLat, request.GeoLng, request.SettlementName, request.ShowWeather, request.Color, request.Icon,
+            request.TimeZone ?? await db.Users.Where(u => u.Id == me.UserId).Select(u => u.Timezone).SingleAsync(ct)));
         db.Locations.Add(location);
 
         var userId = me.UserId!.Value;
@@ -207,6 +212,13 @@ public static class LocationEndpoints
 
     private static void Apply(Location location, UpdateLocationRequest request)
     {
+        if (request.TimeZone is not null)
+        {
+            location.TimeZone = TimeZoneInfo.TryFindSystemTimeZoneById(request.TimeZone, out var zone) && zone.HasIanaId
+                ? request.TimeZone
+                : throw LocationAccess.Invalid("time_zone", "unknown_iana_timezone");
+        }
+
         if (request.Name is not null)
         {
             location.Name = LocationAccess.Name(request.Name, NameMaxLength);

@@ -10,6 +10,7 @@ internal sealed class LocationConfiguration : IEntityTypeConfiguration<Location>
     public void Configure(EntityTypeBuilder<Location> builder)
     {
         builder.Property(l => l.Name).HasMaxLength(80);
+        builder.Property(l => l.TimeZone).HasMaxLength(64);
         builder.Property(l => l.Address).HasMaxLength(200);
         builder.Property(l => l.RegionId).HasMaxLength(40);
         builder.Property(l => l.SettlementName).HasMaxLength(100);

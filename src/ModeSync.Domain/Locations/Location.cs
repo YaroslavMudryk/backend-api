@@ -41,6 +41,9 @@ public class Location : Entity
 
     public string? Icon { get; set; }
 
+    /// <summary>IANA; у ньому рахуються дати справ і «сьогодні».</summary>
+    public string TimeZone { get; set; } = "Europe/Kyiv";
+
     public List<Zone> Zones { get; } = [];
 }
 

@@ -40,6 +40,7 @@ public static class DependencyInjection
             Schedule<AccountCleanupJob>(q, "0 45 3 * * ?");
             Schedule<GeoIpUpdateJob>(q, "0 0 4 * * ?");
             Schedule<UnblockAccountsJob>(q, "0 0/5 * * * ?");
+            Schedule<TaskRecurrenceJob>(q, "0 0/5 * * * ?");
 
             configure?.Invoke(q);
         });

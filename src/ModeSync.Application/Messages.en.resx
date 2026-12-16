@@ -129,4 +129,16 @@
   <data name="error.alias_not_found" xml:space="preserve">
     <value>Alias not found</value>
   </data>
+  <data name="error.task_not_found" xml:space="preserve">
+    <value>Task not found</value>
+  </data>
+  <data name="error.task_already_done" xml:space="preserve">
+    <value>The task is already done</value>
+  </data>
+  <data name="error.task_not_done" xml:space="preserve">
+    <value>The task is not done yet</value>
+  </data>
+  <data name="error.zone_not_in_task" xml:space="preserve">
+    <value>This room is not part of the task</value>
+  </data>
 </root>

@@ -129,4 +129,16 @@
   <data name="error.alias_not_found" xml:space="preserve">
     <value>Псевдо не знайдено</value>
   </data>
+  <data name="error.task_not_found" xml:space="preserve">
+    <value>Справу не знайдено</value>
+  </data>
+  <data name="error.task_already_done" xml:space="preserve">
+    <value>Справу вже виконано</value>
+  </data>
+  <data name="error.task_not_done" xml:space="preserve">
+    <value>Справа ще не виконана</value>
+  </data>
+  <data name="error.zone_not_in_task" xml:space="preserve">
+    <value>Ця кімната не входить у справу</value>
+  </data>
 </root>

@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0011_MemberAliases";
+    public override string LastMigrationId => "0012_Tasks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -355,6 +355,12 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("ShowWeather")
                     .HasColumnType("boolean")
                     .HasColumnName("show_weather");
+
+                b.Property<string>("TimeZone")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("time_zone");
 
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
@@ -879,6 +885,336 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_zone_groups_location_id");
 
                 b.ToTable("zone_groups");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Tasks.TaskActivity", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("action");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Details")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("details");
+
+                b.Property<DateOnly?>("OccurrenceDate")
+                    .HasColumnType("date")
+                    .HasColumnName("occurrence_date");
+
+                b.Property<Guid>("TaskId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("task_id");
+
+                b.Property<Guid?>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<Guid?>("ZoneId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("zone_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_task_activities");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_task_activities_user_id");
+
+                b.HasIndex("TaskId", "CreatedAt")
+                    .HasDatabaseName("ix_task_activities_task_id_created_at");
+
+                b.ToTable("task_activities");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Tasks.TaskItem", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<bool>("AllowedDuringAlert")
+                    .HasColumnType("boolean")
+                    .HasColumnName("allowed_during_alert");
+
+                b.Property<DateTimeOffset?>("CompletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("completed_at");
+
+                b.Property<Guid?>("CompletedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("completed_by");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("Description")
+                    .HasColumnType("text")
+                    .HasColumnName("description");
+
+                b.Property<DateTimeOffset?>("DueAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("due_at");
+
+                b.Property<bool>("DueHasTime")
+                    .HasColumnType("boolean")
+                    .HasColumnName("due_has_time");
+
+                b.Property<string>("DuePreset")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("due_preset");
+
+                b.Property<DateOnly?>("DueStart")
+                    .HasColumnType("date")
+                    .HasColumnName("due_start");
+
+                b.Property<bool>("IsEmergencyAction")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_emergency_action");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<bool>("PerZoneCompletion")
+                    .HasColumnType("boolean")
+                    .HasColumnName("per_zone_completion");
+
+                b.Property<string>("PlaceText")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("place_text");
+
+                b.Property<string>("RecurrenceRule")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("recurrence_rule");
+
+                b.Property<DateTimeOffset?>("ReopensAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("reopens_at");
+
+                b.Property<bool>("RequiresPower")
+                    .HasColumnType("boolean")
+                    .HasColumnName("requires_power");
+
+                b.Property<string>("ScheduleAnchor")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("schedule_anchor");
+
+                b.Property<int>("ScheduleInterval")
+                    .HasColumnType("integer")
+                    .HasColumnName("schedule_interval");
+
+                b.Property<int?>("ScheduleMonthDay")
+                    .HasColumnType("integer")
+                    .HasColumnName("schedule_month_day");
+
+                b.Property<string>("ScheduleMonthWeekday")
+                    .HasMaxLength(4)
+                    .HasColumnType("character varying(4)")
+                    .HasColumnName("schedule_month_weekday");
+
+                b.Property<DateOnly?>("ScheduleStart")
+                    .HasColumnType("date")
+                    .HasColumnName("schedule_start");
+
+                b.Property<string>("ScheduleType")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("schedule_type");
+
+                b.Property<DateOnly?>("ScheduleUntil")
+                    .HasColumnType("date")
+                    .HasColumnName("schedule_until");
+
+                b.PrimitiveCollection<List<string>>("ScheduleWeekdays")
+                    .HasColumnType("text[]")
+                    .HasColumnName("schedule_weekdays");
+
+                b.Property<string>("ScopeLabel")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("scope_label");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("title");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("type");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.Property<string>("Visibility")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("visibility");
+
+                b.Property<Guid?>("ZoneGroupId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("zone_group_id");
+
+                b.Property<string>("ZoneScope")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("zone_scope");
+
+                b.HasKey("Id")
+                    .HasName("pk_tasks");
+
+                b.HasIndex("CompletedBy")
+                    .HasDatabaseName("ix_tasks_completed_by");
+
+                b.HasIndex("CreatedBy")
+                    .HasDatabaseName("ix_tasks_created_by");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_tasks_location_id");
+
+                b.HasIndex("ReopensAt")
+                    .HasDatabaseName("ix_tasks_reopens_at")
+                    .HasFilter("reopens_at IS NOT NULL");
+
+                b.HasIndex("ZoneGroupId")
+                    .HasDatabaseName("ix_tasks_zone_group_id");
+
+                b.HasIndex("LocationId", "Status")
+                    .HasDatabaseName("ix_tasks_location_id_status");
+
+                b.ToTable("tasks");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Tasks.TaskStep", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<bool>("IsDone")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_done");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<Guid>("TaskId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("task_id");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("title");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_task_steps");
+
+                b.HasIndex("TaskId")
+                    .HasDatabaseName("ix_task_steps_task_id");
+
+                b.ToTable("task_steps");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Tasks.TaskZone", b =>
+            {
+                b.Property<Guid>("TaskId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("task_id");
+
+                b.Property<Guid>("ZoneId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("zone_id");
+
+                b.Property<DateTimeOffset?>("CompletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("completed_at");
+
+                b.Property<Guid?>("CompletedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("completed_by");
+
+                b.HasKey("TaskId", "ZoneId")
+                    .HasName("pk_task_zones");
+
+                b.HasIndex("CompletedBy")
+                    .HasDatabaseName("ix_task_zones_completed_by");
+
+                b.HasIndex("ZoneId")
+                    .HasDatabaseName("ix_task_zones_zone_id");
+
+                b.ToTable("task_zones");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Users.AccountRecoveryLink", b =>
@@ -2498,6 +2834,84 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_zone_groups_locations_location_id");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Tasks.TaskActivity", b =>
+            {
+                b.HasOne("ModeSync.Domain.Tasks.TaskItem", null)
+                    .WithMany()
+                    .HasForeignKey("TaskId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_task_activities_tasks_task_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_task_activities_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Tasks.TaskItem", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("CompletedBy")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_tasks_users_completed_by");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedBy")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_tasks_users_created_by");
+
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_tasks_locations_location_id");
+
+                b.HasOne("ModeSync.Domain.Locations.ZoneGroup", null)
+                    .WithMany()
+                    .HasForeignKey("ZoneGroupId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_tasks_zone_groups_zone_group_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Tasks.TaskStep", b =>
+            {
+                b.HasOne("ModeSync.Domain.Tasks.TaskItem", null)
+                    .WithMany("Steps")
+                    .HasForeignKey("TaskId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_task_steps_tasks_task_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Tasks.TaskZone", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("CompletedBy")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_task_zones_users_completed_by");
+
+                b.HasOne("ModeSync.Domain.Tasks.TaskItem", null)
+                    .WithMany("Zones")
+                    .HasForeignKey("TaskId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_task_zones_tasks_task_id");
+
+                b.HasOne("ModeSync.Domain.Locations.Zone", null)
+                    .WithMany()
+                    .HasForeignKey("ZoneId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_task_zones_zones_zone_id");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Users.AccountRecoveryLink", b =>
             {
                 b.HasOne("ModeSync.Domain.Users.User", null)
@@ -2657,6 +3071,13 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ModeSync.Domain.Locations.Location", b =>
             {
+                b.Navigation("Zones");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Tasks.TaskItem", b =>
+            {
+                b.Navigation("Steps");
+
                 b.Navigation("Zones");
             });
 

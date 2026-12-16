@@ -5,6 +5,7 @@ using ModeSync.Domain;
 using ModeSync.Domain.Admin;
 using ModeSync.Domain.Jobs;
 using ModeSync.Domain.Locations;
+using ModeSync.Domain.Tasks;
 using ModeSync.Domain.Users;
 using Quartz;
 
@@ -58,6 +59,14 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
     public DbSet<LocationInviteLinkUse> LocationInviteLinkUses => Set<LocationInviteLinkUse>();
 
     public DbSet<MemberAlias> MemberAliases => Set<MemberAlias>();
+
+    public DbSet<TaskItem> Tasks => Set<TaskItem>();
+
+    public DbSet<TaskZone> TaskZones => Set<TaskZone>();
+
+    public DbSet<TaskStep> TaskSteps => Set<TaskStep>();
+
+    public DbSet<TaskActivity> TaskActivities => Set<TaskActivity>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

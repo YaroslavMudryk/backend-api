@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Application;
 using ModeSync.Domain.Locations;
+using ModeSync.Domain.Tasks;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Api.Locations;
@@ -75,6 +76,18 @@ public static class ZoneEndpoints
             ?? throw new AppException(ErrorKind.NotFound, "zone_not_found");
         zone.Groups.Clear();
         db.Zones.Remove(zone);
+
+        // Справи без жодної кімнати переходять на всю локацію.
+        var tasks = await db.Tasks.Include(t => t.Zones).Where(t => t.Zones.Any(z => z.ZoneId == zoneId)).ToListAsync(ct);
+        foreach (var task in tasks)
+        {
+            task.Zones.RemoveAll(z => z.ZoneId == zoneId);
+            if (task.Zones.Count == 0)
+            {
+                (task.ZoneScope, task.PerZoneCompletion) = (ZoneScope.Location, false);
+            }
+        }
+
         await db.Users.Where(u => u.ActiveZoneId == zoneId).ExecuteUpdateAsync(s => s.SetProperty(u => u.ActiveZoneId, (Guid?)null), ct);
         await db.SaveChangesAsync(ct);
         return Results.NoContent();
@@ -152,6 +165,11 @@ public static class ZoneEndpoints
             ?? throw new AppException(ErrorKind.NotFound, "zone_group_not_found");
         group.Zones.Clear();
         db.ZoneGroups.Remove(group);
+        foreach (var task in await db.Tasks.Where(t => t.ZoneGroupId == groupId).ToListAsync(ct))
+        {
+            (task.ZoneScope, task.ZoneGroupId) = (ZoneScope.Location, null);
+        }
+
         await db.SaveChangesAsync(ct);
         return Results.NoContent();
     }
