@@ -94,6 +94,8 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
 
     public DbSet<EntityChange> EntityChanges => Set<EntityChange>();
 
+    public DbSet<SeenMarker> SeenMarkers => Set<SeenMarker>();
+
     public DbSet<Announcement> Announcements => Set<Announcement>();
 
     public DbSet<Comment> Comments => Set<Comment>();

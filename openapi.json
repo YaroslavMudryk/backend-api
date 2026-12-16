@@ -4594,6 +4594,73 @@
         ]
       }
     },
+    "/me/whats-new": {
+      "get": {
+        "tags": [
+          "WhatsNew"
+        ],
+        "parameters": [
+          {
+            "name": "location_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsNewResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/me/whats-new/seen": {
+      "post": {
+        "tags": [
+          "WhatsNew"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SeenRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/admin/users": {
       "get": {
         "tags": [
@@ -6365,6 +6432,7 @@
           "alert_state",
           "tasks_today",
           "tasks_overdue",
+          "whats_new",
           "priority_class",
           "sort_key"
         ],
@@ -6430,6 +6498,14 @@
             "format": "int32"
           },
           "tasks_overdue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "whats_new": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -8723,6 +8799,18 @@
           "SYSTEM_ROLE_CHANGED"
         ]
       },
+      "SeenRequest": {
+        "type": "object",
+        "properties": {
+          "location_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "SessionResponse": {
         "required": [
           "id",
@@ -10339,6 +10427,116 @@
           "SUN"
         ]
       },
+      "WhatsNewCount": {
+        "required": [
+          "location_id",
+          "unseen"
+        ],
+        "type": "object",
+        "properties": {
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unseen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "WhatsNewItem": {
+        "required": [
+          "seq",
+          "type",
+          "entity_type",
+          "entity_id",
+          "location_id",
+          "user_id",
+          "changes",
+          "at",
+          "unseen"
+        ],
+        "type": "object",
+        "properties": {
+          "seq": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "type": {
+            "type": "string"
+          },
+          "entity_type": {
+            "type": "string"
+          },
+          "entity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "changes": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "unseen": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WhatsNewResponse": {
+        "required": [
+          "items",
+          "locations",
+          "total_unseen"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WhatsNewItem"
+            }
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WhatsNewCount"
+            }
+          },
+          "total_unseen": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ZoneGroupRequest": {
         "type": "object",
         "properties": {
@@ -10520,6 +10718,9 @@
     },
     {
       "name": "Weather"
+    },
+    {
+      "name": "WhatsNew"
     }
   ]
 }

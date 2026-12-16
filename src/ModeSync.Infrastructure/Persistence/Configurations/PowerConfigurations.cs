@@ -178,6 +178,16 @@ internal sealed class EntityChangeConfiguration : IEntityTypeConfiguration<Entit
     }
 }
 
+internal sealed class SeenMarkerConfiguration : IEntityTypeConfiguration<SeenMarker>
+{
+    public void Configure(EntityTypeBuilder<SeenMarker> builder)
+    {
+        builder.HasKey(m => new { m.UserId, m.LocationId });
+        builder.HasOne<User>().WithMany().HasForeignKey(m => m.UserId);
+        builder.HasOne<Location>().WithMany().HasForeignKey(m => m.LocationId);
+    }
+}
+
 internal sealed class SyncConflictConfiguration : IEntityTypeConfiguration<SyncConflict>
 {
     public void Configure(EntityTypeBuilder<SyncConflict> builder)

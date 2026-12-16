@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0022_CommentsAndReactions";
+    public override string LastMigrationId => "0023_SeenMarkers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1933,6 +1933,29 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_entity_changes_location_id_seq");
 
                 b.ToTable("entity_changes");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Sync.SeenMarker", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<DateTimeOffset>("LastSeenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_seen_at");
+
+                b.HasKey("UserId", "LocationId")
+                    .HasName("pk_seen_markers");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_seen_markers_location_id");
+
+                b.ToTable("seen_markers");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Sync.SyncConflict", b =>
@@ -4324,6 +4347,23 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("CreatedBy")
                     .OnDelete(DeleteBehavior.SetNull)
                     .HasConstraintName("fk_power_sources_users_created_by");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Sync.SeenMarker", b =>
+            {
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_seen_markers_locations_location_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_seen_markers_users_user_id");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Tasks.TaskActivity", b =>

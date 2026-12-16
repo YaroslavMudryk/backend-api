@@ -42,3 +42,13 @@ public class EntityChange
 
     public DateTimeOffset CreatedAt { get; set; }
 }
+
+/// <summary>До якого моменту користувач переглянув «Що нового» в локації; спільне для всіх його пристроїв.</summary>
+public class SeenMarker
+{
+    public Guid UserId { get; set; }
+
+    public Guid LocationId { get; set; }
+
+    public DateTimeOffset LastSeenAt { get; set; }
+}

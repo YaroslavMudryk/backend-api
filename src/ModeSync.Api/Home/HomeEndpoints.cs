@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ModeSync.Api.Locations;
 using ModeSync.Api.Rates;
 using ModeSync.Api.Tasks;
+using ModeSync.Api.WhatsNew;
 using ModeSync.Application;
 using ModeSync.Domain.Alerts;
 using ModeSync.Domain.Locations;
@@ -40,6 +41,7 @@ public sealed record HomeLocationCard(
     AlertState AlertState,
     int TasksToday,
     int TasksOverdue,
+    int WhatsNew,
     string PriorityClass,
     long SortKey);
 
@@ -127,7 +129,8 @@ public static class HomeEndpoints
             return new HomeTask(t, "P2", !available ? (noPower && t.RequiresPower ? "requires_power" : "not_during_alert") : t.IsOverdue ? "overdue" : "due_today", Key(group, t.DueAt), available);
         }).OrderBy(t => t.SortKey).ToList();
 
-        var cards = members.Select(m => Card(m, m == active, power[m.LocationId], tasks, now)).ToList();
+        var unseen = await WhatsNewEndpoints.UnseenAsync(db, me.UserId!.Value, now, ct);
+        var cards = members.Select(m => Card(m, m == active, power[m.LocationId], tasks, unseen.GetValueOrDefault(m.LocationId), now)).ToList();
         var ordered = cards.OrderBy(c => c.SortKey).ToList();
 
         var weatherResult = active?.Location is { GeoLat: { } lat, GeoLng: { } lng } ? await weather.CachedAsync(lat, lng, ct) : null;
@@ -158,7 +161,7 @@ public static class HomeEndpoints
     }
 
     /// <summary>Картки: активна → з P0/P1 → закріплені в порядку користувача → решта.</summary>
-    private static HomeLocationCard Card(LocationMember m, bool isActive, LocationPower power, List<TaskResponse> tasks, DateTimeOffset now)
+    private static HomeLocationCard Card(LocationMember m, bool isActive, LocationPower power, List<TaskResponse> tasks, int whatsNew, DateTimeOffset now)
     {
         var l = m.Location;
         var own = tasks.Where(t => t.LocationId == l.Id).ToList();
@@ -169,7 +172,7 @@ public static class HomeEndpoints
         var group = isActive ? 0 : critical || soon ? 1 : m.IsPinned ? 2 : 3;
         return new HomeLocationCard(
             l.Id, l.Name, m.Color, m.Icon, isActive, m.HomeMode, m.IsPinned, l.CurrentPowerState, power.NextAt, power.NextState, l.CurrentAlertState,
-            own.Count, own.Count(t => t.IsOverdue), priority, group * 1_000_000L + m.SortOrder);
+            own.Count, own.Count(t => t.IsOverdue), whatsNew, priority, group * 1_000_000L + m.SortOrder);
     }
 
     private sealed record LocationPower(PowerScheduleDay? Today, PowerScheduleDay? Tomorrow, DateTimeOffset? NextAt, PowerState? NextState);
