@@ -89,6 +89,15 @@ Quartz.NET з AdoJobStore у PostgreSQL (схема `quartz`, таблиці с�
 - `JobRetentionJob` щодня о 03:30 UTC створює денні партиції наперед, рахує `job_daily_stats`, видаляє успішні запуски старші за 14 днів, усі старші за 90 днів, статистику старшу за рік.
 - Розклад реєструється в `ModeSync.Jobs.DependencyInjection` (cron, misfire — «пропустити»).
 
+## Ліміти запитів
+
+Ліміти з таблиці розділу 13 `modesync.md` задаються в секції `RateLimits` файлу `appsettings.json` і змінюються без зміни коду. Лічильники (token bucket) живуть у Redis, тож ліміт спільний для всіх інстансів API. Ключ — користувач, для анонімних запитів і політик з `"ByIp": true` — IP.
+
+- `global` і `writes` діють на всі запити (крім `/health`); решта політик вмикаються на ендпоінті: `.RequireRateLimiting("comments")`.
+- Перевищення — `429` з `Retry-After` і Problem Details (`error_code: rate_limited`).
+- Якщо Redis недоступний, ліміти тимчасово не діють, а в лог іде попередження.
+- Міграції при старті виконуються під `pg_advisory_lock`, тож кілька інстансів, що стартують разом, не заважають одне одному.
+
 ## Домовленості
 
 - Коміти за [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`. Один коміт на задачу плану, в описі — її ID, наприклад `feat(0.3): base entity and EF Core`.

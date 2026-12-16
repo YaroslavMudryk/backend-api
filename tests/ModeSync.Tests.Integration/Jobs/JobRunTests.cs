@@ -6,12 +6,12 @@ using Serilog.Events;
 
 namespace ModeSync.Tests.Integration.Jobs;
 
-public class JobRunTests(PostgresFixture postgres)
+public class JobRunTests(Containers containers)
 {
     [Fact]
     public async Task Run_is_recorded_with_log_counters_metrics_and_correlation()
     {
-        await using var node = await JobNode.StartAsync(postgres, "jobs", q => q.AddDurable<ReportingJob>());
+        await using var node = await JobNode.StartAsync(containers, "jobs", q => q.AddDurable<ReportingJob>());
 
         await node.TriggerAsync(nameof(ReportingJob));
         var run = (await node.WaitForRunsAsync(nameof(ReportingJob))).Last();
@@ -40,7 +40,7 @@ public class JobRunTests(PostgresFixture postgres)
     [Fact]
     public async Task Exception_and_timeout_make_run_failed_with_error_details()
     {
-        await using var node = await JobNode.StartAsync(postgres, "jobs", q =>
+        await using var node = await JobNode.StartAsync(containers, "jobs", q =>
         {
             q.AddDurable<FailingJob>();
             q.AddDurable<TimeoutJob>();
@@ -63,7 +63,7 @@ public class JobRunTests(PostgresFixture postgres)
     [Fact]
     public async Task Watchdog_marks_runs_past_their_deadline_as_abandoned()
     {
-        await using var node = await JobNode.StartAsync(postgres, "jobs");
+        await using var node = await JobNode.StartAsync(containers, "jobs");
         var now = DateTimeOffset.UtcNow;
         var stuck = NewRun("CrashedNodeJob", JobRunStatus.Running, now.AddMinutes(-10), deadline: now.AddMinutes(-5));
         var healthy = NewRun("LongJob", JobRunStatus.Running, now.AddMinutes(-1), deadline: now.AddMinutes(10));
@@ -86,8 +86,8 @@ public class JobRunTests(PostgresFixture postgres)
     [Fact]
     public async Task Two_nodes_never_run_the_same_job_at_the_same_time()
     {
-        await using var a = await JobNode.StartAsync(postgres, "cluster", q => q.AddDurable<SlowJob>());
-        await using var b = await JobNode.StartAsync(postgres, "cluster", q => q.AddDurable<SlowJob>());
+        await using var a = await JobNode.StartAsync(containers, "cluster", q => q.AddDurable<SlowJob>());
+        await using var b = await JobNode.StartAsync(containers, "cluster", q => q.AddDurable<SlowJob>());
 
         for (var i = 0; i < 3; i++)
         {
@@ -105,7 +105,7 @@ public class JobRunTests(PostgresFixture postgres)
     [Fact]
     public async Task Retention_deletes_only_expired_runs_by_status_and_aggregates_stats()
     {
-        await using var node = await JobNode.StartAsync(postgres, "retention");
+        await using var node = await JobNode.StartAsync(containers, "retention");
         var now = DateTimeOffset.UtcNow;
         var oldDay = DateOnly.FromDateTime(now.AddDays(-100).UtcDateTime);
         await node.DbAsync(async db =>

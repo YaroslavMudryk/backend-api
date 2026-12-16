@@ -7,7 +7,7 @@ using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Tests.Integration.Persistence;
 
-public class DbContextTests(PostgresFixture postgres)
+public class DbContextTests(Containers containers)
 {
     private static readonly Guid LocationA = Guid.CreateVersion7();
     private static readonly Guid LocationB = Guid.CreateVersion7();
@@ -100,7 +100,7 @@ public class DbContextTests(PostgresFixture postgres)
 
     private DbContextOptions Options(string database, CurrentUser? user = null) =>
         new DbContextOptionsBuilder()
-            .UseNpgsql(postgres.ConnectionString(database))
+            .UseNpgsql(containers.ConnectionString(database))
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(new EntityStampInterceptor(TimeProvider.System, user ?? new CurrentUser()))
             .Options;

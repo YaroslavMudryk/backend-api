@@ -27,10 +27,11 @@ public sealed class JobNode : IAsyncDisposable
 
     public IServiceProvider Services => host.Services;
 
-    public static async Task<JobNode> StartAsync(PostgresFixture postgres, string database, Action<IQuartzBuilder>? configure = null)
+    public static async Task<JobNode> StartAsync(Containers containers, string database, Action<IQuartzBuilder>? configure = null)
     {
         var builder = Host.CreateApplicationBuilder();
-        builder.Configuration["ConnectionStrings:Postgres"] = postgres.ConnectionString(database);
+        builder.Configuration["ConnectionStrings:Postgres"] = containers.ConnectionString(database);
+        builder.Configuration["ConnectionStrings:Redis"] = containers.RedisConnectionString;
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddJobs(builder.Configuration, configure);
         var logs = new LogCapture();
@@ -40,7 +41,7 @@ public sealed class JobNode : IAsyncDisposable
         await using (var scope = node.host.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ModeSyncDbContext>();
-            await db.Database.MigrateAsync();
+            await db.MigrateWithLockAsync();
             await JobRunPartitions.EnsureAsync(db, DateOnly.FromDateTime(DateTime.UtcNow), 2, CancellationToken.None);
         }
 

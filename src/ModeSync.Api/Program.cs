@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Api.Errors;
 using ModeSync.Api.Logging;
+using ModeSync.Api.RateLimiting;
 using ModeSync.Application;
 using ModeSync.Infrastructure;
 using ModeSync.Infrastructure.Persistence;
@@ -32,6 +33,7 @@ public class Program
         }, preserveStaticLogger: true);
 
         builder.Services.AddApiProblemDetails();
+        builder.Services.AddApiRateLimiting(builder.Configuration);
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddJobs(builder.Configuration);
         builder.Services.AddAuthorization();
@@ -39,12 +41,11 @@ public class Program
 
         var app = builder.Build();
 
-        // ponytail: міграції при старті (EF бере блокування, тож кілька інстансів не заважають одне одному);
-        // винести в окремий крок розгортання, якщо міграції стануть довгими.
+        // ponytail: міграції при старті під advisory lock; винести в окремий крок розгортання, якщо стануть довгими.
         await using (var scope = app.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ModeSyncDbContext>();
-            await db.Database.MigrateAsync();
+            await db.MigrateWithLockAsync();
             await JobRunPartitions.EnsureAsync(db, DateOnly.FromDateTime(DateTime.UtcNow), 4, CancellationToken.None);
         }
 
@@ -68,6 +69,7 @@ public class Program
         });
         app.UseExceptionHandler();
         app.UseStatusCodePages();
+        app.UseRateLimiter();
 
         if (app.Environment.IsDevelopment())
         {

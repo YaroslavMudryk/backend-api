@@ -10,9 +10,9 @@ using ModeSync.Application;
 
 namespace ModeSync.Tests.Integration.Api;
 
-public sealed class ErrorsAndLoggingTests(PostgresFixture postgres) : IDisposable
+public sealed class ErrorsAndLoggingTests(Containers containers) : IDisposable
 {
-    private readonly ApiFactory api = new(postgres)
+    private readonly ApiFactory api = new(containers)
     {
         TestEndpoints = app => app.Map("/_test", b => b.Run(context => throw (context.Request.Path.Value switch
         {

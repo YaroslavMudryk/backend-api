@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ModeSync.Application;
 using ModeSync.Infrastructure.Persistence;
+using StackExchange.Redis;
 
 namespace ModeSync.Infrastructure;
 
@@ -17,6 +18,14 @@ public static class DependencyInjection
             .UseNpgsql(configuration.GetConnectionString("Postgres"))
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(sp.GetRequiredService<EntityStampInterceptor>()));
+
+        // Підключення ліниве й переживає недоступність Redis: клієнт перепідключається сам.
+        services.AddSingleton<IConnectionMultiplexer>(_ =>
+        {
+            var options = ConfigurationOptions.Parse(configuration.GetConnectionString("Redis")!);
+            options.AbortOnConnectFail = false;
+            return ConnectionMultiplexer.Connect(options);
+        });
 
         return services;
     }
