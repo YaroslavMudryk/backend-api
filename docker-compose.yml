@@ -1,0 +1,71 @@
+# Локальне й dev-середовище. Значення беруться з .env (приклад: .env.example),
+# без .env працюють локальні значення за замовчуванням.
+name: modesync
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-modesync}
+      POSTGRES_USER: ${POSTGRES_USER:-modesync}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-modesync}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  seq:
+    image: datalust/seq:latest
+    environment:
+      ACCEPT_EULA: "Y"
+      SEQ_FIRSTRUN_NOAUTHENTICATION: ${SEQ_NO_AUTH:-true}
+      SEQ_FIRSTRUN_ADMINPASSWORD: ${SEQ_ADMIN_PASSWORD:-}
+    ports:
+      - "${SEQ_PORT:-5341}:80"
+    volumes:
+      - seqdata:/data
+    restart: unless-stopped
+
+  api:
+    build: .
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ConnectionStrings__Postgres: Host=postgres;Database=${POSTGRES_DB:-modesync};Username=${POSTGRES_USER:-modesync};Password=${POSTGRES_PASSWORD:-modesync}
+      ConnectionStrings__Redis: redis:6379
+      Seq__ServerUrl: http://seq
+      Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      Integrations__AlertsEnergy__Token: ${ALERTS_ENERGY_TOKEN:-}
+      Integrations__AlertsInUa__Token: ${ALERTS_IN_UA_TOKEN:-}
+      Integrations__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Integrations__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      Integrations__Fcm__CredentialsJson: ${FCM_CREDENTIALS_JSON:-}
+      Integrations__Email__SmtpUrl: ${SMTP_URL:-}
+    ports:
+      - "${API_PORT:-5025}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  seqdata:

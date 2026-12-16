@@ -21,7 +21,26 @@ API ModeSync: ASP.NET Core (.NET 11), PostgreSQL + EF Core, Redis, Quartz.NET.
 
 Дозволені посилання між шарами: `Api → Jobs → Infrastructure → Application → Domain`. Архітектурний тест (`ArchitectureTests`) падає, якщо проєкт посилається на щось поза цим ланцюжком.
 
-## Запуск локально
+## Запуск у Docker (усе разом)
+
+```powershell
+./dev.ps1 up
+```
+
+Піднімає PostgreSQL, Redis, Seq і API (`docker compose up -d --build --wait`). Без файлу `.env` працюють локальні значення за замовчуванням; щоб змінити порти, паролі чи ключі інтеграцій, скопіюй `.env.example` у `.env` (ігнорується git).
+
+| Сервіс | Адреса |
+| :--- | :--- |
+| API, Swagger | http://localhost:5025/swagger |
+| Seq (логи) | http://localhost:5341 |
+| PostgreSQL | `localhost:5432`, БД / користувач / пароль `modesync` |
+| Redis | `localhost:6379` |
+
+Інші команди: `./dev.ps1 down`, `./dev.ps1 logs` (логи API), `./dev.ps1 reset-db` (видаляє том PostgreSQL і створює порожню БД). На Linux те саме робить `./dev.sh`.
+
+**Dev-сервер** використовує той самий `docker-compose.yml` з власним `.env`: `ASPNETCORE_ENVIRONMENT=Staging`, свої паролі, `SEQ_NO_AUTH=false` і `SEQ_ADMIN_PASSWORD`.
+
+## Запуск API з IDE
 
 1. Створи локальні налаштування з прикладу (файл ігнорується git):
 
@@ -29,20 +48,17 @@ API ModeSync: ASP.NET Core (.NET 11), PostgreSQL + EF Core, Redis, Quartz.NET.
    Copy-Item src/ModeSync.Api/appsettings.Development.example.json src/ModeSync.Api/appsettings.Development.json
    ```
 
-2. Збери й запусти тести:
+2. Підніми лише залежності: `docker compose up -d --wait postgres redis seq`.
+
+3. Збери, протестуй і запусти:
 
    ```powershell
    dotnet build ModeSync.slnx
    dotnet test --solution ModeSync.slnx
-   ```
-
-3. Запусти API:
-
-   ```powershell
    dotnet run --project src/ModeSync.Api
    ```
 
-   API слухає `http://localhost:5025`.
+   API слухає `http://localhost:5025`, Swagger — `http://localhost:5025/swagger`.
 
 ## Домовленості
 
