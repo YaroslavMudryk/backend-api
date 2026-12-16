@@ -213,4 +213,7 @@
   <data name="error.shopping_item_not_found" xml:space="preserve">
     <value>Shopping item not found</value>
   </data>
+  <data name="error.recipe_not_found" xml:space="preserve">
+    <value>Recipe not found</value>
+  </data>
 </root>

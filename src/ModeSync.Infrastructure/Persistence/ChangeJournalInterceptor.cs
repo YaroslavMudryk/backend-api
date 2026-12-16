@@ -9,6 +9,7 @@ using ModeSync.Application;
 using ModeSync.Domain;
 using ModeSync.Domain.Announcements;
 using ModeSync.Domain.Comments;
+using ModeSync.Domain.Recipes;
 using ModeSync.Domain.Shopping;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Sync;
@@ -57,6 +58,7 @@ public sealed partial class ChangeJournalInterceptor(TimeProvider time, CurrentU
         [typeof(Comment)] = "comment",
         [typeof(ShoppingList)] = "shopping_list",
         [typeof(ShoppingItem)] = "shopping_item",
+        [typeof(Recipe)] = "recipe",
     };
 
     /// <summary>Поля, зміна яких — це стан локації (світло, тривога), а не її налаштування.</summary>
@@ -144,6 +146,7 @@ public sealed partial class ChangeJournalInterceptor(TimeProvider time, CurrentU
                 PollOption o => (o.PollId, "updated"),
                 PollVote v => (v.PollId, "voted"),
                 AnnouncementRead r => (r.AnnouncementId, "read"),
+                RecipeIngredient i => (i.RecipeId, "updated"),
                 Reaction r => (r.TargetId, "reacted"),
                 _ => (Guid.Empty, ""),
             })

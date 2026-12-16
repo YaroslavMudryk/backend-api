@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0024_ShoppingLists";
+    public override string LastMigrationId => "0025_Recipes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1853,6 +1853,157 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_exchange_rates");
 
                 b.ToTable("exchange_rates");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Recipes.Recipe", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<int?>("CookMinutes")
+                    .HasColumnType("integer")
+                    .HasColumnName("cook_minutes");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)")
+                    .HasColumnName("description");
+
+                b.PrimitiveCollection<List<string>>("Equipment")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("equipment");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("PhotoUrl")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("photo_url");
+
+                b.Property<int?>("PrepMinutes")
+                    .HasColumnType("integer")
+                    .HasColumnName("prep_minutes");
+
+                b.Property<bool>("RequiresPower")
+                    .HasColumnType("boolean")
+                    .HasColumnName("requires_power");
+
+                b.Property<int>("Servings")
+                    .HasColumnType("integer")
+                    .HasColumnName("servings");
+
+                b.PrimitiveCollection<List<string>>("Steps")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("steps");
+
+                b.PrimitiveCollection<List<string>>("Tags")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("tags");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("character varying(160)")
+                    .HasColumnName("title");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.Property<Guid?>("ZoneId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("zone_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_recipes");
+
+                b.HasIndex("CreatedBy")
+                    .HasDatabaseName("ix_recipes_created_by");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_recipes_location_id");
+
+                b.HasIndex("ZoneId")
+                    .HasDatabaseName("ix_recipes_zone_id");
+
+                b.ToTable("recipes");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Recipes.RecipeIngredient", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<bool>("IsOptional")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_optional");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("name");
+
+                b.Property<decimal?>("Quantity")
+                    .HasPrecision(12, 3)
+                    .HasColumnType("numeric(12,3)")
+                    .HasColumnName("quantity");
+
+                b.Property<Guid>("RecipeId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("recipe_id");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<string>("StoreSection")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("store_section");
+
+                b.Property<string>("Unit")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("unit");
+
+                b.HasKey("Id")
+                    .HasName("pk_recipe_ingredients");
+
+                b.HasIndex("RecipeId")
+                    .HasDatabaseName("ix_recipe_ingredients_recipe_id");
+
+                b.ToTable("recipe_ingredients");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Shopping.ShoppingItem", b =>
@@ -4623,6 +4774,39 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_power_sources_users_created_by");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Recipes.Recipe", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedBy")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_recipes_users_created_by");
+
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_recipes_locations_location_id");
+
+                b.HasOne("ModeSync.Domain.Locations.Zone", null)
+                    .WithMany()
+                    .HasForeignKey("ZoneId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_recipes_zones_zone_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Recipes.RecipeIngredient", b =>
+            {
+                b.HasOne("ModeSync.Domain.Recipes.Recipe", null)
+                    .WithMany("Ingredients")
+                    .HasForeignKey("RecipeId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_recipe_ingredients_recipes_recipe_id");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Shopping.ShoppingItem", b =>
             {
                 b.HasOne("ModeSync.Domain.Users.User", null)
@@ -4982,6 +5166,11 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Locations.Location", b =>
             {
                 b.Navigation("Zones");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Recipes.Recipe", b =>
+            {
+                b.Navigation("Ingredients");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Shopping.ShoppingList", b =>

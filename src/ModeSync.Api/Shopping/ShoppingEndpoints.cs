@@ -191,7 +191,11 @@ public static class ShoppingEndpoints
             var item = new ShoppingItem { Id = id ?? Guid.CreateVersion7(), ListId = list.Id, LocationId = list.LocationId, AddedBy = userId, Name = "", SortOrder = order++ };
             ApplyItem(item, r, create: true, userId, now);
             db.ShoppingItems.Add(item);
-            list.Items.Add(item);
+            if (!list.Items.Contains(item))
+            {
+                // Список не відстежується — EF не додасть позицію в колекцію сам.
+                list.Items.Add(item);
+            }
             added.Add(item);
         }
 
