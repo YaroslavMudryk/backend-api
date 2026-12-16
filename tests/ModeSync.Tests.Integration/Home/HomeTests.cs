@@ -11,6 +11,11 @@ using ModeSync.Tests.Integration.Api;
 
 namespace ModeSync.Tests.Integration.Home;
 
+/// <summary>Тест p95 міряє час відповіді, тож клас іде без паралельних сусідів: під навантаженням усього набору заміри шумлять.</summary>
+[CollectionDefinition(DisableParallelization = true)]
+public sealed class RunsAlone;
+
+[Collection(typeof(RunsAlone))]
 public sealed class HomeTests(Containers containers) : IDisposable
 {
     private readonly ApiFactory api = new(containers, "home_" + Guid.NewGuid().ToString("N")[..12])
