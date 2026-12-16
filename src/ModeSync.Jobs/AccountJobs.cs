@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ModeSync.Domain.Users;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Jobs;
@@ -26,5 +27,31 @@ public sealed class AccountCleanupJob(ModeSyncDbContext db, TimeProvider time) :
         var eventCutoff = now - SecurityEventRetention;
         run.Metric("security_events_deleted", await db.SecurityEvents.Where(e => e.CreatedAt < eventCutoff).ExecuteDeleteAsync(cancellationToken));
         run.Summary = $"Deleted {run.Metrics["refresh_tokens_deleted"]} expired refresh tokens, {run.Metrics["security_events_deleted"]} old security events";
+    }
+}
+
+/// <summary>Кожні 5 хв знімає блокування, строк яких минув, і пише <c>ACCOUNT_UNBLOCKED</c> від системи.</summary>
+public sealed class UnblockAccountsJob(ModeSyncDbContext db, TimeProvider time) : TrackedJob
+{
+    protected override async Task RunAsync(JobRunContext run, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        var users = await db.Users.Where(u => u.Status == UserStatus.Blocked && u.BlockedUntil <= now).ToListAsync(cancellationToken);
+        foreach (var user in users)
+        {
+            db.SecurityEvents.Add(new SecurityEvent
+            {
+                UserId = user.Id,
+                Type = SecurityEventType.AccountUnblocked,
+                Actor = SecurityActor.System,
+                Details = System.Text.Json.JsonSerializer.Serialize(new { blocked_until = user.BlockedUntil }),
+                CreatedAt = now,
+            });
+            (user.Status, user.BlockedReason, user.BlockedUntil, user.BlockedBy) = (UserStatus.Active, null, null, null);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        run.Metric("unblocked", users.Count);
+        run.Summary = $"Unblocked {users.Count} accounts";
     }
 }

@@ -73,6 +73,10 @@ internal sealed class AppExceptionHandler(IProblemDetailsService problemDetails)
         problem.Status = status;
         problem.Detail = detail;
         problem.Extensions["error_code"] = code;
+        foreach (var (key, value) in (exception as AppException)?.Extensions ?? new Dictionary<string, object?>())
+        {
+            problem.Extensions[key] = value;
+        }
 
         httpContext.Response.StatusCode = status;
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext

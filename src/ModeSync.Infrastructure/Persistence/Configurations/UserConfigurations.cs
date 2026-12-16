@@ -26,6 +26,22 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.DefaultCurrency).HasMaxLength(3);
         builder.Property(u => u.FxSource).HasMaxLength(20);
         builder.Property(u => u.FxRateSide).HasMaxLength(20);
+        builder.Property(u => u.Status).HasMaxLength(20);
+        builder.Property(u => u.BlockedReason).HasMaxLength(1000);
+        builder.HasOne<User>().WithMany().HasForeignKey(u => u.BlockedBy).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+internal sealed class AccountRecoveryLinkConfiguration : IEntityTypeConfiguration<AccountRecoveryLink>
+{
+    public void Configure(EntityTypeBuilder<AccountRecoveryLink> builder)
+    {
+        builder.HasOne(l => l.User).WithMany().HasForeignKey(l => l.UserId);
+        builder.HasOne<User>().WithMany().HasForeignKey(l => l.CreatedBy).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(l => l.TokenHash).HasMaxLength(64);
+        builder.HasIndex(l => l.TokenHash).IsUnique();
+        builder.Property(l => l.Reason).HasMaxLength(1000);
+        builder.Property(l => l.SentToEmail).HasMaxLength(320);
     }
 }
 

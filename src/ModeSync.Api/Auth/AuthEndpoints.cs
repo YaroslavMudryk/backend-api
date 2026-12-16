@@ -8,6 +8,10 @@ public sealed record GoogleSignInRequest(string? IdToken, DeviceRequest? Device 
 
 public sealed record RefreshRequest(string? RefreshToken);
 
+/// <param name="Token">Токен з посилання відновлення від адміна.</param>
+/// <param name="IdToken">Google ID token акаунта, який треба прив'язати.</param>
+public sealed record RecoverRequest(string? Token, string? IdToken, DeviceRequest? Device = null);
+
 public static class AuthEndpoints
 {
     public static void MapAuthEndpoints(this RouteGroupBuilder app)
@@ -19,6 +23,10 @@ public static class AuthEndpoints
             .RequireRateLimiting("login");
         auth.MapPost("/refresh", (RefreshRequest request, AuthService service, CancellationToken ct) =>
                 service.RefreshAsync(request.RefreshToken, ct))
+            .AllowAnonymous()
+            .RequireRateLimiting("login");
+        auth.MapPost("/recover", (RecoverRequest request, AuthService service, CancellationToken ct) =>
+                service.RecoverAsync(request.Token, request.IdToken, request.Device, ct))
             .AllowAnonymous()
             .RequireRateLimiting("login");
         auth.MapPost("/logout", async (AuthService service, CancellationToken ct) =>

@@ -66,4 +66,19 @@
   <data name="error.session_not_found" xml:space="preserve">
     <value>Device not found</value>
   </data>
+  <data name="error.account_blocked" xml:space="preserve">
+    <value>Account is blocked</value>
+  </data>
+  <data name="error.cannot_block_self" xml:space="preserve">
+    <value>You cannot block your own account</value>
+  </data>
+  <data name="error.recovery_link_invalid" xml:space="preserve">
+    <value>The recovery link is invalid or already used</value>
+  </data>
+  <data name="error.identity_in_use" xml:space="preserve">
+    <value>This Google account is already linked to another user</value>
+  </data>
+  <data name="error.recovery_link_not_found" xml:space="preserve">
+    <value>Recovery link not found</value>
+  </data>
 </root>

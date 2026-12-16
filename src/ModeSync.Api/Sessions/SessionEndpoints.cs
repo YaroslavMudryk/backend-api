@@ -80,12 +80,19 @@ public static class SessionEndpoints
     private static async Task<IResult> RevokeOthers(ModeSyncDbContext db, CurrentUser me, SecurityJournal journal, TimeProvider time, CancellationToken ct)
     {
         var now = time.GetUtcNow();
-        var count = await db.UserSessions.Where(s => s.UserId == me.UserId && s.Id != me.SessionId && s.RevokedAt == null)
-            .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, now), ct);
+        var count = await RevokeAllAsync(db, me.UserId!.Value, now, ct, except: me.SessionId);
         journal.Record(me.UserId!.Value, SecurityEventType.AllSessionsRevoked, me.SessionId, details: new { Count = count, KeptCurrent = true });
         await db.SaveChangesAsync(ct);
         return Results.NoContent();
     }
+
+    /// <summary>
+    /// Відкликає всі активні сесії користувача (крім <paramref name="except"/>): наступний запит з них отримає 401,
+    /// refresh-токени не діють. Повертає кількість.
+    /// </summary>
+    public static Task<int> RevokeAllAsync(ModeSyncDbContext db, Guid userId, DateTimeOffset now, CancellationToken ct, Guid? except = null) =>
+        db.UserSessions.Where(s => s.UserId == userId && s.RevokedAt == null && s.Id != except)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, now), ct);
 
     private static async Task<UserSession> Find(ModeSyncDbContext db, CurrentUser me, Guid id, CancellationToken ct) =>
         await db.UserSessions.SingleOrDefaultAsync(s => s.Id == id && s.UserId == me.UserId && s.RevokedAt == null, ct)

@@ -66,4 +66,19 @@
   <data name="error.session_not_found" xml:space="preserve">
     <value>Пристрій не знайдено</value>
   </data>
+  <data name="error.account_blocked" xml:space="preserve">
+    <value>Акаунт заблоковано</value>
+  </data>
+  <data name="error.cannot_block_self" xml:space="preserve">
+    <value>Не можна заблокувати власний акаунт</value>
+  </data>
+  <data name="error.recovery_link_invalid" xml:space="preserve">
+    <value>Посилання відновлення недійсне або вже використане</value>
+  </data>
+  <data name="error.identity_in_use" xml:space="preserve">
+    <value>Цей Google-акаунт уже прив'язаний до іншого користувача</value>
+  </data>
+  <data name="error.recovery_link_not_found" xml:space="preserve">
+    <value>Посилання відновлення не знайдено</value>
+  </data>
 </root>

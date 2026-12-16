@@ -40,6 +40,8 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
 
     public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();
 
+    public DbSet<AccountRecoveryLink> AccountRecoveryLinks => Set<AccountRecoveryLink>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         // Гроші: numeric(18,2); валюта зберігається поруч окремим полем ISO 4217.

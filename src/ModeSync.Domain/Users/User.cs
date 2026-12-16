@@ -6,6 +6,12 @@ public enum SystemRole
     Admin,
 }
 
+public enum UserStatus
+{
+    Active,
+    Blocked,
+}
+
 /// <summary>Акаунт і його налаштування (синхронні між пристроями). Способи входу — окремо в <see cref="UserIdentity"/>.</summary>
 public class User : Entity
 {
@@ -55,5 +61,18 @@ public class User : Entity
     /// <summary>Сповіщати про вхід з нового пристрою.</summary>
     public bool NotifyNewSignIn { get; set; } = true;
 
+    public UserStatus Status { get; set; }
+
+    public string? BlockedReason { get; set; }
+
+    /// <summary><c>null</c> — безстроково.</summary>
+    public DateTimeOffset? BlockedUntil { get; set; }
+
+    /// <summary>Адмін, який заблокував.</summary>
+    public Guid? BlockedBy { get; set; }
+
     public List<UserIdentity> Identities { get; } = [];
+
+    /// <summary>Блок зі сплилим терміном уже не діє, навіть якщо <c>UnblockAccountsJob</c> ще його не зняв.</summary>
+    public bool IsBlocked(DateTimeOffset now) => Status == UserStatus.Blocked && (BlockedUntil is null || BlockedUntil > now);
 }

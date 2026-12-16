@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0007_UserSettings";
+    public override string LastMigrationId => "0008_AccountSecurity";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -298,6 +298,70 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("job_run_log_entries");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Users.AccountRecoveryLink", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("reason");
+
+                b.Property<DateTimeOffset?>("RevokedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("revoked_at");
+
+                b.Property<string>("SentToEmail")
+                    .HasMaxLength(320)
+                    .HasColumnType("character varying(320)")
+                    .HasColumnName("sent_to_email");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("token_hash");
+
+                b.Property<DateTimeOffset?>("UsedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("used_at");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_account_recovery_links");
+
+                b.HasIndex("CreatedBy")
+                    .HasDatabaseName("ix_account_recovery_links_created_by");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_account_recovery_links_token_hash");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_account_recovery_links_user_id");
+
+                b.ToTable("account_recovery_links");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Users.RefreshToken", b =>
             {
                 b.Property<Guid>("Id")
@@ -425,6 +489,19 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(2000)")
                     .HasColumnName("avatar_url");
 
+                b.Property<Guid?>("BlockedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("blocked_by");
+
+                b.Property<string>("BlockedReason")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("blocked_reason");
+
+                b.Property<DateTimeOffset?>("BlockedUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("blocked_until");
+
                 b.Property<string>("CommentSort")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -495,6 +572,12 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20)")
                     .HasColumnName("number_format");
 
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
                 b.Property<string>("SystemRole")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -553,6 +636,9 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_users");
+
+                b.HasIndex("BlockedBy")
+                    .HasDatabaseName("ix_users_blocked_by");
 
                 b.HasIndex("Email")
                     .IsUnique()
@@ -1651,6 +1737,25 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_admin_audit_logs_users_target_user_id");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Users.AccountRecoveryLink", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedBy")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_account_recovery_links_users_created_by");
+
+                b.HasOne("ModeSync.Domain.Users.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_account_recovery_links_users_user_id");
+
+                b.Navigation("User");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Users.RefreshToken", b =>
             {
                 b.HasOne("ModeSync.Domain.Users.UserSession", "Session")
@@ -1677,6 +1782,15 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_security_events_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Users.User", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("BlockedBy")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_users_users_blocked_by");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Users.UserIdentity", b =>

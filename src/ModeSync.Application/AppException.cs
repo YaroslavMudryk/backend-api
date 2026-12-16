@@ -24,7 +24,8 @@ public sealed class AppException(
     ErrorKind kind,
     string errorCode,
     string? detail = null,
-    IDictionary<string, string[]>? errors = null) : Exception(detail ?? errorCode)
+    IDictionary<string, string[]>? errors = null,
+    IReadOnlyDictionary<string, object?>? extensions = null) : Exception(detail ?? errorCode)
 {
     public ErrorKind Kind { get; } = kind;
 
@@ -36,4 +37,7 @@ public sealed class AppException(
 
     /// <summary>Помилки валідації за полями.</summary>
     public IDictionary<string, string[]>? Errors { get; } = errors;
+
+    /// <summary>Додаткові поля відповіді, наприклад <c>blocked_until</c>.</summary>
+    public IReadOnlyDictionary<string, object?>? Extensions { get; } = extensions;
 }

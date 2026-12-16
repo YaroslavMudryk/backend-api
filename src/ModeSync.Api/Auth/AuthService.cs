@@ -53,6 +53,7 @@ public sealed class AuthService(
             }
         }
 
+        EnsureNotBlocked(identity.User, now);
         identity.Email = account.Email;
         identity.LastUsedAt = now;
         await BootstrapAdminAsync(identity.User, ct);
@@ -61,9 +62,88 @@ public sealed class AuthService(
         var ip = SecurityJournal.RequestIp(http.HttpContext);
         var location = geo.Locate(ip);
         var newSignIn = await NewDeviceOrCityAsync(identity.User.Id, device, location, ct);
-        var session = db.UserSessions.Add(new UserSession
+        var session = StartSession(identity.User.Id, device, now);
+        Event(identity.User.Id, newSignIn is null ? SecurityEventType.SignIn : SecurityEventType.SignInNewDevice, session.Id,
+            newSignIn is null ? null : new { New = newSignIn });
+        var pair = tokens.Issue(identity.User, session);
+        await db.SaveChangesAsync(ct);
+        return pair;
+    }
+
+    /// <summary>
+    /// Вхід за посиланням відновлення: Google-акаунт прив'язується до користувача з посилання (якщо ще не прив'язаний),
+    /// усі старі сесії завершуються, посилання стає використаним.
+    /// </summary>
+    public async Task<TokenPair> RecoverAsync(string? recoveryToken, string? idToken, DeviceRequest? deviceRequest, CancellationToken ct)
+    {
+        var account = await google.ValidateAsync(idToken, ct);
+        var now = time.GetUtcNow();
+        var hash = TokenIssuer.Hash(recoveryToken ?? "");
+        var link = await db.AccountRecoveryLinks.Include(l => l.User)
+            .SingleOrDefaultAsync(l => l.TokenHash == hash && l.UsedAt == null && l.RevokedAt == null && l.ExpiresAt > now, ct)
+            ?? throw new AppException(ErrorKind.Unauthorized, "recovery_link_invalid");
+        var user = link.User;
+        EnsureNotBlocked(user, now);
+
+        var identity = await db.UserIdentities
+            .SingleOrDefaultAsync(i => i.Provider == IdentityProvider.Google && i.Subject == account.Subject, ct);
+        if (identity is not null && identity.UserId != user.Id)
         {
-            UserId = identity.User.Id,
+            throw new AppException(ErrorKind.Conflict, "identity_in_use");
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        // Атомарно: з двох одночасних запитів з тим самим посиланням пройде лише один.
+        if (await db.AccountRecoveryLinks.Where(l => l.Id == link.Id && l.UsedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(l => l.UsedAt, now), ct) == 0)
+        {
+            throw new AppException(ErrorKind.Unauthorized, "recovery_link_invalid");
+        }
+
+        var revoked = await SessionEndpoints.RevokeAllAsync(db, user.Id, now, ct);
+        if (identity is null)
+        {
+            identity = db.UserIdentities.Add(new UserIdentity
+            {
+                UserId = user.Id,
+                Provider = IdentityProvider.Google,
+                Subject = account.Subject,
+                CreatedAt = now,
+            }).Entity;
+            Event(user.Id, SecurityEventType.IdentityLinked, null, new { Provider = IdentityProvider.Google, Email = account.Email, Via = "recovery" });
+        }
+
+        identity.Email = account.Email;
+        identity.LastUsedAt = now;
+        var session = StartSession(user.Id, DeviceDetector.Detect(deviceRequest, http.HttpContext!.Request.Headers), now);
+        Event(user.Id, SecurityEventType.RecoveryUsed, session.Id, new { LinkId = link.Id, RevokedSessions = revoked });
+        var pair = tokens.Issue(user, session);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return pair;
+    }
+
+    /// <summary>Заблокований користувач отримує <c>403 account_blocked</c> з причиною й датою розблокування.</summary>
+    public static void EnsureNotBlocked(User user, DateTimeOffset now)
+    {
+        if (user.IsBlocked(now))
+        {
+            throw new AppException(ErrorKind.Forbidden, "account_blocked", user.BlockedReason, extensions: new Dictionary<string, object?>
+            {
+                ["reason"] = user.BlockedReason,
+                ["blocked_until"] = user.BlockedUntil,
+            });
+        }
+    }
+
+    private UserSession StartSession(Guid userId, DeviceInfo device, DateTimeOffset now)
+    {
+        var ip = SecurityJournal.RequestIp(http.HttpContext);
+        var location = geo.Locate(ip);
+        return db.UserSessions.Add(new UserSession
+        {
+            UserId = userId,
             Client = device.Client,
             DeviceKind = device.Kind,
             DeviceName = device.Name,
@@ -76,11 +156,6 @@ public sealed class AuthService(
             CreatedAt = now,
             LastActiveAt = now,
         }).Entity;
-        Event(identity.User.Id, newSignIn is null ? SecurityEventType.SignIn : SecurityEventType.SignInNewDevice, session.Id,
-            newSignIn is null ? null : new { New = newSignIn });
-        var pair = tokens.Issue(identity.User, session);
-        await db.SaveChangesAsync(ct);
-        return pair;
     }
 
     /// <summary>
@@ -109,6 +184,12 @@ public sealed class AuthService(
         var now = time.GetUtcNow();
         var hash = TokenIssuer.Hash(refreshToken ?? "");
         var token = await db.RefreshTokens.Include(t => t.Session).SingleOrDefaultAsync(t => t.TokenHash == hash, ct);
+        if (token is not null && await db.Users.SingleOrDefaultAsync(u => u.Id == token.Session.UserId, ct) is { } owner)
+        {
+            // Блокування відкликає сесії, але застосунок має показати причину, а не просто вийти.
+            EnsureNotBlocked(owner, now);
+        }
+
         if (token is null || token.ExpiresAt <= now || token.Session.RevokedAt is not null)
         {
             throw InvalidRefreshToken();

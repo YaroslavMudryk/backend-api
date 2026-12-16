@@ -84,5 +84,29 @@ public sealed class AccountCleanupTests(Containers containers)
         Assert.Equal([kept.Id], await node.DbAsync(db => db.SecurityEvents.Where(e => e.UserId == user.Id).Select(e => e.Id).ToListAsync()));
     }
 
+    [Fact]
+    public async Task Blocks_with_a_passed_date_are_lifted_and_permanent_ones_stay()
+    {
+        await using var node = await StartNodeAsync();
+        var now = DateTimeOffset.UtcNow;
+        var expired = new User { Email = $"{Guid.NewGuid():N}@example.com", Status = UserStatus.Blocked, BlockedReason = "spam", BlockedUntil = now.AddMinutes(-1) };
+        var permanent = new User { Email = $"{Guid.NewGuid():N}@example.com", Status = UserStatus.Blocked, BlockedReason = "fraud" };
+        await node.DbAsync(db =>
+        {
+            db.Users.AddRange(expired, permanent);
+            return db.SaveChangesAsync();
+        });
+
+        await node.TriggerAsync(nameof(UnblockAccountsJob));
+        await node.WaitForRunsAsync(nameof(UnblockAccountsJob));
+
+        var users = await node.DbAsync(db => db.Users.Where(u => u.Id == expired.Id || u.Id == permanent.Id).ToDictionaryAsync(u => u.Id));
+        Assert.Equal(UserStatus.Active, users[expired.Id].Status);
+        Assert.Null(users[expired.Id].BlockedReason);
+        Assert.Equal(UserStatus.Blocked, users[permanent.Id].Status);
+        var evt = await node.DbAsync(db => db.SecurityEvents.SingleAsync(e => e.UserId == expired.Id));
+        Assert.Equal((SecurityEventType.AccountUnblocked, SecurityActor.System), (evt.Type, evt.Actor));
+    }
+
     private Task<JobNode> StartNodeAsync() => JobNode.StartAsync(containers, "account_cleanup_" + Guid.NewGuid().ToString("N")[..12]);
 }
