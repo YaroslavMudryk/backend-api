@@ -14,7 +14,7 @@ public sealed record SettlementResponse(string Katottg, string Name, string Full
 
 public sealed record PowerQueueResponse(string Queue, string? Initiator);
 
-public sealed record LocationPowerRequest(string? Katottg, string? Group, string? Initiator);
+public sealed record LocationPowerRequest(string? Katottg = null, string? Group = null, string? Initiator = null, Guid? PowerSourceId = null);
 
 public sealed record AttributionResponse(string Name, string Url);
 
@@ -104,12 +104,22 @@ public static partial class PowerEndpoints
             .Select(x => new PowerQueueResponse(x.PowerGroup, x.Initiator.Length == 0 ? null : x.Initiator)).ToList();
     }
 
-    /// <summary>Прив'язати локацію до черги alerts.energy; <c>katottg = null</c> прибирає графік (лишається ручне перемикання).</summary>
+    /// <summary>
+    /// Прив'язати локацію до черги: alerts.energy за <c>katottg</c> або кастомне / ручне джерело за <c>power_source_id</c>.
+    /// Без обох прибирає графік (лишається ручне перемикання).
+    /// </summary>
     private static async Task<PowerScheduleResponse> SetLocationPower(
         Guid id, LocationPowerRequest request, ModeSyncDbContext db, CurrentUser me, PowerScheduleSync sync, TimeProvider time, CancellationToken ct)
     {
         var location = (await LocationAccess.RequireAsync(db, me, id, LocationRole.Editor, ct)).Location;
-        if (request.Katottg is null)
+        if (request.PowerSourceId is { } sourceId)
+        {
+            var custom = await db.PowerSources.SingleOrDefaultAsync(s => s.Id == sourceId && s.Type != PowerSourceType.AlertsEnergy && (s.IsPublic || s.CreatedBy == me.UserId), ct)
+                ?? throw new AppException(ErrorKind.NotFound, "power_source_not_found");
+            var group = custom.Type == PowerSourceType.ManualSchedule && string.IsNullOrWhiteSpace(request.Group) ? "manual" : LocationAccess.Name(request.Group, 40, "group");
+            (location.PowerSourceId, location.PowerGroup, location.PowerInitiator) = (custom.Id, group, null);
+        }
+        else if (request.Katottg is null)
         {
             (location.PowerSourceId, location.PowerGroup, location.PowerInitiator) = (null, null, null);
         }

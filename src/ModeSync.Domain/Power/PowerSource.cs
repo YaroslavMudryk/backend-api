@@ -60,6 +60,11 @@ public class PowerSource : Entity
     /// <summary>Коли джерело востаннє завантажили.</summary>
     public DateTimeOffset? LastSyncedAt { get; set; }
 
+    public int ConsecutiveFailures { get; set; }
+
+    /// <summary>Коли графік востаннє справді змінився; давно без змін — попередження в журналі.</summary>
+    public DateTimeOffset? LastChangedAt { get; set; }
+
     /// <summary>Коли перевірка змін попросила завантажити заново; більше за <see cref="LastSyncedAt"/> — чекає синхронізації.</summary>
     public DateTimeOffset? SyncRequestedAt { get; set; }
 }

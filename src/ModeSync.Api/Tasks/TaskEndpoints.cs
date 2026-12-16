@@ -83,12 +83,12 @@ public static class TaskEndpoints
             throw LocationAccess.Invalid("assigned_to", "only_me");
         }
 
-        var state = Code<TaskState>(status, "status") ?? TaskState.Todo;
+        var state = LocationAccess.Code<TaskState>(status, "status") ?? TaskState.Todo;
         var query = await QueryAsync(db, me, locationId, zoneId, ct);
         query = query.Where(t => t.Status == state);
-        query = Code<TaskType>(type, "type") is { } ty ? query.Where(t => t.Type == ty) : query;
-        query = Code<TaskVisibility>(visibility, "visibility") is { } v ? query.Where(t => t.Visibility == v) : query;
-        var dueFilter = Code<DueFilter>(due, "due");
+        query = LocationAccess.Code<TaskType>(type, "type") is { } ty ? query.Where(t => t.Type == ty) : query;
+        query = LocationAccess.Code<TaskVisibility>(visibility, "visibility") is { } v ? query.Where(t => t.Visibility == v) : query;
+        var dueFilter = LocationAccess.Code<DueFilter>(due, "due");
         query = customPlace ? query.Where(t => t.ZoneScope == ZoneScope.CustomPlace) : query;
         query = assignedTo is null ? query : query.Where(AssignedTo(me.UserId));
         var found = await query.Include(t => t.Zones).Include(t => t.Steps).Include(t => t.Assignees).ToListAsync(ct);
@@ -555,13 +555,6 @@ public static class TaskEndpoints
             _ => date is null,
         };
     }
-
-    /// <summary>Код переліку в запиті (<c>ONE_OFF</c>, <c>one_off</c>); невідомий — 422.</summary>
-    private static T? Code<T>(string? value, string field)
-        where T : struct, Enum =>
-        value is null ? null
-        : Enum.TryParse<T>(value.Replace("_", "", StringComparison.Ordinal), ignoreCase: true, out var parsed) && Enum.IsDefined(parsed) ? parsed
-        : throw LocationAccess.Invalid(field, "unknown_value");
 
     private static List<TaskResponse> Sort(IEnumerable<TaskItem> tasks, DateTimeOffset now) =>
         tasks.OrderByDescending(t => t.Status == TaskState.Todo && t.DueAt < now).ThenBy(t => t.DueAt ?? DateTimeOffset.MaxValue).ThenBy(t => t.CreatedAt)

@@ -23,6 +23,13 @@ public static class DependencyInjection
         services.Configure<AlertsEnergyOptions>(configuration.GetSection("Integrations:AlertsEnergy"));
         services.AddHttpClient<AlertsEnergyClient>(client => client.Timeout = TimeSpan.FromSeconds(20));
         services.AddScoped<PowerScheduleSync>();
+        services.AddScoped<CustomSourceSync>();
+        services.AddHttpClient(CustomSourceSync.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(20);
+            client.MaxResponseContentBufferSize = 2_000_000;
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("ModeSync/1.0 (+power schedules)");
+        }).ConfigurePrimaryHttpMessageHandler(PublicOnlyConnect.Handler);
         services.AddDbContext<ModeSyncDbContext>((sp, options) => options
             .UseNpgsql(configuration.GetConnectionString("Postgres"))
             .UseModeSyncConventions()

@@ -40,6 +40,13 @@ public static partial class LocationAccess
     public static string? Optional(string value, int max, string field) =>
         value.Trim() is var v && v.Length == 0 ? null : v.Length <= max ? v : throw Invalid(field, $"max_length:{max}");
 
+    /// <summary>Код переліку в запиті (<c>ONE_OFF</c>, <c>one_off</c>); невідомий — 422.</summary>
+    public static T? Code<T>(string? value, string field)
+        where T : struct, Enum =>
+        value is null ? null
+        : Enum.TryParse<T>(value.Replace("_", "", StringComparison.Ordinal), ignoreCase: true, out var parsed) && Enum.IsDefined(parsed) ? parsed
+        : throw Invalid(field, "unknown_value");
+
     [GeneratedRegex("^#[0-9a-fA-F]{6}$")]
     private static partial Regex HexColor();
 }

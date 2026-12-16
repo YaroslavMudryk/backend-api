@@ -159,4 +159,13 @@
   <data name="error.power_provider_unavailable" xml:space="preserve">
     <value>Джерело графіків світла зараз недоступне, спробуйте пізніше</value>
   </data>
+  <data name="error.power_source_not_found" xml:space="preserve">
+    <value>Джерело графіка не знайдено</value>
+  </data>
+  <data name="error.power_source_author_only" xml:space="preserve">
+    <value>Змінювати джерело може лише його автор</value>
+  </data>
+  <data name="error.power_source_not_manual" xml:space="preserve">
+    <value>Для цієї локації графік береться з джерела, вводити інтервали вручну не можна</value>
+  </data>
 </root>

@@ -2665,6 +2665,221 @@
             "Bearer": []
           }
         ]
+      },
+      "post": {
+        "tags": [
+          "Power"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualScheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/power-sources": {
+      "get": {
+        "tags": [
+          "Power"
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PowerSourceResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Power"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PowerSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/power-sources/{id}": {
+      "patch": {
+        "tags": [
+          "Power"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PowerSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PowerSourceResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/power-sources/{id}/test": {
+      "post": {
+        "tags": [
+          "Power"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/locations/{id}/state": {
+      "patch": {
+        "tags": [
+          "Power"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualStateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
       }
     },
     "/admin/users": {
@@ -4080,11 +4295,6 @@
         }
       },
       "LocationPowerRequest": {
-        "required": [
-          "katottg",
-          "group",
-          "initiator"
-        ],
         "type": "object",
         "properties": {
           "katottg": {
@@ -4104,6 +4314,13 @@
               "null",
               "string"
             ]
+          },
+          "power_source_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -4260,6 +4477,89 @@
           "OFFICE"
         ],
         "default": "EMPTY"
+      },
+      "ManualIntervalRequest": {
+        "required": [
+          "start",
+          "end",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "end": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OutageKind"
+              }
+            ]
+          }
+        }
+      },
+      "ManualScheduleRequest": {
+        "required": [
+          "date",
+          "intervals"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "intervals": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ManualIntervalRequest"
+            }
+          }
+        }
+      },
+      "ManualStateRequest": {
+        "required": [
+          "power_state",
+          "until"
+        ],
+        "type": "object",
+        "properties": {
+          "power_state": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PowerState"
+              }
+            ]
+          },
+          "until": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
       },
       "MemberResponse": {
         "required": [
@@ -4527,6 +4827,141 @@
             ]
           }
         }
+      },
+      "PowerSourceRequest": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "config": {},
+          "check_url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sync_interval_minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "is_public": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "PowerSourceResponse": {
+        "required": [
+          "id",
+          "type",
+          "name",
+          "katottg",
+          "config",
+          "check_url",
+          "sync_interval_minutes",
+          "is_public",
+          "is_mine",
+          "status",
+          "last_success_at",
+          "last_error"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/PowerSourceType"
+          },
+          "name": {
+            "type": "string"
+          },
+          "katottg": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "config": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "check_url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sync_interval_minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "is_public": {
+            "type": "boolean"
+          },
+          "is_mine": {
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PowerSourceStatus"
+          },
+          "last_success_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "last_error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PowerSourceStatus": {
+        "enum": [
+          "OK",
+          "FAILING",
+          "DISABLED"
+        ]
+      },
+      "PowerSourceType": {
+        "enum": [
+          "ALERTS_ENERGY",
+          "CUSTOM_ADAPTER",
+          "CUSTOM_PAGE",
+          "MANUAL_SCHEDULE"
+        ]
       },
       "PowerState": {
         "enum": [

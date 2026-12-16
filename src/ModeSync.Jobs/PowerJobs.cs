@@ -93,6 +93,50 @@ public sealed class PowerScheduleSyncJob(PowerScheduleSync sync) : TrackedJob
     }
 }
 
+/// <summary>
+/// Кожні 5 хв оновлює кастомні джерела, яким настав час (сторінки громад, адаптери). Збій одного джерела
+/// не зупиняє інші: він лише в журналі запуску, а після трьох поспіль джерело стає <c>FAILING</c>.
+/// Також попереджає, якщо графік активного джерела підозріло довго не змінювався.
+/// </summary>
+public sealed class CustomPowerSourceSyncJob(ModeSyncDbContext db, CustomSourceSync sync, TimeProvider time) : TrackedJob
+{
+    public static readonly TimeSpan StaleAfter = TimeSpan.FromDays(3);
+
+    protected override async Task RunAsync(JobRunContext run, CancellationToken cancellationToken)
+    {
+        var due = await sync.DueAsync(cancellationToken);
+        run.ItemsTotal = due.Count;
+        var changes = 0;
+        foreach (var source in due)
+        {
+            try
+            {
+                changes += await sync.SyncAsync(source, cancellationToken);
+                run.ItemSucceeded();
+            }
+            catch (PowerSourceException e)
+            {
+                run.Error(e.Message, new { power_source_id = source.Id, failures = source.ConsecutiveFailures, status = source.Status.ToString() });
+                run.ItemFailed();
+            }
+        }
+
+        var staleSince = time.GetUtcNow() - StaleAfter;
+        var stale = await db.PowerSources
+            .Where(s => s.Status != PowerSourceStatus.Disabled && s.LastSyncedAt != null && (s.LastChangedAt ?? s.CreatedAt) < staleSince
+                && db.Locations.Any(l => l.PowerSourceId == s.Id))
+            .Select(s => new { s.Id, s.Name, s.LastChangedAt })
+            .ToListAsync(cancellationToken);
+        foreach (var source in stale)
+        {
+            run.Warn($"Schedule of '{source.Name}' has not changed since {source.LastChangedAt:yyyy-MM-dd}", new { power_source_id = source.Id });
+        }
+
+        run.Metric("schedule_changes", changes);
+        run.Summary = $"{due.Count} sources checked, {changes} schedule changes, {stale.Count} stale";
+    }
+}
+
 /// <summary>Щохвилини перемикає <c>current_power_state</c> локацій за збереженими графіками.</summary>
 public sealed class PowerStateTickJob(PowerScheduleSync sync) : TrackedJob
 {

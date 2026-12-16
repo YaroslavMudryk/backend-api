@@ -63,7 +63,18 @@ public sealed class PowerScheduleSync(ModeSyncDbContext db, AlertsEnergyClient c
             return new(failed.Outcome, Error: failed.Error);
         }
 
-        var days = rows.SelectMany(r => Normalize(r, source.Id, now)).ToList();
+        var changes = await StoreAsync(source, rows.SelectMany(r => Normalize(r, source.Id, now)).ToList(), now, ct);
+        source.LastError = failed?.Error;
+        await db.SaveChangesAsync(ct);
+        return new(AeOutcome.Ok, changes, Error: failed?.Error);
+    }
+
+    /// <summary>
+    /// Зберігає дні графіка джерела: новий день просто додається, змінений за <see cref="PowerScheduleDay.ContentHash"/>
+    /// дає <see cref="PowerScheduleChange"/> з diff. Позначає джерело успішно синхронізованим; <c>SaveChanges</c> робить той, хто викликав.
+    /// </summary>
+    public async Task<int> StoreAsync(PowerSource source, List<PowerScheduleDay> days, DateTimeOffset now, CancellationToken ct)
+    {
         var dates = days.Select(d => d.Date).Distinct().ToList();
         var existing = (await db.PowerScheduleDays.Where(d => d.PowerSourceId == source.Id && dates.Contains(d.Date)).ToListAsync(ct))
             .ToDictionary(d => (d.PowerGroup, d.Initiator, d.Date));
@@ -73,6 +84,7 @@ public sealed class PowerScheduleSync(ModeSyncDbContext db, AlertsEnergyClient c
             if (!existing.TryGetValue((day.PowerGroup, day.Initiator, day.Date), out var old))
             {
                 db.PowerScheduleDays.Add(day);
+                source.LastChangedAt = now;
                 continue;
             }
 
@@ -97,16 +109,17 @@ public sealed class PowerScheduleSync(ModeSyncDbContext db, AlertsEnergyClient c
                 CreatedAt = now,
             });
             (old.Status, old.Intervals, old.Hourly, old.KnownMask, old.ContentHash) = (day.Status, day.Intervals, day.Hourly, day.KnownMask, day.ContentHash);
+            source.LastChangedAt = now;
             changes++;
         }
 
         source.LastSyncedAt = now;
         source.LastSuccessAt = now;
         source.Status = PowerSourceStatus.Ok;
-        source.LastError = failed?.Error;
-        await db.SaveChangesAsync(ct);
+        source.ConsecutiveFailures = 0;
+        source.LastError = null;
         Changes += changes;
-        return new(AeOutcome.Ok, changes, Error: failed?.Error);
+        return changes;
     }
 
     /// <summary>
@@ -155,6 +168,12 @@ public sealed class PowerScheduleSync(ModeSyncDbContext db, AlertsEnergyClient c
         var changed = 0;
         foreach (var location in locations)
         {
+            if (location.PowerStateManualUntil > now)
+            {
+                continue;
+            }
+
+            location.PowerStateManualUntil = null;
             var state = StateOf(location, days);
             if (location.CurrentPowerState != state.At(minute))
             {
@@ -175,6 +194,24 @@ public sealed class PowerScheduleSync(ModeSyncDbContext db, AlertsEnergyClient c
     {
         var day = DayFor(location, days);
         return (minute => PowerSchedule.StateAt(day, minute), day);
+    }
+
+    /// <summary>День з повністю відомим графіком: кастомні сторінки й ручне введення.</summary>
+    public static PowerScheduleDay FullDay(Guid sourceId, string group, DateOnly date, List<OutageInterval> intervals, DateTimeOffset now)
+    {
+        var status = intervals.Count > 0 ? "ScheduleApplies" : "NoShutdowns";
+        var known = Enumerable.Repeat(true, 48).ToArray();
+        return new PowerScheduleDay
+        {
+            PowerSourceId = sourceId,
+            PowerGroup = group,
+            Date = date,
+            Status = status,
+            Intervals = intervals,
+            KnownMask = known,
+            ContentHash = PowerSchedule.Hash(status, intervals, known),
+            FetchedAt = now,
+        };
     }
 
     /// <summary>Рядок черги в дні сьогодні/завтра: точні інтервали, якщо є, інакше з погодинного масиву.</summary>

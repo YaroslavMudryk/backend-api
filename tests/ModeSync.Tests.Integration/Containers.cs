@@ -9,7 +9,10 @@ namespace ModeSync.Tests.Integration;
 /// <summary>Один PostgreSQL і один Redis на всі інтеграційні тести; кожен тест бере свою БД / префікс ключів.</summary>
 public sealed class Containers : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();
+    private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:18-alpine")
+        // Кожен тестовий клас піднімає свій API чи вузол Quartz зі своїм пулом з'єднань; 100 за замовчуванням замало.
+        .WithCommand("-c", "max_connections=500")
+        .Build();
     private readonly RedisContainer redis = new RedisBuilder("redis:8-alpine").Build();
 
     public string ConnectionString(string database) =>

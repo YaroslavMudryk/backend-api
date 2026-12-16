@@ -58,6 +58,9 @@ public class Location : Entity
 
     public DateTimeOffset? PowerStateChangedAt { get; set; }
 
+    /// <summary>До коли діє ручний стан світла; поки діє, графік його не перемикає.</summary>
+    public DateTimeOffset? PowerStateManualUntil { get; set; }
+
     public List<Zone> Zones { get; } = [];
 }
 

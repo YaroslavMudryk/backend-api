@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0014_PowerSchedules";
+    public override string LastMigrationId => "0015_CustomPowerSources";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -455,6 +455,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("PowerStateChangedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("power_state_changed_at");
+
+                b.Property<DateTimeOffset?>("PowerStateManualUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("power_state_manual_until");
 
                 b.Property<string>("RegionId")
                     .HasMaxLength(40)
@@ -1208,6 +1212,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("jsonb")
                     .HasColumnName("config");
 
+                b.Property<int>("ConsecutiveFailures")
+                    .HasColumnType("integer")
+                    .HasColumnName("consecutive_failures");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
@@ -1228,6 +1236,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(19)
                     .HasColumnType("character varying(19)")
                     .HasColumnName("katottg");
+
+                b.Property<DateTimeOffset?>("LastChangedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_changed_at");
 
                 b.Property<string>("LastError")
                     .HasMaxLength(1000)
