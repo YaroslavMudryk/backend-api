@@ -20,6 +20,8 @@ RUN dotnet publish src/ModeSync.Api/ModeSync.Api.csproj -c $BUILD_CONFIGURATION 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 WORKDIR /app
 COPY --from=build /app .
+# Сюди GeoIpUpdateJob кладе базу DB-IP (у compose — том geoip)
+RUN mkdir -p /app/data && chown $APP_UID /app/data
 # Непривілейований користувач з базового образу .NET
 USER $APP_UID
 EXPOSE 8080

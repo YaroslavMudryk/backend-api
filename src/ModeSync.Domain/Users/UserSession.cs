@@ -37,6 +37,11 @@ public class UserSession
 
     public string? OsVersion { get; set; }
 
+    /// <summary>Останній IP; стирається через 30 днів після <see cref="IpUpdatedAt"/>.</summary>
+    public System.Net.IPAddress? Ip { get; set; }
+
+    public DateTimeOffset? IpUpdatedAt { get; set; }
+
     public string? IpCountry { get; set; }
 
     public string? IpCity { get; set; }

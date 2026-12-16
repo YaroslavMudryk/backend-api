@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ModeSync.Domain.Jobs;
@@ -27,13 +28,20 @@ public sealed class JobNode : IAsyncDisposable
 
     public IServiceProvider Services => host.Services;
 
-    public static async Task<JobNode> StartAsync(Containers containers, string database, Action<IQuartzBuilder>? configure = null)
+    public static async Task<JobNode> StartAsync(
+        Containers containers,
+        string database,
+        Action<IQuartzBuilder>? configure = null,
+        Dictionary<string, string?>? settings = null,
+        Action<IServiceCollection>? services = null)
     {
         var builder = Host.CreateApplicationBuilder();
         builder.Configuration["ConnectionStrings:Postgres"] = containers.ConnectionString(database);
         builder.Configuration["ConnectionStrings:Redis"] = containers.RedisConnectionString;
+        builder.Configuration.AddInMemoryCollection(settings ?? []);
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddJobs(builder.Configuration, configure);
+        services?.Invoke(builder.Services);
         var logs = new LogCapture();
         builder.Services.AddSerilog((_, logger) => logger.Enrich.FromLogContext().WriteTo.Sink(logs), preserveStaticLogger: true);
         var node = new JobNode(builder.Build(), logs);

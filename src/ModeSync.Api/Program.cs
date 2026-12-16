@@ -46,6 +46,14 @@ public class Program
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddJobs(builder.Configuration);
         builder.Services.AddApiAuth(builder.Configuration, builder.Environment);
+        builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+            foreach (var proxy in builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
+            {
+                options.KnownProxies.Add(System.Net.IPAddress.Parse(proxy));
+            }
+        });
         builder.Services.AddAdminAccess();
         builder.Services.AddHttpContextAccessor();
         // JSON API: snake_case полів і перелічень (access_token, "GOOGLE"), як у modesync.md.
@@ -66,6 +74,8 @@ public class Program
             await JobRunPartitions.EnsureAsync(db, DateOnly.FromDateTime(DateTime.UtcNow), 4, CancellationToken.None);
         }
 
+        // IP клієнта з X-Forwarded-For — лише від проксі з ForwardedHeaders:KnownProxies (nginx, Cloudflare tunnel).
+        app.UseForwardedHeaders();
         app.UseMiddleware<CorrelationIdMiddleware>();
         app.UseSerilogRequestLogging(options =>
         {

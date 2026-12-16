@@ -54,12 +54,17 @@ services:
       # Ключ dev-only API приймає лише в Development; на сервері задай JWT_SIGNING_KEY у .env
       Auth__Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-signing-key-change-me-0123456789abcdef}
       Auth__Google__ClientIds__0: ${GOOGLE_CLIENT_ID:-}
+      # IP за nginx/тунелем береться з X-Forwarded-For лише від цих адрес
+      ForwardedHeaders__KnownProxies__0: ${TRUSTED_PROXY_IP:-127.0.0.1}
+      GeoIp__DatabasePath: /app/data/dbip-city-lite.mmdb
       Integrations__AlertsEnergy__Token: ${ALERTS_ENERGY_TOKEN:-}
       Integrations__AlertsInUa__Token: ${ALERTS_IN_UA_TOKEN:-}
       Integrations__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       Integrations__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
       Integrations__Fcm__CredentialsJson: ${FCM_CREDENTIALS_JSON:-}
       Integrations__Email__SmtpUrl: ${SMTP_URL:-}
+    volumes:
+      - geoip:/app/data
     ports:
       - "${API_PORT:-5025}:8080"
     depends_on:
@@ -72,3 +77,4 @@ services:
 volumes:
   pgdata:
   seqdata:
+  geoip:

@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Application;
+using ModeSync.Infrastructure.GeoIp;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Api.Auth;
@@ -64,6 +65,7 @@ public static class AuthSetup
         services.AddSingleton<GoogleIdTokenValidator>();
         services.AddScoped<TokenIssuer>();
         services.AddScoped<AuthService>();
+        services.AddScoped<SecurityJournal>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(jwt =>
         {
@@ -94,7 +96,7 @@ public static class AuthSetup
         var sessionId = Guid.Parse(principal.FindFirst(SessionIdClaim)!.Value);
         var db = services.GetRequiredService<ModeSyncDbContext>();
         var session = await db.UserSessions.Where(s => s.Id == sessionId)
-            .Select(s => new { s.RevokedAt, s.LastActiveAt })
+            .Select(s => new { s.RevokedAt, s.LastActiveAt, s.IpUpdatedAt })
             .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
         if (session is null || session.RevokedAt is not null)
         {
@@ -102,9 +104,20 @@ public static class AuthSetup
             return;
         }
 
-        // Активність пишемо не частіше разу на хвилину.
+        // Активність пишемо не частіше разу на хвилину, місце за IP — раз на годину.
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
-        if (now - session.LastActiveAt > TimeSpan.FromMinutes(1))
+        if (now - (session.IpUpdatedAt ?? DateTimeOffset.MinValue) > TimeSpan.FromHours(1))
+        {
+            var ip = SecurityJournal.RequestIp(context.HttpContext);
+            var location = services.GetRequiredService<GeoIpLocator>().Locate(ip);
+            await db.UserSessions.Where(s => s.Id == sessionId).ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.LastActiveAt, now)
+                .SetProperty(x => x.Ip, ip)
+                .SetProperty(x => x.IpUpdatedAt, now)
+                .SetProperty(x => x.IpCountry, location.Country)
+                .SetProperty(x => x.IpCity, location.City), context.HttpContext.RequestAborted);
+        }
+        else if (now - session.LastActiveAt > TimeSpan.FromMinutes(1))
         {
             await db.UserSessions.Where(s => s.Id == sessionId)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.LastActiveAt, now), context.HttpContext.RequestAborted);

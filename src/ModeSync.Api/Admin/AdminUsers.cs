@@ -55,7 +55,7 @@ public static class AdminUsers
         ModeSyncDbContext db,
         IAuditLog audit,
         CurrentUser currentUser,
-        TimeProvider time,
+        SecurityJournal journal,
         CancellationToken ct)
     {
         if (request.Role is not { } role || string.IsNullOrWhiteSpace(request.Reason))
@@ -89,7 +89,7 @@ public static class AdminUsers
             var before = new { SystemRole = user.SystemRole };
             user.SystemRole = role;
             audit.Record("user.system_role.update", before, new { SystemRole = role }, request.Reason, targetUserId: user.Id);
-            db.SecurityEvents.Record(time.GetUtcNow(), user.Id, SecurityEventType.SystemRoleChanged,
+            journal.Record(user.Id, SecurityEventType.SystemRoleChanged,
                 details: new { From = before.SystemRole, To = role }, actor: SecurityActor.Admin, actorId: currentUser.UserId, reason: request.Reason);
             await db.SaveChangesAsync(ct);
         }

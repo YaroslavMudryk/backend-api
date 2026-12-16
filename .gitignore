@@ -427,3 +427,6 @@ FodyWeavers.xsd
 
 # Local development settings (example: appsettings.Development.example.json)
 appsettings.Development.json
+
+# База DB-IP, яку завантажує GeoIpUpdateJob
+*.mmdb

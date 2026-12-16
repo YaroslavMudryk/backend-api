@@ -3,6 +3,7 @@ using ModeSync.Api.Localization;
 using ModeSync.Api.Sessions;
 using ModeSync.Application;
 using ModeSync.Domain.Users;
+using ModeSync.Infrastructure.GeoIp;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Api.Auth;
@@ -13,6 +14,8 @@ public sealed class AuthService(
     GoogleIdTokenValidator google,
     TokenIssuer tokens,
     CurrentUser currentUser,
+    SecurityJournal journal,
+    GeoIpLocator geo,
     IHttpContextAccessor http,
     TimeProvider time)
 {
@@ -55,6 +58,8 @@ public sealed class AuthService(
         await BootstrapAdminAsync(identity.User, ct);
 
         var device = DeviceDetector.Detect(deviceRequest, http.HttpContext!.Request.Headers);
+        var ip = SecurityJournal.RequestIp(http.HttpContext);
+        var location = geo.Locate(ip);
         var session = db.UserSessions.Add(new UserSession
         {
             UserId = identity.User.Id,
@@ -63,6 +68,10 @@ public sealed class AuthService(
             DeviceName = device.Name,
             OsName = device.OsName,
             OsVersion = device.OsVersion,
+            Ip = ip,
+            IpUpdatedAt = now,
+            IpCountry = location.Country,
+            IpCity = location.City,
             CreatedAt = now,
             LastActiveAt = now,
         }).Entity;
@@ -88,7 +97,7 @@ public sealed class AuthService(
         }
 
         user.SystemRole = SystemRole.Admin;
-        db.SecurityEvents.Record(time.GetUtcNow(), user.Id, SecurityEventType.SystemRoleChanged,
+        journal.Record(user.Id, SecurityEventType.SystemRoleChanged,
             details: new { From = SystemRole.User, To = SystemRole.Admin, Source = "bootstrap" }, actor: SecurityActor.System);
     }
 
@@ -155,7 +164,7 @@ public sealed class AuthService(
     }
 
     private void Event(Guid userId, SecurityEventType type, Guid? sessionId, object? details = null, SecurityActor actor = SecurityActor.User) =>
-        db.SecurityEvents.Record(time.GetUtcNow(), userId, type, sessionId, details, actor);
+        journal.Record(userId, type, sessionId, details, actor);
 
     private static AppException InvalidRefreshToken() => new(ErrorKind.Unauthorized, "invalid_refresh_token");
 }

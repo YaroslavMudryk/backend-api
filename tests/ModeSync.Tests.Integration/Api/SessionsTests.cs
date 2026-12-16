@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ModeSync.Domain.Users;
@@ -109,6 +111,28 @@ public sealed class SessionsTests(Containers containers) : IDisposable
         Assert.Single(await List(mine));
         Assert.Equal(HttpStatusCode.NotFound, (await mine.DeleteAsync($"/me/sessions/{theirId}", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Rename(mine, theirId, "mine now")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Private_ip_gives_no_city_and_sign_in_still_works()
+    {
+        using var lan = new ApiFactory(containers, "sessions")
+        {
+            TestMiddleware = app => app.Use((HttpContext context, Func<Task> next) =>
+            {
+                context.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("192.168.1.10");
+                return next();
+            }),
+        };
+        var (subject, email) = NewAccount();
+        var client = lan.CreateClient();
+        var session = (await List(client.As(await FakeGoogle.SignInAsync(client, subject, email))))[0];
+
+        Assert.Equal(JsonValueKind.Null, session.GetProperty("ip_city").ValueKind);
+        Assert.Equal(JsonValueKind.Null, session.GetProperty("ip_country").ValueKind);
+        await using var scope = lan.Services.CreateAsyncScope();
+        var stored = await scope.ServiceProvider.GetRequiredService<ModeSyncDbContext>().UserSessions.SingleAsync(s => s.Id == session.GetProperty("id").GetGuid(), Ct);
+        Assert.Equal(System.Net.IPAddress.Parse("192.168.1.10"), stored.Ip);
     }
 
     private async Task<Tokens> SignInFromPhoneAsync(string subject, string email)

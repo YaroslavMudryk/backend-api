@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ModeSync.Application;
+using ModeSync.Infrastructure.GeoIp;
 using ModeSync.Infrastructure.Persistence;
 using StackExchange.Redis;
 
@@ -16,6 +17,8 @@ public static class DependencyInjection
         services.AddScoped<CurrentUser>();
         services.AddScoped<EntityStampInterceptor>();
         services.AddScoped<IAuditLog, AuditLog>();
+        services.Configure<GeoIpOptions>(configuration.GetSection("GeoIp"));
+        services.AddSingleton<GeoIpLocator>();
         services.AddDbContext<ModeSyncDbContext>((sp, options) => options
             .UseNpgsql(configuration.GetConnectionString("Postgres"))
             .UseModeSyncConventions()

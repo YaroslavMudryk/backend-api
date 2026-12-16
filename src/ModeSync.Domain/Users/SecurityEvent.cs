@@ -25,7 +25,7 @@ public enum SecurityActor
     System,
 }
 
-/// <summary>Запис журналу безпеки акаунта. IP і місто додають задачі 1.4 і 1.6.</summary>
+/// <summary>Запис журналу безпеки акаунта.</summary>
 public class SecurityEvent
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
@@ -39,6 +39,13 @@ public class SecurityEvent
     public Guid? ActorId { get; set; }
 
     public Guid? SessionId { get; set; }
+
+    /// <summary>IP дії користувача; стирається через 30 днів.</summary>
+    public System.Net.IPAddress? Ip { get; set; }
+
+    public string? IpCountry { get; set; }
+
+    public string? IpCity { get; set; }
 
     /// <summary>JSON, наприклад <c>{"reason":"refresh_token_reuse"}</c>.</summary>
     public string? Details { get; set; }

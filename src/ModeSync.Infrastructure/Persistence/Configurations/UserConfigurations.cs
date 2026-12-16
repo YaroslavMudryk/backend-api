@@ -66,6 +66,8 @@ internal sealed class SecurityEventConfiguration : IEntityTypeConfiguration<Secu
         builder.Property(e => e.Actor).HasMaxLength(20);
         builder.Property(e => e.Details).HasColumnType("jsonb");
         builder.Property(e => e.Reason).HasMaxLength(1000);
+        builder.Property(e => e.IpCountry).HasMaxLength(2);
+        builder.Property(e => e.IpCity).HasMaxLength(100);
         builder.HasIndex(e => new { e.UserId, e.CreatedAt });
         builder.HasOne<User>().WithMany().HasForeignKey(e => e.UserId);
         builder.HasOne<UserSession>().WithMany().HasForeignKey(e => e.SessionId).OnDelete(DeleteBehavior.SetNull);

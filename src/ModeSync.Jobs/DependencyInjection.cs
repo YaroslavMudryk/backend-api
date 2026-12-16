@@ -38,9 +38,11 @@ public static class DependencyInjection
             Schedule<JobRunWatchdogJob>(q, "0 * * * * ?");
             Schedule<JobRetentionJob>(q, "0 30 3 * * ?");
             Schedule<AccountCleanupJob>(q, "0 45 3 * * ?");
+            Schedule<GeoIpUpdateJob>(q, "0 0 4 * * ?");
 
             configure?.Invoke(q);
         });
+        services.AddHttpClient(GeoIpUpdateJob.HttpClientName, client => client.Timeout = TimeSpan.FromMinutes(20));
         services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
 
         return services;

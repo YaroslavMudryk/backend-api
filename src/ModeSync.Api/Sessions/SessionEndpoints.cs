@@ -66,23 +66,23 @@ public static class SessionEndpoints
     }
 
     /// <summary>Вихід з пристрою: наступний запит з нього отримає 401, refresh-токен більше не діє.</summary>
-    private static async Task<IResult> Revoke(Guid id, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    private static async Task<IResult> Revoke(Guid id, ModeSyncDbContext db, CurrentUser me, SecurityJournal journal, TimeProvider time, CancellationToken ct)
     {
         var session = await Find(db, me, id, ct);
         var now = time.GetUtcNow();
         session.RevokedAt = now;
-        db.SecurityEvents.Record(now, session.UserId, id == me.SessionId ? SecurityEventType.SignOut : SecurityEventType.SessionRevoked, session.Id,
+        journal.Record(session.UserId, id == me.SessionId ? SecurityEventType.SignOut : SecurityEventType.SessionRevoked, session.Id,
             details: new { DeviceName = session.CustomName ?? session.DeviceName });
         await db.SaveChangesAsync(ct);
         return Results.NoContent();
     }
 
-    private static async Task<IResult> RevokeOthers(ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    private static async Task<IResult> RevokeOthers(ModeSyncDbContext db, CurrentUser me, SecurityJournal journal, TimeProvider time, CancellationToken ct)
     {
         var now = time.GetUtcNow();
         var count = await db.UserSessions.Where(s => s.UserId == me.UserId && s.Id != me.SessionId && s.RevokedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, now), ct);
-        db.SecurityEvents.Record(now, me.UserId!.Value, SecurityEventType.AllSessionsRevoked, me.SessionId, details: new { Count = count, KeptCurrent = true });
+        journal.Record(me.UserId!.Value, SecurityEventType.AllSessionsRevoked, me.SessionId, details: new { Count = count, KeptCurrent = true });
         await db.SaveChangesAsync(ct);
         return Results.NoContent();
     }
