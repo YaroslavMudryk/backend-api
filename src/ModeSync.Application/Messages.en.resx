@@ -384,4 +384,22 @@
   <data name="error.banner_not_dismissible" xml:space="preserve">
     <value>This banner cannot be dismissed</value>
   </data>
+  <data name="error.google_calendar_not_configured" xml:space="preserve">
+    <value>Google Calendar is not configured on the server</value>
+  </data>
+  <data name="error.google_code_invalid" xml:space="preserve">
+    <value>Google rejected the authorization code</value>
+  </data>
+  <data name="error.google_offline_access_required" xml:space="preserve">
+    <value>Google offline access is required (access_type=offline)</value>
+  </data>
+  <data name="error.google_reconnect_required" xml:space="preserve">
+    <value>Reconnect Google Calendar</value>
+  </data>
+  <data name="error.google_calendar_not_connected" xml:space="preserve">
+    <value>Google Calendar is not connected</value>
+  </data>
+  <data name="error.google_events_not_removed" xml:space="preserve">
+    <value>Could not remove events from Google, try again later</value>
+  </data>
 </root>

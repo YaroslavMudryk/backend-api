@@ -56,6 +56,29 @@ internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notif
     }
 }
 
+internal sealed class GoogleCalendarConnectionConfiguration : IEntityTypeConfiguration<GoogleCalendarConnection>
+{
+    public void Configure(EntityTypeBuilder<GoogleCalendarConnection> builder)
+    {
+        builder.HasKey(c => c.UserId);
+        builder.HasOne<User>().WithOne().HasForeignKey<GoogleCalendarConnection>(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.Property(c => c.CalendarId).HasMaxLength(1024);
+        builder.Property(c => c.LastError).HasMaxLength(500);
+    }
+}
+
+internal sealed class GoogleCalendarLinkConfiguration : IEntityTypeConfiguration<GoogleCalendarLink>
+{
+    public void Configure(EntityTypeBuilder<GoogleCalendarLink> builder)
+    {
+        builder.HasKey(l => new { l.UserId, l.SourceType, l.SourceId });
+        builder.HasOne<GoogleCalendarConnection>().WithMany().HasForeignKey(l => l.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.Property(l => l.SourceType).HasMaxLength(10);
+        builder.Property(l => l.CalendarId).HasMaxLength(1024);
+        builder.Property(l => l.GoogleEventId).HasMaxLength(1024);
+    }
+}
+
 internal sealed class SystemBannerConfiguration : IEntityTypeConfiguration<SystemBanner>
 {
     public void Configure(EntityTypeBuilder<SystemBanner> builder)

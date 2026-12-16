@@ -70,6 +70,7 @@ services:
       Integrations__Smtp__From: ${SMTP_FROM:-ModeSync <noreply@modesync.app>}
       Integrations__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       Integrations__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      Integrations__Google__TokenKey: ${GOOGLE_TOKEN_KEY:-}
     volumes:
       - geoip:/app/data
     ports:

@@ -175,6 +175,7 @@ public class Program
         api.MapCalendarEndpoints();
         api.MapNotificationEndpoints();
         api.MapBannerEndpoints();
+        api.MapGoogleCalendarEndpoints();
         var admin = api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy);
         admin.MapAdminUsers();
         admin.MapAdminUserSecurity();

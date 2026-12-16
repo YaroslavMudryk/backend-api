@@ -7,6 +7,7 @@ using ModeSync.Application;
 using ModeSync.Infrastructure.Alerts;
 using ModeSync.Infrastructure.GeoIp;
 using ModeSync.Infrastructure.Integrations;
+using ModeSync.Infrastructure.Calendar;
 using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
 using ModeSync.Infrastructure.Reminders;
@@ -54,6 +55,10 @@ public static class DependencyInjection
         // Одиночка: OAuth-токен FCM живе годину й перевикористовується.
         services.AddSingleton<IPushSender>(sp => new FcmPushSender(
             sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(FcmPushSender)), sp.GetRequiredService<IOptions<FcmOptions>>(), sp.GetRequiredService<TimeProvider>()));
+        services.Configure<GoogleCalendarOptions>(configuration.GetSection(GoogleCalendarOptions.Section));
+        services.AddSingleton<TokenCipher>();
+        services.AddHttpClient<GoogleCalendarClient>(client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddScoped<GoogleCalendarSync>();
         services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.Section));
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
         services.AddDbContext<ModeSyncDbContext>((sp, options) => options

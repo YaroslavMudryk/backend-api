@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0031_Banners";
+    public override string LastMigrationId => "0032_GoogleCalendar";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -496,6 +496,105 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_events_user_id_starts_at");
 
                 b.ToTable("events");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Calendar.GoogleCalendarConnection", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<string>("AccessToken")
+                    .HasColumnType("text")
+                    .HasColumnName("access_token");
+
+                b.Property<DateTimeOffset?>("AccessTokenExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("access_token_expires_at");
+
+                b.Property<string>("CalendarId")
+                    .IsRequired()
+                    .HasMaxLength(1024)
+                    .HasColumnType("character varying(1024)")
+                    .HasColumnName("calendar_id");
+
+                b.Property<DateTimeOffset>("ConnectedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("connected_at");
+
+                b.Property<string>("LastError")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("last_error");
+
+                b.Property<DateTimeOffset?>("LastSyncedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_synced_at");
+
+                b.PrimitiveCollection<List<Guid>>("LocationIds")
+                    .IsRequired()
+                    .HasColumnType("uuid[]")
+                    .HasColumnName("location_ids");
+
+                b.Property<bool>("NeedsReconnect")
+                    .HasColumnType("boolean")
+                    .HasColumnName("needs_reconnect");
+
+                b.Property<bool>("Paused")
+                    .HasColumnType("boolean")
+                    .HasColumnName("paused");
+
+                b.Property<string>("RefreshToken")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("refresh_token");
+
+                b.PrimitiveCollection<List<string>>("Types")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("types");
+
+                b.HasKey("UserId")
+                    .HasName("pk_google_calendar_connections");
+
+                b.ToTable("google_calendar_connections");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Calendar.GoogleCalendarLink", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<string>("SourceType")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("source_type");
+
+                b.Property<Guid>("SourceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("source_id");
+
+                b.Property<string>("CalendarId")
+                    .IsRequired()
+                    .HasMaxLength(1024)
+                    .HasColumnType("character varying(1024)")
+                    .HasColumnName("calendar_id");
+
+                b.Property<string>("GoogleEventId")
+                    .IsRequired()
+                    .HasMaxLength(1024)
+                    .HasColumnType("character varying(1024)")
+                    .HasColumnName("google_event_id");
+
+                b.Property<long>("SyncedVersion")
+                    .HasColumnType("bigint")
+                    .HasColumnName("synced_version");
+
+                b.HasKey("UserId", "SourceType", "SourceId")
+                    .HasName("pk_google_calendar_links");
+
+                b.ToTable("google_calendar_links");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Calendar.Reminder", b =>
@@ -6417,6 +6516,26 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_events_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Calendar.GoogleCalendarConnection", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithOne()
+                    .HasForeignKey("ModeSync.Domain.Calendar.GoogleCalendarConnection", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_google_calendar_connections_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Calendar.GoogleCalendarLink", b =>
+            {
+                b.HasOne("ModeSync.Domain.Calendar.GoogleCalendarConnection", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_google_calendar_links_google_calendar_connections_user_id");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Calendar.Reminder", b =>

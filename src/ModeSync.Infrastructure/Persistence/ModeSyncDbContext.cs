@@ -125,6 +125,10 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
 
     public DbSet<CalendarEvent> Events => Set<CalendarEvent>();
 
+    public DbSet<GoogleCalendarConnection> GoogleCalendarConnections => Set<GoogleCalendarConnection>();
+
+    public DbSet<GoogleCalendarLink> GoogleCalendarLinks => Set<GoogleCalendarLink>();
+
     public DbSet<Reminder> Reminders => Set<Reminder>();
 
     public DbSet<Notification> Notifications => Set<Notification>();
