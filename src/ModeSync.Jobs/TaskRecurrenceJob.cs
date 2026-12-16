@@ -23,6 +23,8 @@ public sealed class TaskRecurrenceJob(ModeSyncDbContext db, TimeProvider time) :
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsDone, false).SetProperty(x => x.Version, x => x.Version + 1).SetProperty(x => x.UpdatedAt, now), cancellationToken);
             await db.TaskZones.Where(z => ids.Contains(z.TaskId))
                 .ExecuteUpdateAsync(s => s.SetProperty(z => z.CompletedAt, (DateTimeOffset?)null).SetProperty(z => z.CompletedBy, (Guid?)null), cancellationToken);
+            await db.TaskAssignees.Where(a => ids.Contains(a.TaskId) && a.CompletedAt != null)
+                .ExecuteUpdateAsync(s => s.SetProperty(a => a.CompletedAt, (DateTimeOffset?)null), cancellationToken);
             await db.Tasks.IgnoreQueryFilters(AllLocations).Where(t => ids.Contains(t.Id))
                 .ExecuteUpdateAsync(
                     s => s.SetProperty(t => t.Status, TaskState.Todo)

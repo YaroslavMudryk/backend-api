@@ -135,6 +135,7 @@ public class Program
         api.MapInviteEndpoints();
         api.MapAliasEndpoints();
         api.MapTaskEndpoints();
+        api.MapAssignmentEndpoints();
         api.MapUserSearchEndpoints();
         var admin = api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy);
         admin.MapAdminUsers();

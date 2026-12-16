@@ -68,6 +68,10 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
 
     public DbSet<TaskActivity> TaskActivities => Set<TaskActivity>();
 
+    public DbSet<TaskAssignee> TaskAssignees => Set<TaskAssignee>();
+
+    public DbSet<TaskDrawSpin> TaskDrawSpins => Set<TaskDrawSpin>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         // Гроші: numeric(18,2); валюта зберігається поруч окремим полем ISO 4217.

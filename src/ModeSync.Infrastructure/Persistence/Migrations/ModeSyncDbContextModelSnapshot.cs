@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0012_Tasks";
+    public override string LastMigrationId => "0013_TaskAssignees";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -936,6 +936,101 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("task_activities");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Tasks.TaskAssignee", b =>
+            {
+                b.Property<Guid>("TaskId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("task_id");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<DateTimeOffset?>("CompletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("completed_at");
+
+                b.Property<int?>("RotationOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("rotation_order");
+
+                b.HasKey("TaskId", "UserId")
+                    .HasName("pk_task_assignees");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_task_assignees_user_id");
+
+                b.ToTable("task_assignees");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Tasks.TaskDrawSpin", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<int>("AttemptNo")
+                    .HasColumnType("integer")
+                    .HasColumnName("attempt_no");
+
+                b.Property<string>("Candidates")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("candidates");
+
+                b.Property<DateTimeOffset?>("ConfirmedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("confirmed_at");
+
+                b.Property<Guid?>("ConfirmedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("confirmed_by");
+
+                b.Property<DateOnly>("OccurrenceDate")
+                    .HasColumnType("date")
+                    .HasColumnName("occurrence_date");
+
+                b.Property<Guid>("ResultUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("result_user_id");
+
+                b.Property<DateTimeOffset>("SpunAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("spun_at");
+
+                b.Property<Guid?>("SpunBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("spun_by");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<Guid>("TaskId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("task_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_task_draw_spins");
+
+                b.HasIndex("ConfirmedBy")
+                    .HasDatabaseName("ix_task_draw_spins_confirmed_by");
+
+                b.HasIndex("ResultUserId")
+                    .HasDatabaseName("ix_task_draw_spins_result_user_id");
+
+                b.HasIndex("SpunBy")
+                    .HasDatabaseName("ix_task_draw_spins_spun_by");
+
+                b.HasIndex("TaskId", "SpunAt")
+                    .HasDatabaseName("ix_task_draw_spins_task_id_spun_at");
+
+                b.ToTable("task_draw_spins");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Tasks.TaskItem", b =>
             {
                 b.Property<Guid>("Id")
@@ -947,6 +1042,18 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("allowed_during_alert");
 
+                b.Property<string>("AssigneeMode")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("assignee_mode");
+
+                b.Property<string>("AssigneeOrder")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("assignee_order");
+
                 b.Property<DateTimeOffset?>("CompletedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("completed_at");
@@ -955,6 +1062,12 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("completed_by");
 
+                b.Property<string>("CompletionRule")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("completion_rule");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
@@ -962,6 +1075,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("CreatedBy")
                     .HasColumnType("uuid")
                     .HasColumnName("created_by");
+
+                b.Property<Guid?>("CurrentAssigneeId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("current_assignee_id");
 
                 b.Property<DateTimeOffset?>("DeletedAt")
                     .HasColumnType("timestamp with time zone")
@@ -1018,6 +1135,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("RequiresPower")
                     .HasColumnType("boolean")
                     .HasColumnName("requires_power");
+
+                b.Property<bool>("RotateAssignees")
+                    .HasColumnType("boolean")
+                    .HasColumnName("rotate_assignees");
 
                 b.Property<string>("ScheduleAnchor")
                     .IsRequired()
@@ -1115,6 +1236,9 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("CreatedBy")
                     .HasDatabaseName("ix_tasks_created_by");
+
+                b.HasIndex("CurrentAssigneeId")
+                    .HasDatabaseName("ix_tasks_current_assignee_id");
 
                 b.HasIndex("LocationId")
                     .HasDatabaseName("ix_tasks_location_id");
@@ -2850,6 +2974,52 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_task_activities_users_user_id");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Tasks.TaskAssignee", b =>
+            {
+                b.HasOne("ModeSync.Domain.Tasks.TaskItem", null)
+                    .WithMany("Assignees")
+                    .HasForeignKey("TaskId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_task_assignees_tasks_task_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_task_assignees_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Tasks.TaskDrawSpin", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("ConfirmedBy")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_task_draw_spins_users_confirmed_by");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("ResultUserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_task_draw_spins_users_result_user_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("SpunBy")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_task_draw_spins_users_spun_by");
+
+                b.HasOne("ModeSync.Domain.Tasks.TaskItem", null)
+                    .WithMany()
+                    .HasForeignKey("TaskId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_task_draw_spins_tasks_task_id");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Tasks.TaskItem", b =>
             {
                 b.HasOne("ModeSync.Domain.Users.User", null)
@@ -2864,6 +3034,12 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_tasks_users_created_by");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("CurrentAssigneeId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_tasks_users_current_assignee_id");
 
                 b.HasOne("ModeSync.Domain.Locations.Location", null)
                     .WithMany()
@@ -3076,6 +3252,8 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ModeSync.Domain.Tasks.TaskItem", b =>
             {
+                b.Navigation("Assignees");
+
                 b.Navigation("Steps");
 
                 b.Navigation("Zones");

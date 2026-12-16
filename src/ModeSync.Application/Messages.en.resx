@@ -141,4 +141,16 @@
   <data name="error.zone_not_in_task" xml:space="preserve">
     <value>This room is not part of the task</value>
   </data>
+  <data name="error.not_assignee" xml:space="preserve">
+    <value>You are not assigned to this task</value>
+  </data>
+  <data name="error.no_assignees" xml:space="preserve">
+    <value>Nobody to pick: assign people first</value>
+  </data>
+  <data name="error.task_not_random" xml:space="preserve">
+    <value>The random drum is not enabled for this task</value>
+  </data>
+  <data name="error.draw_not_found" xml:space="preserve">
+    <value>Spin not found or already confirmed</value>
+  </data>
 </root>

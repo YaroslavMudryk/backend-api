@@ -129,7 +129,21 @@ public class TaskItem : Entity, ILocationScoped
 
     public Guid CreatedBy { get; set; }
 
+    public AssigneeMode AssigneeMode { get; set; }
+
+    public CompletionRule CompletionRule { get; set; }
+
+    public AssigneeOrder AssigneeOrder { get; set; }
+
+    /// <summary>Те саме, що <c>AssigneeOrder == ROTATE</c>; лишено як у специфікації.</summary>
+    public bool RotateAssignees { get; set; }
+
+    /// <summary>Чия черга зараз (чергування) або кого обрав барабан.</summary>
+    public Guid? CurrentAssigneeId { get; set; }
+
     public List<TaskZone> Zones { get; } = [];
+
+    public List<TaskAssignee> Assignees { get; } = [];
 
     public List<TaskStep> Steps { get; } = [];
 

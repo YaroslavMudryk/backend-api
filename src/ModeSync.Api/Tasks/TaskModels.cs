@@ -43,6 +43,8 @@ public sealed record StepResponse(Guid Id, string Title, int SortOrder, bool IsD
 
 public sealed record TaskZoneResponse(Guid ZoneId, DateTimeOffset? CompletedAt, Guid? CompletedBy);
 
+public sealed record TaskAssigneeResponse(Guid UserId, int? RotationOrder, DateTimeOffset? CompletedAt);
+
 public sealed record TaskActivityResponse(Guid Id, TaskAction Action, Guid? UserId, Guid? ZoneId, DateOnly? OccurrenceDate, DateTimeOffset CreatedAt);
 
 /// <param name="NextOccurrences">Наступні 5 дат повторення (лише в <c>GET /tasks/{id}</c>).</param>
@@ -79,6 +81,12 @@ public sealed record TaskResponse(
     DateTimeOffset? CompletedAt,
     Guid? CompletedBy,
     Guid CreatedBy,
+    AssigneeMode AssigneeMode,
+    CompletionRule CompletionRule,
+    AssigneeOrder AssigneeOrder,
+    bool RotateAssignees,
+    Guid? CurrentAssigneeId,
+    IReadOnlyList<TaskAssigneeResponse> Assignees,
     IReadOnlyList<StepResponse> Steps,
     long Version,
     IReadOnlyList<DateOnly>? NextOccurrences = null)
@@ -89,7 +97,8 @@ public sealed record TaskResponse(
         t.ZoneGroupId, t.ScopeLabel, t.PlaceText, t.PerZoneCompletion, t.ScheduleType, t.ScheduleInterval, t.ScheduleWeekdays,
         t.ScheduleMonthDay, t.ScheduleMonthWeekday, t.ScheduleAnchor, t.RecurrenceRule, t.ScheduleUntil, t.DuePreset, t.DueStart, t.DueAt,
         t.DueHasTime, t.Status == TaskState.Todo && t.DueAt < now, t.RequiresPower, t.AllowedDuringAlert, t.IsEmergencyAction,
-        t.CompletedAt, t.CompletedBy, t.CreatedBy,
+        t.CompletedAt, t.CompletedBy, t.CreatedBy, t.AssigneeMode, t.CompletionRule, t.AssigneeOrder, t.RotateAssignees, t.CurrentAssigneeId,
+        t.Assignees.OrderBy(a => a.RotationOrder).Select(a => new TaskAssigneeResponse(a.UserId, a.RotationOrder, a.CompletedAt)).ToList(),
         t.Steps.OrderBy(s => s.SortOrder).Select(s => new StepResponse(s.Id, s.Title, s.SortOrder, s.IsDone)).ToList(),
         t.Version);
 }

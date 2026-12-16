@@ -47,9 +47,19 @@ public static class TaskEndpoints
         api.MapGet("/locations/{locationId:guid}/places", Places).WithTags("Tasks");
     }
 
-    /// <summary>Справи, які бачить користувач: приватні й «я і відповідальні» — лише автору (відповідальних додає 2.5).</summary>
+    /// <summary>Справи, які бачить користувач: приватні — лише автор, «я і відповідальні» — автор і відповідальні.</summary>
     public static Expression<Func<TaskItem, bool>> VisibleTo(Guid? userId) =>
-        t => t.Visibility == TaskVisibility.Shared || t.CreatedBy == userId;
+        t => t.Visibility == TaskVisibility.Shared || t.CreatedBy == userId
+            || (t.Visibility == TaskVisibility.Assignees && (t.AssigneeMode == AssigneeMode.AllMembers || t.Assignees.Any(a => a.UserId == userId)));
+
+    /// <summary>
+    /// Де я відповідальний: у черзі чи за барабаном — коли зараз моя черга, інакше — коли я серед відповідальних
+    /// (зокрема через «усі учасники»).
+    /// </summary>
+    private static Expression<Func<TaskItem, bool>> AssignedTo(Guid? userId) =>
+        t => t.AssigneeOrder != AssigneeOrder.Fixed
+            ? t.CurrentAssigneeId == userId
+            : t.AssigneeMode == AssigneeMode.AllMembers || (t.AssigneeMode == AssigneeMode.Users && t.Assignees.Any(a => a.UserId == userId));
 
     /// <summary>Справа потрапляє в кімнату: уся локація, своє місце, кімната серед зон справи або в її групі.</summary>
     private static Expression<Func<TaskItem, bool>> InZone(ModeSyncDbContext db, Guid zoneId) =>
@@ -65,8 +75,14 @@ public static class TaskEndpoints
         string? visibility = null,
         string? status = null,
         string? due = null,
-        [FromQuery(Name = "custom_place")] bool customPlace = false)
+        [FromQuery(Name = "custom_place")] bool customPlace = false,
+        [FromQuery(Name = "assigned_to")] string? assignedTo = null)
     {
+        if (assignedTo is not (null or "me"))
+        {
+            throw LocationAccess.Invalid("assigned_to", "only_me");
+        }
+
         var state = Code<TaskState>(status, "status") ?? TaskState.Todo;
         var query = await QueryAsync(db, me, locationId, zoneId, ct);
         query = query.Where(t => t.Status == state);
@@ -74,7 +90,8 @@ public static class TaskEndpoints
         query = Code<TaskVisibility>(visibility, "visibility") is { } v ? query.Where(t => t.Visibility == v) : query;
         var dueFilter = Code<DueFilter>(due, "due");
         query = customPlace ? query.Where(t => t.ZoneScope == ZoneScope.CustomPlace) : query;
-        var found = await query.Include(t => t.Zones).Include(t => t.Steps).ToListAsync(ct);
+        query = assignedTo is null ? query : query.Where(AssignedTo(me.UserId));
+        var found = await query.Include(t => t.Zones).Include(t => t.Steps).Include(t => t.Assignees).ToListAsync(ct);
 
         // ponytail: фільтр за терміном у пам'яті, бо «сьогодні» залежить від часового поясу кожної локації; справ у домівці — сотні.
         var now = time.GetUtcNow();
@@ -89,7 +106,7 @@ public static class TaskEndpoints
         [FromQuery(Name = "zone_id")] Guid? zoneId = null)
     {
         var query = await QueryAsync(db, me, locationId, zoneId, ct);
-        var found = await query.Where(t => t.Status == TaskState.Todo).Include(t => t.Zones).Include(t => t.Steps).ToListAsync(ct);
+        var found = await query.Where(t => t.Status == TaskState.Todo).Include(t => t.Zones).Include(t => t.Steps).Include(t => t.Assignees).ToListAsync(ct);
         var now = time.GetUtcNow();
         var zones = await TimeZonesAsync(db, found, ct);
         return Sort(found.Where(t =>
@@ -183,7 +200,36 @@ public static class TaskEndpoints
             throw new AppException(ErrorKind.Conflict, "task_already_done");
         }
 
-        CompleteNow(db, task, member.Location, me, time);
+        if (task.CompletionRule == CompletionRule.Each && task.AssigneeMode != AssigneeMode.None)
+        {
+            // Кожен окремо: відмічаю своє, справа закривається, коли відмітили всі.
+            var eligible = await Assignments.EligibleAsync(db, task, ct);
+            if (!eligible.Contains(me.UserId!.Value))
+            {
+                throw new AppException(ErrorKind.Forbidden, "not_assignee");
+            }
+
+            var mine = task.Assignees.SingleOrDefault(a => a.UserId == me.UserId);
+            if (mine?.CompletedAt is not null)
+            {
+                throw new AppException(ErrorKind.Conflict, "task_already_done");
+            }
+
+            if (mine is null)
+            {
+                task.Assignees.Add(mine = new TaskAssignee { TaskId = task.Id, UserId = me.UserId.Value });
+            }
+
+            mine.CompletedAt = time.GetUtcNow();
+            if (!eligible.All(id => task.Assignees.Any(a => a.UserId == id && a.CompletedAt is not null)))
+            {
+                Log(db, task, me, TaskAction.Completed, time, details: Details(task));
+                await db.SaveChangesAsync(ct);
+                return TaskResponse.From(task, time.GetUtcNow());
+            }
+        }
+
+        await CompleteNowAsync(db, task, member.Location, me, time, ct);
         await db.SaveChangesAsync(ct);
         return TaskResponse.From(task, time.GetUtcNow());
     }
@@ -192,20 +238,28 @@ public static class TaskEndpoints
     private static async Task<TaskResponse> Uncomplete(Guid id, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
     {
         var (task, _) = await LoadAsync(db, me, id, LocationRole.Member, write: false, ct);
-        if (task.Status != TaskState.Done)
+        var mine = task.CompletionRule == CompletionRule.Each ? task.Assignees.SingleOrDefault(a => a.UserId == me.UserId && a.CompletedAt is not null) : null;
+        if (task.Status != TaskState.Done && mine is null)
         {
             throw new AppException(ErrorKind.Conflict, "task_not_done");
         }
 
+        if (mine is not null)
+        {
+            mine.CompletedAt = null;
+        }
+
         var details = await db.TaskActivities.Where(a => a.TaskId == id && a.Action == TaskAction.Completed)
             .OrderByDescending(a => a.CreatedAt).Select(a => a.Details).FirstOrDefaultAsync(ct);
-        if (details is not null)
+        Guid? previousAssignee = null;
+        if (details is not null && task.Status == TaskState.Done)
         {
             var previous = JsonSerializer.Deserialize<CompletedDetails>(details, JsonSerializerOptions.Web)!;
-            (task.DueAt, task.ScheduleStart) = (previous.DueAt, previous.ScheduleStart);
+            (task.DueAt, task.ScheduleStart, previousAssignee) = (previous.DueAt, previous.ScheduleStart, previous.CurrentAssigneeId);
         }
 
         (task.Status, task.ReopensAt, task.CompletedAt, task.CompletedBy) = (TaskState.Todo, null, null, null);
+        task.CurrentAssigneeId = previousAssignee ?? task.CurrentAssigneeId;
         Log(db, task, me, TaskAction.Reopened, time);
         await db.SaveChangesAsync(ct);
         return TaskResponse.From(task, time.GetUtcNow());
@@ -230,7 +284,7 @@ public static class TaskEndpoints
         Log(db, task, me, TaskAction.ZoneCompleted, time, zoneId);
         if (task.Zones.All(z => z.CompletedAt is not null))
         {
-            CompleteNow(db, task, member.Location, me, time);
+            await CompleteNowAsync(db, task, member.Location, me, time, ct);
         }
 
         await db.SaveChangesAsync(ct);
@@ -291,13 +345,14 @@ public static class TaskEndpoints
         return places.Distinct(StringComparer.OrdinalIgnoreCase).Take(20).ToList();
     }
 
-    private static void CompleteNow(ModeSyncDbContext db, TaskItem task, Location location, CurrentUser me, TimeProvider time)
+    private static async Task CompleteNowAsync(ModeSyncDbContext db, TaskItem task, Location location, CurrentUser me, TimeProvider time, CancellationToken ct)
     {
         var now = time.GetUtcNow();
         var zone = LocalTime.Zone(location.TimeZone);
         var today = LocalTime.Today(now, zone);
         var dueDate = task.DueAt is { } d ? LocalTime.DateOf(d, zone) : today;
-        var details = JsonSerializer.Serialize(new CompletedDetails(task.DueAt, task.ScheduleStart), JsonSerializerOptions.Web);
+        var details = Details(task);
+        Log(db, task, me, TaskAction.Completed, time, occurrence: dueDate, details: details);
 
         if (task.Recurrence() is { } rec)
         {
@@ -308,12 +363,24 @@ public static class TaskEndpoints
                 var timeOfDay = task.DueHasTime && task.DueAt is { } at ? LocalTime.TimeOf(at, zone) : EndOfDay;
                 (task.ScheduleStart, task.DueAt) = (start, LocalTime.ToUtc(next, timeOfDay, zone));
                 task.ReopensAt = LocalTime.ToUtc(next, TimeOnly.MinValue, zone);
+
+                // Наступний повтор — наступному в черзі або тому, кого обере барабан.
+                if (task.AssigneeOrder == AssigneeOrder.Rotate)
+                {
+                    task.CurrentAssigneeId = Assignment.NextInRotation(await Assignments.EligibleAsync(db, task, ct), task.CurrentAssigneeId);
+                }
+                else if (task.AssigneeOrder == AssigneeOrder.Random && task.AssigneeMode != AssigneeMode.None)
+                {
+                    await Assignments.SpinAsync(db, task, location, spunBy: null, DrawStatus.Confirmed, time, ct, justCompleted: me.UserId);
+                }
             }
         }
 
         (task.Status, task.CompletedAt, task.CompletedBy) = (TaskState.Done, now, me.UserId);
-        Log(db, task, me, TaskAction.Completed, time, occurrence: dueDate, details: details);
     }
+
+    private static string Details(TaskItem task) =>
+        JsonSerializer.Serialize(new CompletedDetails(task.DueAt, task.ScheduleStart, task.CurrentAssigneeId), JsonSerializerOptions.Web);
 
     private static async Task ApplyAsync(ModeSyncDbContext db, TaskItem task, TaskRequest r, Location location, DateTimeOffset now, bool create, CancellationToken ct)
     {
@@ -500,17 +567,17 @@ public static class TaskEndpoints
         tasks.OrderByDescending(t => t.Status == TaskState.Todo && t.DueAt < now).ThenBy(t => t.DueAt ?? DateTimeOffset.MaxValue).ThenBy(t => t.CreatedAt)
             .Select(t => TaskResponse.From(t, now)).ToList();
 
-    private static async Task<(TaskItem Task, LocationMember Member)> LoadAsync(
+    internal static async Task<(TaskItem Task, LocationMember Member)> LoadAsync(
         ModeSyncDbContext db, CurrentUser me, Guid id, LocationRole atLeast, bool write, CancellationToken ct)
     {
-        var task = await db.Tasks.Where(VisibleTo(me.UserId)).Include(t => t.Zones).Include(t => t.Steps).SingleOrDefaultAsync(t => t.Id == id, ct)
+        var task = await db.Tasks.Where(VisibleTo(me.UserId)).Include(t => t.Zones).Include(t => t.Steps).Include(t => t.Assignees).SingleOrDefaultAsync(t => t.Id == id, ct)
             ?? throw new AppException(ErrorKind.NotFound, "task_not_found");
         var member = await LocationAccess.RequireAsync(db, me, task.LocationId, LocationRole.Viewer, ct);
         var needed = write && task.Visibility == TaskVisibility.Private && task.CreatedBy == me.UserId ? LocationRole.Member : atLeast;
         return member.Role >= needed ? (task, member) : throw new AppException(ErrorKind.Forbidden, "location_role_required");
     }
 
-    private static void Log(ModeSyncDbContext db, TaskItem task, CurrentUser me, TaskAction action, TimeProvider time,
+    internal static void Log(ModeSyncDbContext db, TaskItem task, CurrentUser me, TaskAction action, TimeProvider time,
         Guid? zoneId = null, DateOnly? occurrence = null, string? details = null) =>
         db.TaskActivities.Add(new TaskActivity
         {
@@ -523,5 +590,5 @@ public static class TaskEndpoints
             CreatedAt = time.GetUtcNow(),
         });
 
-    private sealed record CompletedDetails(DateTimeOffset? DueAt, DateOnly? ScheduleStart);
+    private sealed record CompletedDetails(DateTimeOffset? DueAt, DateOnly? ScheduleStart, Guid? CurrentAssigneeId = null);
 }

@@ -1933,6 +1933,13 @@
               "type": "boolean",
               "default": false
             }
+          },
+          {
+            "name": "assigned_to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2339,6 +2346,158 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/tasks/{id}/assign": {
+      "patch": {
+        "tags": [
+          "Task assignees"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/tasks/{id}/draw": {
+      "post": {
+        "tags": [
+          "Task assignees"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/tasks/{id}/draw/{spinId}/confirm": {
+      "post": {
+        "tags": [
+          "Task assignees"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "spinId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/tasks/{id}/draws": {
+      "get": {
+        "tags": [
+          "Task assignees"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawHistoryResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2909,6 +3068,71 @@
           }
         }
       },
+      "AssigneeMode": {
+        "enum": [
+          "NONE",
+          "USERS",
+          "ALL_MEMBERS"
+        ]
+      },
+      "AssigneeOrder": {
+        "enum": [
+          "FIXED",
+          "ROTATE",
+          "RANDOM"
+        ]
+      },
+      "AssignRequest": {
+        "type": "object",
+        "properties": {
+          "assignee_mode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssigneeMode"
+              }
+            ]
+          },
+          "user_ids": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "completion_rule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompletionRule"
+              }
+            ]
+          },
+          "assignee_order": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssigneeOrder"
+              }
+            ]
+          },
+          "rotate_assignees": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "BlockRequest": {
         "required": [
           "reason"
@@ -2942,6 +3166,12 @@
         "enum": [
           "OLDEST_FIRST",
           "NEWEST_FIRST"
+        ]
+      },
+      "CompletionRule": {
+        "enum": [
+          "ANY",
+          "EACH"
         ]
       },
       "ContextSwitchRequest": {
@@ -3111,6 +3341,156 @@
             ]
           }
         }
+      },
+      "DrawCandidate": {
+        "required": [
+          "user_id",
+          "weight"
+        ],
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "weight": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DrawHistoryResponse": {
+        "required": [
+          "spins",
+          "stats"
+        ],
+        "type": "object",
+        "properties": {
+          "spins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrawResponse"
+            }
+          },
+          "stats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrawStat"
+            }
+          }
+        }
+      },
+      "DrawResponse": {
+        "required": [
+          "id",
+          "occurrence_date",
+          "attempt_no",
+          "result_user_id",
+          "spun_by",
+          "spun_at",
+          "candidates",
+          "status",
+          "confirmed_by",
+          "confirmed_at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurrence_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "attempt_no": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "result_user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "spun_by": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "spun_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrawCandidate"
+            }
+          },
+          "status": {
+            "$ref": "#/components/schemas/DrawStatus"
+          },
+          "confirmed_by": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "confirmed_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "DrawStat": {
+        "required": [
+          "user_id",
+          "wins",
+          "spins"
+        ],
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "wins": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "spins": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "DrawStatus": {
+        "enum": [
+          "CONFIRMED",
+          "RESPUN",
+          "PENDING"
+        ]
       },
       "DuePreset": {
         "enum": [
@@ -4505,6 +4885,36 @@
           }
         }
       },
+      "TaskAssigneeResponse": {
+        "required": [
+          "user_id",
+          "rotation_order",
+          "completed_at"
+        ],
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rotation_order": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "completed_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "TaskRequest": {
         "type": "object",
         "properties": {
@@ -4745,6 +5155,12 @@
           "completed_at",
           "completed_by",
           "created_by",
+          "assignee_mode",
+          "completion_rule",
+          "assignee_order",
+          "rotate_assignees",
+          "current_assignee_id",
+          "assignees",
           "steps",
           "version"
         ],
@@ -4914,6 +5330,31 @@
           "created_by": {
             "type": "string",
             "format": "uuid"
+          },
+          "assignee_mode": {
+            "$ref": "#/components/schemas/AssigneeMode"
+          },
+          "completion_rule": {
+            "$ref": "#/components/schemas/CompletionRule"
+          },
+          "assignee_order": {
+            "$ref": "#/components/schemas/AssigneeOrder"
+          },
+          "rotate_assignees": {
+            "type": "boolean"
+          },
+          "current_assignee_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "assignees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskAssigneeResponse"
+            }
           },
           "steps": {
             "type": "array",
@@ -5508,6 +5949,9 @@
     },
     {
       "name": "Member aliases"
+    },
+    {
+      "name": "Task assignees"
     },
     {
       "name": "Tasks"

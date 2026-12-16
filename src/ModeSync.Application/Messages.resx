@@ -141,4 +141,16 @@
   <data name="error.zone_not_in_task" xml:space="preserve">
     <value>Ця кімната не входить у справу</value>
   </data>
+  <data name="error.not_assignee" xml:space="preserve">
+    <value>Ви не серед відповідальних за цю справу</value>
+  </data>
+  <data name="error.no_assignees" xml:space="preserve">
+    <value>Немає кого обирати: призначте відповідальних</value>
+  </data>
+  <data name="error.task_not_random" xml:space="preserve">
+    <value>Для справи не ввімкнено «Циганський барабан»</value>
+  </data>
+  <data name="error.draw_not_found" xml:space="preserve">
+    <value>Крутіння не знайдено або вже підтверджене</value>
+  </data>
 </root>

@@ -154,6 +154,69 @@ public sealed class TasksTests(Containers containers) : IDisposable
         Assert.Equal("DONE", all.GetProperty("status").GetString());
     }
 
+    [Fact]
+    public async Task Each_rule_needs_every_assignee_and_rotation_passes_the_task_on()
+    {
+        var (owner, location) = await OwnerWithLocationAsync();
+        var (olya, olyaId) = await MemberWithIdAsync(location.Id, LocationRole.Member);
+        var (ihor, ihorId) = await MemberWithIdAsync(location.Id, LocationRole.Member);
+        var (viewer, viewerId) = await MemberWithIdAsync(location.Id, LocationRole.Viewer);
+
+        var task = await CreateAsync(owner, new { location_id = location.Id, title = "Сміття", visibility = "ASSIGNEES", type = "RECURRING", schedule_type = "DAILY" });
+        var id = Id(task);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await owner.PatchAsJsonAsync($"/tasks/{id}/assign", new { assignee_mode = "USERS", user_ids = (Guid[])[viewerId] }, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await olya.GetAsync($"/tasks/{id}", Ct)).StatusCode);
+
+        var assigned = await (await owner.PatchAsJsonAsync($"/tasks/{id}/assign",
+            new { assignee_mode = "USERS", user_ids = (Guid[])[olyaId, ihorId], completion_rule = "EACH", rotate_assignees = true }, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal("ROTATE", assigned.GetProperty("assignee_order").GetString());
+        Assert.Equal(olyaId, assigned.GetProperty("current_assignee_id").GetGuid());
+        Assert.Equal(HttpStatusCode.OK, (await olya.GetAsync($"/tasks/{id}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await viewer.GetAsync($"/tasks/{id}", Ct)).StatusCode);
+        Assert.Equal(["Сміття"], Titles(await olya.GetFromJsonAsync<JsonElement>("/tasks?assigned_to=me", Ct)));
+        Assert.Empty(Titles(await ihor.GetFromJsonAsync<JsonElement>("/tasks?assigned_to=me", Ct)));
+
+        var half = await (await olya.PatchAsync($"/tasks/{id}/complete", null, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal("TODO", half.GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.PatchAsync($"/tasks/{id}/complete", null, Ct)).StatusCode);
+
+        var done = await (await ihor.PatchAsync($"/tasks/{id}/complete", null, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal("DONE", done.GetProperty("status").GetString());
+        Assert.Equal(ihorId, done.GetProperty("current_assignee_id").GetGuid());
+    }
+
+    [Fact]
+    public async Task Drum_spin_is_recorded_with_attempt_number_author_result_and_confirmation()
+    {
+        var (owner, location) = await OwnerWithLocationAsync();
+        var (_, olyaId) = await MemberWithIdAsync(location.Id, LocationRole.Member);
+        var (_, ihorId) = await MemberWithIdAsync(location.Id, LocationRole.Member);
+        var (member, _) = await MemberWithIdAsync(location.Id, LocationRole.Member);
+        var task = await CreateAsync(owner, new { location_id = location.Id, title = "Посуд" });
+        var id = Id(task);
+
+        var assigned = await (await owner.PatchAsJsonAsync($"/tasks/{id}/assign",
+            new { assignee_mode = "USERS", user_ids = (Guid[])[olyaId, ihorId], assignee_order = "RANDOM" }, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var first = assigned.GetProperty("current_assignee_id").GetGuid();
+        Assert.Contains(first, (Guid[])[olyaId, ihorId]);
+        Assert.Equal(HttpStatusCode.Forbidden, (await member.PostAsync($"/tasks/{id}/draw", null, Ct)).StatusCode);
+
+        var again = await (await owner.PostAsync($"/tasks/{id}/draw", null, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal(2, again.GetProperty("attempt_no").GetInt32());
+        Assert.NotEqual(first, again.GetProperty("result_user_id").GetGuid());
+        Assert.Equal(2, again.GetProperty("candidates").GetArrayLength());
+        Assert.Equal(HttpStatusCode.OK, (await owner.PostAsync($"/tasks/{id}/draw/{Id(again)}/confirm", null, Ct)).StatusCode);
+
+        var history = await member.GetFromJsonAsync<JsonElement>($"/tasks/{id}/draws", Ct);
+        var spins = history.GetProperty("spins").EnumerateArray().ToList();
+        Assert.Equal(["CONFIRMED", "RESPUN"], spins.Select(s => s.GetProperty("status").GetString()));
+        Assert.All(spins, s => Assert.False(s.GetProperty("spun_by").ValueKind == JsonValueKind.Null));
+        Assert.False(spins[0].GetProperty("confirmed_by").ValueKind == JsonValueKind.Null);
+        var winner = again.GetProperty("result_user_id").GetGuid();
+        var stat = history.GetProperty("stats").EnumerateArray().Single(x => x.GetProperty("user_id").GetGuid() == winner);
+        Assert.Equal(1, stat.GetProperty("wins").GetInt32());
+    }
+
     private static async Task<T> WaitAsync<T>(Func<Task<T?>> probe)
         where T : struct
     {
@@ -188,7 +251,9 @@ public sealed class TasksTests(Containers containers) : IDisposable
         return (client, (Id(location), [.. location.GetProperty("zones").EnumerateArray().Select(Id)]));
     }
 
-    private async Task<HttpClient> MemberAsync(Guid locationId, LocationRole role)
+    private async Task<HttpClient> MemberAsync(Guid locationId, LocationRole role) => (await MemberWithIdAsync(locationId, role)).Client;
+
+    private async Task<(HttpClient Client, Guid Id)> MemberWithIdAsync(Guid locationId, LocationRole role)
     {
         var (client, id) = await UserAsync();
         await DbAsync(db =>
@@ -196,7 +261,7 @@ public sealed class TasksTests(Containers containers) : IDisposable
             db.LocationMembers.Add(new LocationMember { LocationId = locationId, UserId = id, Role = role, JoinedAt = DateTimeOffset.UtcNow });
             return db.SaveChangesAsync(Ct);
         });
-        return client;
+        return (client, id);
     }
 
     private async Task<(HttpClient Client, Guid Id)> UserAsync()
