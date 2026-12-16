@@ -119,6 +119,14 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
 
     public DbSet<ExpenseShare> ExpenseShares => Set<ExpenseShare>();
 
+    public DbSet<Contact> Contacts => Set<Contact>();
+
+    public DbSet<Debt> Debts => Set<Debt>();
+
+    public DbSet<DebtPayment> DebtPayments => Set<DebtPayment>();
+
+    public DbSet<DebtEvent> DebtEvents => Set<DebtEvent>();
+
     public DbSet<ShoppingItem> ShoppingItems => Set<ShoppingItem>();
 
     public DbSet<Reaction> Reactions => Set<Reaction>();
@@ -160,6 +168,13 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ModeSyncDbContext).Assembly);
         // Таблиці Quartz AdoJobStore у схемі quartz: їх створюють і оновлюють наші міграції.
         modelBuilder.AddQuartzTables(Database.ProviderName, tables => tables.Schema = QuartzSchema);
+
+        // Id (UUID v7) задає код, а не база. Без цього EF вважає новий дочірній запис з уже заданим id наявним
+        // і робить UPDATE замість INSERT, коли його додають у колекцію відстежуваного батька.
+        foreach (var key in modelBuilder.Model.GetEntityTypes().Select(t => t.FindPrimaryKey()).Where(k => k is { Properties: [{ ClrType: var t }] } && t == typeof(Guid)))
+        {
+            key!.Properties[0].ValueGenerated = Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.Never;
+        }
 
         foreach (var type in modelBuilder.Model.GetEntityTypes().Select(t => t.ClrType).ToList())
         {

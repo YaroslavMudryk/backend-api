@@ -105,5 +105,60 @@ internal sealed class ExpenseShareConfiguration : IEntityTypeConfiguration<Expen
     {
         builder.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(s => new { s.ExpenseId, s.UserId }).IsUnique();
+        builder.HasOne<Debt>().WithMany().HasForeignKey(s => s.DebtId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+internal sealed class ContactConfiguration : IEntityTypeConfiguration<Contact>
+{
+    public void Configure(EntityTypeBuilder<Contact> builder)
+    {
+        builder.HasOne<User>().WithMany().HasForeignKey(c => c.UserId);
+        builder.HasOne<User>().WithMany().HasForeignKey(c => c.LinkedUserId).OnDelete(DeleteBehavior.SetNull);
+        builder.Property(c => c.Name).HasMaxLength(Contact.NameMaxLength);
+        builder.Property(c => c.Phone).HasMaxLength(40);
+        builder.Property(c => c.Email).HasMaxLength(254);
+        builder.Property(c => c.Note).HasMaxLength(1000);
+        builder.HasIndex(c => new { c.UserId, c.LinkedUserId });
+    }
+}
+
+internal sealed class DebtConfiguration : IEntityTypeConfiguration<Debt>
+{
+    public void Configure(EntityTypeBuilder<Debt> builder)
+    {
+        builder.HasOne<User>().WithMany().HasForeignKey(d => d.UserId);
+        builder.HasOne<Contact>().WithMany().HasForeignKey(d => d.ContactId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Expense>().WithMany().HasForeignKey(d => d.ExpenseId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Location>().WithMany().HasForeignKey(d => d.LocationId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasMany(d => d.Payments).WithOne().HasForeignKey(p => p.DebtId);
+        builder.HasMany(d => d.Events).WithOne().HasForeignKey(e => e.DebtId);
+        builder.Property(d => d.Currency).HasMaxLength(3);
+        builder.Property(d => d.Description).HasMaxLength(Expense.DescriptionMaxLength);
+        builder.Property(d => d.Direction).HasMaxLength(10);
+        builder.Property(d => d.Status).HasMaxLength(20);
+        builder.Ignore(d => d.AwaitingConfirmation);
+        builder.HasIndex(d => new { d.UserId, d.Status });
+        builder.HasIndex(d => new { d.LocationId, d.Status });
+    }
+}
+
+internal sealed class DebtPaymentConfiguration : IEntityTypeConfiguration<DebtPayment>
+{
+    public void Configure(EntityTypeBuilder<DebtPayment> builder)
+    {
+        builder.HasOne<User>().WithMany().HasForeignKey(p => p.RecordedBy).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(p => p.Note).HasMaxLength(300);
+        builder.Property(p => p.ConfirmationStatus).HasMaxLength(20);
+    }
+}
+
+internal sealed class DebtEventConfiguration : IEntityTypeConfiguration<DebtEvent>
+{
+    public void Configure(EntityTypeBuilder<DebtEvent> builder)
+    {
+        builder.HasOne<User>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(e => e.Kind).HasMaxLength(20);
+        builder.Property(e => e.Note).HasMaxLength(300);
     }
 }

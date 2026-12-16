@@ -89,7 +89,7 @@ public sealed record ShoppingListResponse(
 /// Учасник, змінює чужі — Редактор. Приватний список бачить лише автор. Відмітки різних людей не губляться:
 /// при конфлікті версій зміна застосовується повторно до свіжого запису.
 /// </summary>
-public static class ShoppingEndpoints
+public static partial class ShoppingEndpoints
 {
     public static Expression<Func<ShoppingList, bool>> VisibleTo(Guid? userId) =>
         l => l.Visibility == ShoppingListVisibility.Shared || l.CreatedBy == userId;
@@ -107,6 +107,8 @@ public static class ShoppingEndpoints
         group.MapPost("/shopping-lists/{id:guid}/items", AddItems);
         group.MapPatch("/shopping-items/{id:guid}", UpdateItem);
         group.MapDelete("/shopping-items/{id:guid}", DeleteItem);
+        group.MapPost("/shopping-items/{id:guid}/purchase", Purchase);
+        group.MapPost("/shopping-lists/{id:guid}/complete", Complete);
     }
 
     private static async Task<List<ShoppingListResponse>> List(

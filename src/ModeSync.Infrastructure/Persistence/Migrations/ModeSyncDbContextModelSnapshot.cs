@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0026_Expenses";
+    public override string LastMigrationId => "0027_Debts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -32,7 +32,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Admin.AdminAuditLog", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -90,7 +89,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Alerts.AirAlertEvent", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -152,7 +150,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Announcements.Announcement", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -249,7 +246,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Announcements.Poll", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -347,7 +343,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Announcements.PollOption", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -414,7 +409,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Comments.Comment", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -596,7 +590,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Integrations.IntegrationIncident", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -882,7 +875,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Locations.Location", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -1002,7 +994,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Locations.LocationInvite", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -1073,7 +1064,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Locations.LocationInviteLink", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -1168,7 +1158,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Locations.LocationInviteLinkUse", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -1241,7 +1230,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Locations.LocationMember", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -1329,7 +1317,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Locations.MemberAlias", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -1394,7 +1381,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Locations.Zone", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -1450,7 +1436,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Locations.ZoneGroup", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -1505,10 +1490,279 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("zone_groups");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Money.Contact", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(254)
+                    .HasColumnType("character varying(254)")
+                    .HasColumnName("email");
+
+                b.Property<Guid?>("LinkedUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("linked_user_id");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("name");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("note");
+
+                b.Property<string>("Phone")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("phone");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_contacts");
+
+                b.HasIndex("LinkedUserId")
+                    .HasDatabaseName("ix_contacts_linked_user_id");
+
+                b.HasIndex("UserId", "LinkedUserId")
+                    .HasDatabaseName("ix_contacts_user_id_linked_user_id");
+
+                b.ToTable("contacts");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.Debt", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)")
+                    .HasColumnName("amount");
+
+                b.Property<DateTimeOffset>("BorrowedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("borrowed_at");
+
+                b.Property<Guid>("ContactId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("contact_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("currency");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("description");
+
+                b.Property<string>("Direction")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("direction");
+
+                b.Property<DateTimeOffset?>("DueAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("due_at");
+
+                b.Property<Guid?>("ExpenseId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("expense_id");
+
+                b.Property<Guid?>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<decimal>("RemainingAmount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)")
+                    .HasColumnName("remaining_amount");
+
+                b.Property<DateTimeOffset?>("SettledAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("settled_at");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_debts");
+
+                b.HasIndex("ContactId")
+                    .HasDatabaseName("ix_debts_contact_id");
+
+                b.HasIndex("ExpenseId")
+                    .HasDatabaseName("ix_debts_expense_id");
+
+                b.HasIndex("LocationId", "Status")
+                    .HasDatabaseName("ix_debts_location_id_status");
+
+                b.HasIndex("UserId", "Status")
+                    .HasDatabaseName("ix_debts_user_id_status");
+
+                b.ToTable("debts");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.DebtEvent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<decimal?>("Amount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)")
+                    .HasColumnName("amount");
+
+                b.Property<DateTimeOffset>("At")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("at");
+
+                b.Property<Guid>("DebtId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("debt_id");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("kind");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("note");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_debt_events");
+
+                b.HasIndex("DebtId")
+                    .HasDatabaseName("ix_debt_events_debt_id");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_debt_events_user_id");
+
+                b.ToTable("debt_events");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.DebtPayment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)")
+                    .HasColumnName("amount");
+
+                b.Property<string>("ConfirmationStatus")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("confirmation_status");
+
+                b.Property<DateTimeOffset?>("ConfirmedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("confirmed_at");
+
+                b.Property<Guid>("DebtId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("debt_id");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("note");
+
+                b.Property<DateTimeOffset>("PaidAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("paid_at");
+
+                b.Property<Guid>("RecordedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("recorded_by");
+
+                b.HasKey("Id")
+                    .HasName("pk_debt_payments");
+
+                b.HasIndex("DebtId")
+                    .HasDatabaseName("ix_debt_payments_debt_id");
+
+                b.HasIndex("RecordedBy")
+                    .HasDatabaseName("ix_debt_payments_recorded_by");
+
+                b.ToTable("debt_payments");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Money.Expense", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -1608,7 +1862,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Money.ExpenseBudget", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -1663,7 +1916,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Money.ExpenseCategory", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -1816,7 +2068,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Money.ExpenseShare", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -1839,6 +2090,9 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_expense_shares");
+
+                b.HasIndex("DebtId")
+                    .HasDatabaseName("ix_expense_shares_debt_id");
 
                 b.HasIndex("UserId")
                     .HasDatabaseName("ix_expense_shares_user_id");
@@ -1872,7 +2126,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Money.Tag", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -1908,7 +2161,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Power.PowerScheduleChange", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -2096,7 +2348,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Power.PowerSource", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -2258,7 +2509,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Recipes.Recipe", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -2360,7 +2610,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Recipes.RecipeIngredient", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -2409,7 +2658,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Shopping.ShoppingItem", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -2554,7 +2802,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Shopping.ShoppingList", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -2795,7 +3042,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Sync.SyncConflict", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -2882,7 +3128,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Sync.SyncOp", b =>
             {
                 b.Property<Guid>("OpId")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("op_id");
 
@@ -2929,7 +3174,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Tasks.TaskActivity", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -3005,7 +3249,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Tasks.TaskDrawSpin", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -3073,7 +3316,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Tasks.TaskItem", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -3298,7 +3540,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Tasks.TaskStep", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -3383,7 +3624,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Users.AccountRecoveryLink", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -3447,7 +3687,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Users.RefreshToken", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -3492,7 +3731,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Users.SecurityEvent", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -3562,7 +3800,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Users.User", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -3666,6 +3903,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20)")
                     .HasColumnName("number_format");
 
+                b.Property<bool>("RequireRepaymentConfirmation")
+                    .HasColumnType("boolean")
+                    .HasColumnName("require_repayment_confirmation");
+
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -3763,7 +4004,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Users.UserIdentity", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -3812,7 +4052,6 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Users.UserSession", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
@@ -5154,6 +5393,85 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_zone_groups_locations_location_id");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Money.Contact", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("LinkedUserId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_contacts_users_linked_user_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_contacts_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.Debt", b =>
+            {
+                b.HasOne("ModeSync.Domain.Money.Contact", null)
+                    .WithMany()
+                    .HasForeignKey("ContactId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_debts_contacts_contact_id");
+
+                b.HasOne("ModeSync.Domain.Money.Expense", null)
+                    .WithMany()
+                    .HasForeignKey("ExpenseId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_debts_expenses_expense_id");
+
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_debts_locations_location_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_debts_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.DebtEvent", b =>
+            {
+                b.HasOne("ModeSync.Domain.Money.Debt", null)
+                    .WithMany("Events")
+                    .HasForeignKey("DebtId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_debt_events_debts_debt_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_debt_events_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.DebtPayment", b =>
+            {
+                b.HasOne("ModeSync.Domain.Money.Debt", null)
+                    .WithMany("Payments")
+                    .HasForeignKey("DebtId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_debt_payments_debts_debt_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("RecordedBy")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_debt_payments_users_recorded_by");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Money.Expense", b =>
             {
                 b.HasOne("ModeSync.Domain.Money.ExpenseCategory", null)
@@ -5230,6 +5548,12 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ModeSync.Domain.Money.ExpenseShare", b =>
             {
+                b.HasOne("ModeSync.Domain.Money.Debt", null)
+                    .WithMany()
+                    .HasForeignKey("DebtId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_expense_shares_debts_debt_id");
+
                 b.HasOne("ModeSync.Domain.Money.Expense", null)
                     .WithMany("Shares")
                     .HasForeignKey("ExpenseId")
@@ -5716,6 +6040,13 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Locations.Location", b =>
             {
                 b.Navigation("Zones");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.Debt", b =>
+            {
+                b.Navigation("Events");
+
+                b.Navigation("Payments");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Money.Expense", b =>

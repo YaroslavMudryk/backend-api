@@ -35,6 +35,7 @@ public sealed record ProfileResponse(
     FxSource FxSource,
     FxRateSide FxRateSide,
     bool NotifyNewSignIn,
+    bool RequireRepaymentConfirmation,
     Guid? ActiveLocationId,
     Guid? ActiveZoneId,
     DateTimeOffset CreatedAt)
@@ -44,7 +45,7 @@ public sealed record ProfileResponse(
         u.UsernameChangedAt + ProfileEndpoints.UsernameChangeInterval, u.SystemRole, u.Language, u.Timezone,
         u.ThemeMode, u.ThemeSchedule, u.ThemeDarkFrom?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), u.ThemeLightFrom?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
         u.CommentSort, u.TimeFormat, u.WeekStart, u.NumberFormat, u.DateFormat,
-        u.DefaultCurrency, u.FavoriteCurrencies, u.FxSource, u.FxRateSide, u.NotifyNewSignIn, u.ActiveLocationId, u.ActiveZoneId, u.CreatedAt);
+        u.DefaultCurrency, u.FavoriteCurrencies, u.FxSource, u.FxRateSide, u.NotifyNewSignIn, u.RequireRepaymentConfirmation, u.ActiveLocationId, u.ActiveZoneId, u.CreatedAt);
 }
 
 /// <summary>Змінюються лише передані поля. Порожній <c>display_name</c> прибирає ім'я.</summary>
@@ -67,7 +68,8 @@ public sealed record UpdateProfileRequest(
     IReadOnlyList<string>? FavoriteCurrencies = null,
     FxSource? FxSource = null,
     FxRateSide? FxRateSide = null,
-    bool? NotifyNewSignIn = null);
+    bool? NotifyNewSignIn = null,
+    bool? RequireRepaymentConfirmation = null);
 
 public sealed record ResetSettingsRequest(IReadOnlyList<SettingsGroup>? Groups);
 
@@ -184,6 +186,7 @@ public static partial class ProfileEndpoints
         user.FxSource = request.FxSource ?? user.FxSource;
         user.FxRateSide = request.FxRateSide ?? user.FxRateSide;
         user.NotifyNewSignIn = request.NotifyNewSignIn ?? user.NotifyNewSignIn;
+        user.RequireRepaymentConfirmation = request.RequireRepaymentConfirmation ?? user.RequireRepaymentConfirmation;
 
         if (request.DefaultCurrency is not null)
         {

@@ -97,6 +97,7 @@ public static class UserSettings
         if (Has(SettingsGroup.Notifications))
         {
             user.NotifyNewSignIn = true;
+            user.RequireRepaymentConfirmation = true;
         }
 
         if (Has(SettingsGroup.Appearance))

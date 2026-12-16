@@ -58,6 +58,9 @@ public class User : Entity
 
     public FxRateSide FxRateSide { get; set; }
 
+    /// <summary>Просити мене підтвердити, коли боржник позначає погашення.</summary>
+    public bool RequireRepaymentConfirmation { get; set; } = true;
+
     /// <summary>Сповіщати про вхід з нового пристрою.</summary>
     public bool NotifyNewSignIn { get; set; } = true;
 

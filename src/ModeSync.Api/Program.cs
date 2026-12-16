@@ -169,6 +169,7 @@ public class Program
         api.MapShoppingEndpoints();
         api.MapRecipeEndpoints();
         api.MapExpenseEndpoints();
+        api.MapDebtEndpoints();
         var admin = api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy);
         admin.MapAdminUsers();
         admin.MapAdminUserSecurity();

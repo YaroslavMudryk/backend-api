@@ -225,4 +225,31 @@
   <data name="error.budget_not_found" xml:space="preserve">
     <value>Budget not found</value>
   </data>
+  <data name="error.debt_not_found" xml:space="preserve">
+    <value>Debt not found</value>
+  </data>
+  <data name="error.contact_not_found" xml:space="preserve">
+    <value>Contact not found</value>
+  </data>
+  <data name="error.debt_payment_not_found" xml:space="preserve">
+    <value>Payment not found</value>
+  </data>
+  <data name="error.debt_closed" xml:space="preserve">
+    <value>The debt is already closed</value>
+  </data>
+  <data name="error.creditor_only" xml:space="preserve">
+    <value>Only the creditor can do this</value>
+  </data>
+  <data name="error.debt_owner_only" xml:space="preserve">
+    <value>Only the debt owner can change it</value>
+  </data>
+  <data name="error.expense_has_payments" xml:space="preserve">
+    <value>Shares of this expense already have payments</value>
+  </data>
+  <data name="error.nothing_to_net" xml:space="preserve">
+    <value>No mutual debts in this currency</value>
+  </data>
+  <data name="error.already_purchased" xml:space="preserve">
+    <value>The item is already recorded as an expense</value>
+  </data>
 </root>

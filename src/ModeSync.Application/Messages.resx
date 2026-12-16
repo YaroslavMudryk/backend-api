@@ -225,4 +225,31 @@
   <data name="error.budget_not_found" xml:space="preserve">
     <value>Бюджет не знайдено</value>
   </data>
+  <data name="error.debt_not_found" xml:space="preserve">
+    <value>Борг не знайдено</value>
+  </data>
+  <data name="error.contact_not_found" xml:space="preserve">
+    <value>Контакт не знайдено</value>
+  </data>
+  <data name="error.debt_payment_not_found" xml:space="preserve">
+    <value>Погашення не знайдено</value>
+  </data>
+  <data name="error.debt_closed" xml:space="preserve">
+    <value>Борг уже закрито</value>
+  </data>
+  <data name="error.creditor_only" xml:space="preserve">
+    <value>Це може зробити лише той, кому винні</value>
+  </data>
+  <data name="error.debt_owner_only" xml:space="preserve">
+    <value>Змінити борг може лише той, хто його вніс</value>
+  </data>
+  <data name="error.expense_has_payments" xml:space="preserve">
+    <value>За частками цієї витрати вже є погашення</value>
+  </data>
+  <data name="error.nothing_to_net" xml:space="preserve">
+    <value>Немає зустрічних боргів у цій валюті</value>
+  </data>
+  <data name="error.already_purchased" xml:space="preserve">
+    <value>Товар уже записано як витрату</value>
+  </data>
 </root>
