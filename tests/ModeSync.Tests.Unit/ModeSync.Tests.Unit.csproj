@@ -17,4 +17,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Тестова база MaxMind (github.com/maxmind/MaxMind-DB, test-data), той самий формат, що й DB-IP City Lite. -->
+    <None Update="GeoIp\TestData\*.mmdb" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

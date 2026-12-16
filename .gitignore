@@ -430,3 +430,4 @@ appsettings.Development.json
 
 # База DB-IP, яку завантажує GeoIpUpdateJob
 *.mmdb
+!tests/**/TestData/*.mmdb

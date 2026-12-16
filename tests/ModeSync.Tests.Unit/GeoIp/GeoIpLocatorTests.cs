@@ -24,15 +24,34 @@ public class GeoIpLocatorTests
     [InlineData("2a00:1450:4001:800::200e")]
     public void Public_addresses_are_not_private(string ip) => Assert.False(GeoIpLocator.IsPrivate(IPAddress.Parse(ip)));
 
+    [Theory]
+    [InlineData("81.2.69.142", "GB", "London")]
+    [InlineData("89.160.20.112", "SE", "Linköping")]
+    [InlineData("::ffff:81.2.69.142", "GB", "London")]
+    public void Known_ip_gives_its_country_and_city(string ip, string country, string city)
+    {
+        using var locator = Locator(Path.Combine(AppContext.BaseDirectory, "GeoIp", "TestData", "GeoIP2-City-Test.mmdb"));
+
+        Assert.Equal(new IpLocation(country, city), locator.Locate(IPAddress.Parse(ip)));
+    }
+
+    [Fact]
+    public void Ip_missing_from_the_database_gives_unknown_location()
+    {
+        using var locator = Locator(Path.Combine(AppContext.BaseDirectory, "GeoIp", "TestData", "GeoIP2-City-Test.mmdb"));
+
+        Assert.Equal(IpLocation.Unknown, locator.Locate(IPAddress.Parse("8.8.8.8")));
+    }
+
     [Fact]
     public void Missing_database_gives_unknown_location_without_errors()
     {
-        using var locator = new GeoIpLocator(
-            Options.Create(new GeoIpOptions { DatabasePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "none.mmdb") }),
-            TimeProvider.System,
-            NullLogger<GeoIpLocator>.Instance);
+        using var locator = Locator(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "none.mmdb"));
 
         Assert.Equal(IpLocation.Unknown, locator.Locate(IPAddress.Parse("8.8.8.8")));
         Assert.Equal(IpLocation.Unknown, locator.Locate(null));
     }
+
+    private static GeoIpLocator Locator(string path) =>
+        new(Options.Create(new GeoIpOptions { DatabasePath = path }), TimeProvider.System, NullLogger<GeoIpLocator>.Instance);
 }
