@@ -22,6 +22,14 @@ public class Integration
 
     public const string AirAlerts = "air-alerts";
 
+    public const string Nbu = "nbu";
+
+    public const string Privat = "privat";
+
+    public const string Mono = "mono";
+
+    public const string OpenMeteo = "open-meteo";
+
     public required string Key { get; set; }
 
     public required string Name { get; set; }
@@ -42,6 +50,11 @@ public class Integration
 
     /// <summary>Не надсилати запитів до цього часу (<c>daily_limit</c> чи <c>Retry-After</c>).</summary>
     public DateTimeOffset? PausedUntil { get; set; }
+
+    /// <summary>Мінімальний інтервал між запитами (Монобанк — 5 хв).</summary>
+    public int? MinIntervalSeconds { get; set; }
+
+    public DateTimeOffset? LastRequestAt { get; set; }
 
     /// <summary>Останнє, що бачили в джерелі, щоб помітити зміну (для alerts.energy — <c>last-updated</c>).</summary>
     public string? Marker { get; set; }

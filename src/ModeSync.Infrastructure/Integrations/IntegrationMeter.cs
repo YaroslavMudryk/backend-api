@@ -18,6 +18,20 @@ public sealed class IntegrationMeter(ModeSyncDbContext db)
         return await db.Integrations.AsNoTracking().SingleAsync(i => i.Key == key, ct);
     }
 
+    /// <summary>
+    /// Атомарно займає право на запит, якщо від попереднього минуло щонайменше <paramref name="minInterval"/>
+    /// (дотримання <c>min_interval_seconds</c>, зокрема між вузлами).
+    /// </summary>
+    public async Task<bool> TryStartAsync(string key, string name, TimeSpan minInterval, DateTimeOffset now, CancellationToken ct)
+    {
+        await StateAsync(key, name, ct);
+        var seconds = (int)minInterval.TotalSeconds;
+        var notBefore = now - minInterval;
+        return await db.Integrations
+            .Where(i => i.Key == key && (i.LastRequestAt == null || i.LastRequestAt <= notBefore))
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.LastRequestAt, now).SetProperty(i => i.MinIntervalSeconds, seconds), ct) > 0;
+    }
+
     /// <summary>Атомарно додає запит у вікно, якщо там менше за <paramref name="cap"/>.</summary>
     public async Task<bool> TryCountAsync(string key, UsageGranularity granularity, DateTimeOffset bucket, int cap, CancellationToken ct)
     {

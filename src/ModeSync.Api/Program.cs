@@ -7,6 +7,7 @@ using ModeSync.Api.Auth;
 using ModeSync.Api.Dev;
 using ModeSync.Api.Power;
 using ModeSync.Api.Profile;
+using ModeSync.Api.Rates;
 using ModeSync.Api.Sessions;
 using ModeSync.Api.Tasks;
 using ModeSync.Api.Users;
@@ -144,6 +145,8 @@ public class Program
         api.MapPowerEndpoints();
         api.MapPowerSourceEndpoints();
         api.MapAlertEndpoints();
+        api.MapRateEndpoints();
+        api.MapWeatherEndpoints();
         var admin = api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy);
         admin.MapAdminUsers();
         admin.MapAdminUserSecurity();

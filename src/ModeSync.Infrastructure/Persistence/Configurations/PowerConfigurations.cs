@@ -6,6 +6,8 @@ using ModeSync.Domain.Alerts;
 using ModeSync.Domain.Integrations;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Power;
+using ModeSync.Domain.Rates;
+using ModeSync.Domain.Weather;
 using ModeSync.Domain.Users;
 
 namespace ModeSync.Infrastructure.Persistence.Configurations;
@@ -121,6 +123,31 @@ internal sealed class AirAlertEventConfiguration : IEntityTypeConfiguration<AirA
     {
         builder.Property(e => e.Kind).HasMaxLength(20);
         builder.HasIndex(e => new { e.RegionUid, e.CreatedAt });
+    }
+}
+
+internal sealed class ExchangeRateConfiguration : IEntityTypeConfiguration<ExchangeRate>
+{
+    public void Configure(EntityTypeBuilder<ExchangeRate> builder)
+    {
+        builder.HasKey(r => new { r.Currency, r.BaseCurrency, r.Source, r.RateDate });
+        builder.Property(r => r.Currency).HasMaxLength(3);
+        builder.Property(r => r.BaseCurrency).HasMaxLength(3);
+        builder.Property(r => r.Source).HasMaxLength(20);
+        foreach (var rate in (string[])[nameof(ExchangeRate.RateOfficial), nameof(ExchangeRate.RateBuy), nameof(ExchangeRate.RateSell), nameof(ExchangeRate.RateCross)])
+        {
+            builder.Property(rate).HasPrecision(18, 6);
+        }
+    }
+}
+
+internal sealed class WeatherSnapshotConfiguration : IEntityTypeConfiguration<WeatherSnapshot>
+{
+    public void Configure(EntityTypeBuilder<WeatherSnapshot> builder)
+    {
+        builder.HasKey(w => w.GeoKey);
+        builder.Property(w => w.GeoKey).HasMaxLength(20);
+        builder.Property(w => w.Forecast).HasColumnType("jsonb");
     }
 }
 

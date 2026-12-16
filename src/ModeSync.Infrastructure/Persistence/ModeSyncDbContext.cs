@@ -8,8 +8,10 @@ using ModeSync.Domain.Integrations;
 using ModeSync.Domain.Jobs;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Power;
+using ModeSync.Domain.Rates;
 using ModeSync.Domain.Tasks;
 using ModeSync.Domain.Users;
+using ModeSync.Domain.Weather;
 using Quartz;
 
 namespace ModeSync.Infrastructure.Persistence;
@@ -88,6 +90,10 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
     public DbSet<Integration> Integrations => Set<Integration>();
 
     public DbSet<AirAlertRegion> AirAlertRegions => Set<AirAlertRegion>();
+
+    public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
+
+    public DbSet<WeatherSnapshot> WeatherSnapshots => Set<WeatherSnapshot>();
 
     public DbSet<AirAlertEvent> AirAlertEvents => Set<AirAlertEvent>();
 

@@ -8,6 +8,8 @@ using ModeSync.Infrastructure.GeoIp;
 using ModeSync.Infrastructure.Integrations;
 using ModeSync.Infrastructure.Persistence;
 using ModeSync.Infrastructure.Power;
+using ModeSync.Infrastructure.Rates;
+using ModeSync.Infrastructure.Weather;
 using StackExchange.Redis;
 
 namespace ModeSync.Infrastructure;
@@ -28,6 +30,13 @@ public static class DependencyInjection
         services.Configure<AlertsInUaOptions>(configuration.GetSection("Integrations:AlertsInUa"));
         services.AddHttpClient<AirAlertSync>(client => client.Timeout = TimeSpan.FromSeconds(8));
         services.AddScoped<PowerScheduleSync>();
+        services.AddHttpClient<WeatherService>(client =>
+        {
+            client.BaseAddress = new Uri(configuration["Integrations:OpenMeteo:BaseUrl"] ?? "https://api.open-meteo.com/");
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+        services.AddScoped<FxRatesSync>();
+        services.AddHttpClient(FxRatesSync.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddScoped<CustomSourceSync>();
         services.AddHttpClient(CustomSourceSync.HttpClientName, client =>
         {

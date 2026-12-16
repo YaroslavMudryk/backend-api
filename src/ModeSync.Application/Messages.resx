@@ -168,4 +168,10 @@
   <data name="error.power_source_not_manual" xml:space="preserve">
     <value>Для цієї локації графік береться з джерела, вводити інтервали вручну не можна</value>
   </data>
+  <data name="error.location_has_no_coordinates" xml:space="preserve">
+    <value>Для погоди вкажіть координати локації</value>
+  </data>
+  <data name="error.weather_unavailable" xml:space="preserve">
+    <value>Погода зараз недоступна, спробуйте пізніше</value>
+  </data>
 </root>

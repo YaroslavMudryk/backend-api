@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0016_AirAlerts";
+    public override string LastMigrationId => "0017_RatesAndWeather";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -169,6 +169,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_failure_at");
 
+                b.Property<DateTimeOffset?>("LastRequestAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_request_at");
+
                 b.Property<DateTimeOffset?>("LastSuccessAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_success_at");
@@ -177,6 +181,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)")
                     .HasColumnName("marker");
+
+                b.Property<int?>("MinIntervalSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("min_interval_seconds");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -1378,6 +1386,57 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("power_sources");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Rates.ExchangeRate", b =>
+            {
+                b.Property<string>("Currency")
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("currency");
+
+                b.Property<string>("BaseCurrency")
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("base_currency");
+
+                b.Property<string>("Source")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("source");
+
+                b.Property<DateOnly>("RateDate")
+                    .HasColumnType("date")
+                    .HasColumnName("rate_date");
+
+                b.Property<DateTimeOffset>("FetchedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("fetched_at");
+
+                b.Property<decimal?>("RateBuy")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)")
+                    .HasColumnName("rate_buy");
+
+                b.Property<decimal?>("RateCross")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)")
+                    .HasColumnName("rate_cross");
+
+                b.Property<decimal?>("RateOfficial")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)")
+                    .HasColumnName("rate_official");
+
+                b.Property<decimal?>("RateSell")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)")
+                    .HasColumnName("rate_sell");
+
+                b.HasKey("Currency", "BaseCurrency", "Source", "RateDate")
+                    .HasName("pk_exchange_rates");
+
+                b.ToTable("exchange_rates");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Tasks.TaskActivity", b =>
             {
                 b.Property<Guid>("Id")
@@ -2342,6 +2401,28 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_user_sessions_user_id");
 
                 b.ToTable("user_sessions");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Weather.WeatherSnapshot", b =>
+            {
+                b.Property<string>("GeoKey")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("geo_key");
+
+                b.Property<DateTimeOffset>("FetchedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("fetched_at");
+
+                b.Property<string>("Forecast")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("forecast");
+
+                b.HasKey("GeoKey")
+                    .HasName("pk_weather_snapshots");
+
+                b.ToTable("weather_snapshots");
             });
 
         modelBuilder.Entity("Quartz.quartz.qrtz_blob_triggers", b =>
