@@ -78,6 +78,17 @@ dotnet ef database update --project src/ModeSync.Infrastructure --startup-projec
 dotnet ef database update <ПопередняМіграція> --project src/ModeSync.Infrastructure --startup-project src/ModeSync.Api
 ```
 
+## Фонові задачі
+
+Quartz.NET з AdoJobStore у PostgreSQL (схема `quartz`, таблиці створюють наші міграції) у кластерному режимі: кожен інстанс API — вузол, одна задача ніколи не виконується на двох вузлах одночасно.
+
+- Нова задача успадковує `TrackedJob` (`src/ModeSync.Jobs`) і реалізує `RunAsync(JobRunContext run, CancellationToken)`. Архітектурний тест не пропустить задачу без `TrackedJob`.
+- Через `run` задача пише журнал кроків (`Info` / `Warn` / `Error`), лічильники елементів, метрики (`Metric`) і резюме (`Summary`). Кожен рядок журналу також іде в загальні логи з `job_run_id`.
+- `JobRunListener` створює запис `job_runs` перед стартом і закриває після. Статус: виняток або таймаут → `Failed`; попередження чи елементи з помилками → `SucceededWithWarnings`; інакше `Succeeded`. Пропущений через misfire запуск записується як `Skipped`.
+- Таймаут задачі — властивість `Timeout` (за замовчуванням 5 хв). `JobRunWatchdogJob` щохвилини позначає `Abandoned` запуски, що лишились `Running` після дедлайну.
+- `JobRetentionJob` щодня о 03:30 UTC створює денні партиції наперед, рахує `job_daily_stats`, видаляє успішні запуски старші за 14 днів, усі старші за 90 днів, статистику старшу за рік.
+- Розклад реєструється в `ModeSync.Jobs.DependencyInjection` (cron, misfire — «пропустити»).
+
 ## Домовленості
 
 - Коміти за [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`. Один коміт на задачу плану, в описі — її ID, наприклад `feat(0.3): base entity and EF Core`.

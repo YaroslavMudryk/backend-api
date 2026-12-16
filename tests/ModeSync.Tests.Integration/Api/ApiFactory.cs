@@ -47,5 +47,5 @@ public sealed class LogCapture : ILogEventSink
     public void Emit(LogEvent logEvent) => Events.Enqueue(logEvent);
 
     public IEnumerable<LogEvent> WithProperty(string name, string value) =>
-        Events.Where(e => e.Properties.TryGetValue(name, out var v) && v is ScalarValue { Value: var s } && Equals(s, value));
+        Events.Where(e => e.Properties.TryGetValue(name, out var v) && v is ScalarValue { Value: var s } && s?.ToString() == value);
 }

@@ -2,6 +2,8 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Application;
 using ModeSync.Domain;
+using ModeSync.Domain.Jobs;
+using Quartz;
 
 namespace ModeSync.Infrastructure.Persistence;
 
@@ -13,8 +15,16 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
     /// <summary>Назва фільтра ізоляції локацій. Обходити лише в адмінських і фонових задачах.</summary>
     public const string LocationFilter = "location";
 
+    public const string QuartzSchema = "quartz";
+
     // Фільтри посилаються на властивість контексту, тож EF підставляє значення поточного scope в кожен запит.
     private IReadOnlyCollection<Guid> CurrentLocationIds => currentUser.LocationIds;
+
+    public DbSet<JobRun> JobRuns => Set<JobRun>();
+
+    public DbSet<JobRunLogEntry> JobRunLogEntries => Set<JobRunLogEntry>();
+
+    public DbSet<JobDailyStat> JobDailyStats => Set<JobDailyStat>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -25,6 +35,8 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ModeSyncDbContext).Assembly);
+        // Таблиці Quartz AdoJobStore у схемі quartz: їх створюють і оновлюють наші міграції.
+        modelBuilder.AddQuartzTables(Database.ProviderName, tables => tables.Schema = QuartzSchema);
 
         foreach (var type in modelBuilder.Model.GetEntityTypes().Select(t => t.ClrType).ToList())
         {

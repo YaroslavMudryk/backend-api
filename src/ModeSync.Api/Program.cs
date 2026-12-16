@@ -4,6 +4,7 @@ using ModeSync.Api.Logging;
 using ModeSync.Application;
 using ModeSync.Infrastructure;
 using ModeSync.Infrastructure.Persistence;
+using ModeSync.Jobs;
 using Serilog;
 using Serilog.Formatting.Compact;
 
@@ -16,6 +17,7 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Services.AddSingleton<Serilog.Core.ILogEventEnricher, SensitiveDataMasker>();
+        // preserveStaticLogger: кожен хост пише у свій логер, а не в статичний Log.Logger (кілька хостів у тестах).
         builder.Services.AddSerilog((services, logger) =>
         {
             logger.ReadFrom.Configuration(builder.Configuration)
@@ -27,10 +29,11 @@ public class Program
             {
                 logger.WriteTo.Seq(seqUrl, formatProvider: System.Globalization.CultureInfo.InvariantCulture);
             }
-        });
+        }, preserveStaticLogger: true);
 
         builder.Services.AddApiProblemDetails();
         builder.Services.AddInfrastructure(builder.Configuration);
+        builder.Services.AddJobs(builder.Configuration);
         builder.Services.AddAuthorization();
         builder.Services.AddOpenApi();
 
@@ -40,13 +43,16 @@ public class Program
         // винести в окремий крок розгортання, якщо міграції стануть довгими.
         await using (var scope = app.Services.CreateAsyncScope())
         {
-            await scope.ServiceProvider.GetRequiredService<ModeSyncDbContext>().Database.MigrateAsync();
+            var db = scope.ServiceProvider.GetRequiredService<ModeSyncDbContext>();
+            await db.Database.MigrateAsync();
+            await JobRunPartitions.EnsureAsync(db, DateOnly.FromDateTime(DateTime.UtcNow), 4, CancellationToken.None);
         }
 
         app.UseMiddleware<CorrelationIdMiddleware>();
         app.UseSerilogRequestLogging(options =>
         {
             options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0} ms";
+            options.Logger = app.Services.GetRequiredService<Serilog.ILogger>();
             options.EnrichDiagnosticContext = (diagnostics, http) =>
             {
                 if (http.RequestServices.GetService<CurrentUser>()?.UserId is { } userId)

@@ -3,6 +3,7 @@
   <ItemGroup>
     <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Quartz.EntityFrameworkCore" />
   </ItemGroup>
 
   <ItemGroup>

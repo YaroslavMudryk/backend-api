@@ -1,4 +1,6 @@
 using System.Xml.Linq;
+using ModeSync.Jobs;
+using Quartz;
 
 namespace ModeSync.Tests.Unit;
 
@@ -39,6 +41,19 @@ public class ArchitectureTests
             .Select(Path.GetFileNameWithoutExtension);
 
         Assert.Empty(projects.Except(AllowedReferences.Keys));
+    }
+
+    [Fact]
+    public void Every_job_inherits_TrackedJob()
+    {
+        var assemblies = new[] { typeof(TrackedJob), typeof(ModeSync.Infrastructure.DependencyInjection), typeof(ModeSync.Api.Program) }
+            .Select(t => t.Assembly);
+
+        var untracked = assemblies.SelectMany(a => a.GetTypes())
+            .Where(t => t.IsClass && !t.IsAbstract && t.IsAssignableTo(typeof(IJob)) && !t.IsSubclassOf(typeof(TrackedJob)))
+            .Select(t => t.FullName);
+
+        Assert.Empty(untracked);
     }
 
     internal static string RepoRoot()
