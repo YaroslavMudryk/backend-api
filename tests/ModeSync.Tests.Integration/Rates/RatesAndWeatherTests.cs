@@ -31,7 +31,7 @@ public sealed class RatesAndWeatherTests(Containers containers)
             return fail ? new(HttpStatusCode.ServiceUnavailable) : Json("""{"current":{"temperature_2m":-1.5,"weather_code":3},"hourly":{},"daily":{}}""");
         });
         await using var node = await JobNode.StartAsync(containers, Db("weather"), services: s => s.AddHttpClient<WeatherService>().ConfigurePrimaryHttpMessageHandler(() => handler));
-        var lat = 44 + Random.Shared.Next(0, 6000) / 1000.0;
+        var lat = 44 + Random.Shared.Next(0, 120) * 0.05; // центр клітинки: +0,01 лишається в ній же
 
         var first = await WeatherAsync(node, lat, 30.5);
         var second = await WeatherAsync(node, lat + 0.01, 30.51);

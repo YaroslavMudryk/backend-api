@@ -635,6 +635,39 @@
         ]
       }
     },
+    "/home": {
+      "get": {
+        "tags": [
+          "Home"
+        ],
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/locations": {
       "get": {
         "tags": [
@@ -4522,10 +4555,400 @@
           }
         }
       },
+      "HomeItem": {
+        "required": [
+          "kind",
+          "location_id",
+          "priority_class",
+          "reason",
+          "sort_key"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "location_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "priority_class": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sort_key": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "HomeLocationCard": {
+        "required": [
+          "id",
+          "name",
+          "color",
+          "icon",
+          "is_active",
+          "home_mode",
+          "is_pinned",
+          "power_state",
+          "power_next_change_at",
+          "power_next_state",
+          "alert_state",
+          "tasks_today",
+          "tasks_overdue",
+          "priority_class",
+          "sort_key"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "home_mode": {
+            "$ref": "#/components/schemas/HomeMode"
+          },
+          "is_pinned": {
+            "type": "boolean"
+          },
+          "power_state": {
+            "$ref": "#/components/schemas/PowerState"
+          },
+          "power_next_change_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "power_next_state": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PowerState"
+              }
+            ]
+          },
+          "alert_state": {
+            "$ref": "#/components/schemas/AlertState"
+          },
+          "tasks_today": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tasks_overdue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "priority_class": {
+            "type": "string"
+          },
+          "sort_key": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "HomeMode": {
         "enum": [
           "FOLLOWED",
           "MUTED"
+        ]
+      },
+      "HomeRate": {
+        "required": [
+          "currency",
+          "source",
+          "rate_date",
+          "official",
+          "buy",
+          "sell",
+          "cross"
+        ],
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FxSource"
+          },
+          "rate_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "official": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "buy": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "sell": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "cross": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "HomeResponse": {
+        "required": [
+          "mode",
+          "active_location_id",
+          "badge",
+          "safety",
+          "active",
+          "now",
+          "my_tasks",
+          "unavailable_now",
+          "other_locations",
+          "locations",
+          "attention",
+          "weather",
+          "rates",
+          "power_tomorrow"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/HomeView"
+          },
+          "active_location_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "badge": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "safety": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeItem"
+            }
+          },
+          "active": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HomeLocationCard"
+              }
+            ]
+          },
+          "now": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeItem"
+            }
+          },
+          "my_tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeTask"
+            }
+          },
+          "unavailable_now": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeTask"
+            }
+          },
+          "other_locations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeLocationCard"
+            }
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeLocationCard"
+            }
+          },
+          "attention": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeItem"
+            }
+          },
+          "weather": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WeatherResponse"
+              }
+            ]
+          },
+          "rates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeRate"
+            }
+          },
+          "power_tomorrow": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HomeTomorrowPower"
+              }
+            ]
+          }
+        }
+      },
+      "HomeTask": {
+        "required": [
+          "task",
+          "priority_class",
+          "reason",
+          "sort_key",
+          "available"
+        ],
+        "type": "object",
+        "properties": {
+          "task": {
+            "$ref": "#/components/schemas/TaskResponse"
+          },
+          "priority_class": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sort_key": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "available": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HomeTomorrowPower": {
+        "required": [
+          "location_id",
+          "status",
+          "intervals"
+        ],
+        "type": "object",
+        "properties": {
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "intervals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutageInterval"
+            }
+          }
+        }
+      },
+      "HomeView": {
+        "enum": [
+          "ACTIVE",
+          "ALL"
         ]
       },
       "IdentityProvider": {
@@ -7611,6 +8034,9 @@
     },
     {
       "name": "Auth"
+    },
+    {
+      "name": "Home"
     },
     {
       "name": "Location invites"

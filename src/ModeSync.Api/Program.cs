@@ -14,6 +14,7 @@ using ModeSync.Api.Users;
 using ModeSync.Api.Errors;
 using ModeSync.Api.Health;
 using ModeSync.Api.Localization;
+using ModeSync.Api.Home;
 using ModeSync.Api.Locations;
 using ModeSync.Api.Logging;
 using ModeSync.Api.RateLimiting;
@@ -147,6 +148,7 @@ public class Program
         api.MapAlertEndpoints();
         api.MapRateEndpoints();
         api.MapWeatherEndpoints();
+        api.MapHomeEndpoints();
         var admin = api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy);
         admin.MapAdminUsers();
         admin.MapAdminUserSecurity();

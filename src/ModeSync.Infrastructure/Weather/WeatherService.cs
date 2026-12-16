@@ -74,6 +74,20 @@ public sealed class WeatherService(HttpClient http, IConnectionMultiplexer redis
         return last is null ? null : new(key, last.Forecast, last.FetchedAt, Stale: true);
     }
 
+    /// <summary>Лише з кешу чи останнього знімка, без запиту до джерела: для головного екрана, щоб він не чекав на Open-Meteo.</summary>
+    public async Task<WeatherResult?> CachedAsync(double lat, double lng, CancellationToken ct)
+    {
+        var (_, _, key) = WeatherSnapshot.Round(lat, lng);
+        var cached = await TryAsync(() => redis.GetDatabase().StringGetAsync($"weather:{key}"));
+        if (cached is { HasValue: true } hit && hit.ToString().Split('\n', 2) is [var at, var body])
+        {
+            return new(key, body, DateTimeOffset.Parse(at, CultureInfo.InvariantCulture), Stale: false);
+        }
+
+        var last = await db.WeatherSnapshots.AsNoTracking().SingleOrDefaultAsync(s => s.GeoKey == key, ct);
+        return last is null ? null : new(key, last.Forecast, last.FetchedAt, Stale: time.GetUtcNow() - last.FetchedAt > Ttl);
+    }
+
     /// <summary>Redis — лише кеш: недоступний Redis не ламає погоду.</summary>
     private static async Task<T?> TryAsync<T>(Func<Task<T>> action)
     {

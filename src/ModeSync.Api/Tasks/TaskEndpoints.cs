@@ -100,7 +100,7 @@ public static class TaskEndpoints
     }
 
     /// <summary>«Мої справи на сьогодні»: невиконані з терміном до сьогодні включно або без терміну; прострочені — угорі.</summary>
-    private static async Task<List<TaskResponse>> Today(
+    internal static async Task<List<TaskResponse>> Today(
         ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct,
         [FromQuery(Name = "location_id")] Guid? locationId = null,
         [FromQuery(Name = "zone_id")] Guid? zoneId = null)
