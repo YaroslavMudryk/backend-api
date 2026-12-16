@@ -116,6 +116,7 @@ public class Program
         api.MapAuthEndpoints();
         api.MapSessionEndpoints();
         api.MapProfileEndpoints();
+        api.MapSecurityEventEndpoints();
         api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy).MapAdminUsers();
 
         await app.RunAsync();

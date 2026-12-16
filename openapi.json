@@ -338,6 +338,52 @@
         ]
       }
     },
+    "/me/security-events": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityEventsPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/admin/users": {
       "get": {
         "tags": [
@@ -636,6 +682,7 @@
           }
         }
       },
+      "JsonElement": {},
       "NumberFormat": {
         "enum": [
           "SPACE_COMMA",
@@ -805,6 +852,147 @@
             }
           }
         }
+      },
+      "SecurityActor": {
+        "enum": [
+          "USER",
+          "ADMIN",
+          "SYSTEM"
+        ]
+      },
+      "SecurityEventResponse": {
+        "required": [
+          "id",
+          "type",
+          "actor",
+          "session_id",
+          "device_name",
+          "client",
+          "os_name",
+          "current_session",
+          "ip_country",
+          "ip_city",
+          "details",
+          "reason",
+          "created_at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SecurityEventType"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/SecurityActor"
+          },
+          "session_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "device_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "client": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ClientApp"
+              }
+            ]
+          },
+          "os_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "current_session": {
+            "type": "boolean"
+          },
+          "ip_country": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ip_city": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SecurityEventsPage": {
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecurityEventResponse"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "SecurityEventType": {
+        "enum": [
+          "SIGN_IN",
+          "SIGN_IN_NEW_DEVICE",
+          "SIGN_OUT",
+          "SESSION_REVOKED",
+          "ALL_SESSIONS_REVOKED",
+          "IDENTITY_LINKED",
+          "IDENTITY_UNLINKED",
+          "RECOVERY_LINK_CREATED",
+          "RECOVERY_USED",
+          "ACCOUNT_BLOCKED",
+          "ACCOUNT_UNBLOCKED",
+          "SETTINGS_RESET",
+          "DATA_EXPORTED",
+          "SYSTEM_ROLE_CHANGED"
+        ]
       },
       "SessionResponse": {
         "required": [

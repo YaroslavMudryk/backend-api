@@ -5,11 +5,13 @@ namespace ModeSync.Jobs;
 
 /// <summary>
 /// Щодня о 03:45 UTC: видаляє прострочені refresh-токени (кожне оновлення сесії лишає один використаний)
-/// і стирає IP-адреси старші за 30 днів (місто й країна лишаються).
+/// стирає IP-адреси старші за 30 днів (місто й країна лишаються) і видаляє записи журналу безпеки старші за 180 днів.
 /// </summary>
 public sealed class AccountCleanupJob(ModeSyncDbContext db, TimeProvider time) : TrackedJob
 {
     public static readonly TimeSpan IpRetention = TimeSpan.FromDays(30);
+
+    public static readonly TimeSpan SecurityEventRetention = TimeSpan.FromDays(180);
 
     protected override async Task RunAsync(JobRunContext run, CancellationToken cancellationToken)
     {
@@ -21,6 +23,8 @@ public sealed class AccountCleanupJob(ModeSyncDbContext db, TimeProvider time) :
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.Ip, (System.Net.IPAddress?)null), cancellationToken));
         run.Metric("event_ips_cleared", await db.SecurityEvents.Where(e => e.Ip != null && e.CreatedAt < ipCutoff)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.Ip, (System.Net.IPAddress?)null), cancellationToken));
-        run.Summary = $"Deleted {run.Metrics["refresh_tokens_deleted"]} expired refresh tokens";
+        var eventCutoff = now - SecurityEventRetention;
+        run.Metric("security_events_deleted", await db.SecurityEvents.Where(e => e.CreatedAt < eventCutoff).ExecuteDeleteAsync(cancellationToken));
+        run.Summary = $"Deleted {run.Metrics["refresh_tokens_deleted"]} expired refresh tokens, {run.Metrics["security_events_deleted"]} old security events";
     }
 }

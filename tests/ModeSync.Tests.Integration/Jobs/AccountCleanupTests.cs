@@ -63,5 +63,26 @@ public sealed class AccountCleanupTests(Containers containers)
         Assert.Equal(ip, events[recentEvent.Id].Ip);
     }
 
+    [Fact]
+    public async Task Security_events_older_than_180_days_are_deleted()
+    {
+        await using var node = await StartNodeAsync();
+        var now = DateTimeOffset.UtcNow;
+        var user = new User { Email = $"{Guid.NewGuid():N}@example.com" };
+        var old = new SecurityEvent { UserId = user.Id, Type = SecurityEventType.SignIn, CreatedAt = now.AddDays(-181) };
+        var kept = new SecurityEvent { UserId = user.Id, Type = SecurityEventType.SignIn, CreatedAt = now.AddDays(-179) };
+        await node.DbAsync(db =>
+        {
+            db.Users.Add(user);
+            db.SecurityEvents.AddRange(old, kept);
+            return db.SaveChangesAsync();
+        });
+
+        await node.TriggerAsync(nameof(AccountCleanupJob));
+        await node.WaitForRunsAsync(nameof(AccountCleanupJob));
+
+        Assert.Equal([kept.Id], await node.DbAsync(db => db.SecurityEvents.Where(e => e.UserId == user.Id).Select(e => e.Id).ToListAsync()));
+    }
+
     private Task<JobNode> StartNodeAsync() => JobNode.StartAsync(containers, "account_cleanup_" + Guid.NewGuid().ToString("N")[..12]);
 }

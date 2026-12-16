@@ -60,6 +60,7 @@ public sealed class AuthService(
         var device = DeviceDetector.Detect(deviceRequest, http.HttpContext!.Request.Headers);
         var ip = SecurityJournal.RequestIp(http.HttpContext);
         var location = geo.Locate(ip);
+        var newSignIn = await NewDeviceOrCityAsync(identity.User.Id, device, location, ct);
         var session = db.UserSessions.Add(new UserSession
         {
             UserId = identity.User.Id,
@@ -75,7 +76,8 @@ public sealed class AuthService(
             CreatedAt = now,
             LastActiveAt = now,
         }).Entity;
-        Event(identity.User.Id, SecurityEventType.SignIn, session.Id);
+        Event(identity.User.Id, newSignIn is null ? SecurityEventType.SignIn : SecurityEventType.SignInNewDevice, session.Id,
+            newSignIn is null ? null : new { New = newSignIn });
         var pair = tokens.Issue(identity.User, session);
         await db.SaveChangesAsync(ct);
         return pair;
@@ -161,6 +163,28 @@ public sealed class AuthService(
         db.UserIdentities.Remove(identity);
         Event(identity.UserId, SecurityEventType.IdentityUnlinked, currentUser.SessionId, new { provider = "GOOGLE", email = identity.Email });
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// <c>device</c> — такого пристрою (застосунок, назва, ОС) ще не було, <c>city</c> — з цього міста ще не входили;
+    /// <c>null</c> — звичний вхід або перший вхід в акаунт.
+    /// </summary>
+    private async Task<string?> NewDeviceOrCityAsync(Guid userId, DeviceInfo device, IpLocation location, CancellationToken ct)
+    {
+        var sessions = db.UserSessions.Where(s => s.UserId == userId);
+        if (!await sessions.AnyAsync(ct))
+        {
+            return null;
+        }
+
+        if (!await sessions.AnyAsync(s => s.Client == device.Client && s.DeviceName == device.Name && s.OsName == device.OsName, ct))
+        {
+            return "device";
+        }
+
+        return location.City is not null && !await sessions.AnyAsync(s => s.IpCountry == location.Country && s.IpCity == location.City, ct)
+            ? "city"
+            : null;
     }
 
     private void Event(Guid userId, SecurityEventType type, Guid? sessionId, object? details = null, SecurityActor actor = SecurityActor.User) =>
