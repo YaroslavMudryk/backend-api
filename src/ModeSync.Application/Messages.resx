@@ -216,4 +216,13 @@
   <data name="error.recipe_not_found" xml:space="preserve">
     <value>Рецепт не знайдено</value>
   </data>
+  <data name="error.expense_not_found" xml:space="preserve">
+    <value>Витрату не знайдено</value>
+  </data>
+  <data name="error.expense_author_only" xml:space="preserve">
+    <value>Особисту витрату змінює лише автор</value>
+  </data>
+  <data name="error.budget_not_found" xml:space="preserve">
+    <value>Бюджет не знайдено</value>
+  </data>
 </root>

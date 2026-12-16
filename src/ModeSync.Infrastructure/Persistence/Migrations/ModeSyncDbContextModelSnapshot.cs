@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0025_Recipes";
+    public override string LastMigrationId => "0026_Expenses";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1505,6 +1505,406 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("zone_groups");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Money.Expense", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)")
+                    .HasColumnName("amount");
+
+                b.Property<Guid>("CategoryId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("category_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("currency");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("description");
+
+                b.Property<Guid?>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<Guid?>("PaidBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("paid_by");
+
+                b.Property<string>("RecurrenceRule")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("recurrence_rule");
+
+                b.Property<Guid?>("ShoppingListId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("shopping_list_id");
+
+                b.Property<DateOnly>("SpentAt")
+                    .HasColumnType("date")
+                    .HasColumnName("spent_at");
+
+                b.Property<string>("SplitMode")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("split_mode");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_expenses");
+
+                b.HasIndex("CategoryId")
+                    .HasDatabaseName("ix_expenses_category_id");
+
+                b.HasIndex("PaidBy")
+                    .HasDatabaseName("ix_expenses_paid_by");
+
+                b.HasIndex("ShoppingListId")
+                    .HasDatabaseName("ix_expenses_shopping_list_id");
+
+                b.HasIndex("LocationId", "SpentAt")
+                    .HasDatabaseName("ix_expenses_location_id_spent_at");
+
+                b.HasIndex("UserId", "SpentAt")
+                    .HasDatabaseName("ix_expenses_user_id_spent_at");
+
+                b.ToTable("expenses");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.ExpenseBudget", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)")
+                    .HasColumnName("amount");
+
+                b.Property<Guid>("CategoryId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("category_id");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("currency");
+
+                b.Property<Guid?>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Period")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("period");
+
+                b.Property<Guid?>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<int>("WarnAtPercent")
+                    .HasColumnType("integer")
+                    .HasColumnName("warn_at_percent");
+
+                b.HasKey("Id")
+                    .HasName("pk_expense_budgets");
+
+                b.HasIndex("CategoryId")
+                    .HasDatabaseName("ix_expense_budgets_category_id");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_expense_budgets_location_id");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_expense_budgets_user_id");
+
+                b.ToTable("expense_budgets");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.ExpenseCategory", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Code")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("code");
+
+                b.Property<string>("Color")
+                    .HasMaxLength(7)
+                    .HasColumnType("character varying(7)")
+                    .HasColumnName("color");
+
+                b.Property<string>("Icon")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("icon");
+
+                b.Property<Guid?>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("name");
+
+                b.Property<Guid?>("ParentId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("parent_id");
+
+                b.Property<Guid?>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_expense_categories");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_expense_categories_location_id");
+
+                b.HasIndex("ParentId")
+                    .HasDatabaseName("ix_expense_categories_parent_id");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_expense_categories_user_id");
+
+                b.ToTable("expense_categories");
+
+                b.HasData(
+                    new
+                    {
+                        Id = new Guid("0195a000-0000-7000-8000-000000000001"),
+                        Code = "groceries",
+                        Icon = "cart",
+                        Name = "Продукти"
+                    },
+                    new
+                    {
+                        Id = new Guid("0195a000-0000-7000-8000-000000000002"),
+                        Code = "utilities",
+                        Icon = "home",
+                        Name = "Комуналка"
+                    },
+                    new
+                    {
+                        Id = new Guid("0195a000-0000-7000-8000-000000000003"),
+                        Code = "electricity",
+                        Icon = "bolt",
+                        Name = "Світло",
+                        ParentId = new Guid("0195a000-0000-7000-8000-000000000002")
+                    },
+                    new
+                    {
+                        Id = new Guid("0195a000-0000-7000-8000-000000000004"),
+                        Code = "water",
+                        Icon = "droplet",
+                        Name = "Вода",
+                        ParentId = new Guid("0195a000-0000-7000-8000-000000000002")
+                    },
+                    new
+                    {
+                        Id = new Guid("0195a000-0000-7000-8000-000000000005"),
+                        Code = "gas",
+                        Icon = "flame",
+                        Name = "Газ",
+                        ParentId = new Guid("0195a000-0000-7000-8000-000000000002")
+                    },
+                    new
+                    {
+                        Id = new Guid("0195a000-0000-7000-8000-000000000006"),
+                        Code = "transport",
+                        Icon = "car",
+                        Name = "Транспорт"
+                    },
+                    new
+                    {
+                        Id = new Guid("0195a000-0000-7000-8000-000000000007"),
+                        Code = "fuel",
+                        Icon = "fuel",
+                        Name = "Паливо",
+                        ParentId = new Guid("0195a000-0000-7000-8000-000000000006")
+                    },
+                    new
+                    {
+                        Id = new Guid("0195a000-0000-7000-8000-000000000008"),
+                        Code = "car_service",
+                        Icon = "wrench",
+                        Name = "Обслуговування",
+                        ParentId = new Guid("0195a000-0000-7000-8000-000000000006")
+                    },
+                    new
+                    {
+                        Id = new Guid("0195a000-0000-7000-8000-000000000009"),
+                        Code = "household",
+                        Icon = "sofa",
+                        Name = "Дім"
+                    },
+                    new
+                    {
+                        Id = new Guid("0195a000-0000-7000-8000-00000000000a"),
+                        Code = "health",
+                        Icon = "heart",
+                        Name = "Здоров'я"
+                    },
+                    new
+                    {
+                        Id = new Guid("0195a000-0000-7000-8000-00000000000b"),
+                        Code = "leisure",
+                        Icon = "ticket",
+                        Name = "Розваги"
+                    },
+                    new
+                    {
+                        Id = new Guid("0195a000-0000-7000-8000-00000000000c"),
+                        Code = "gifts",
+                        Icon = "gift",
+                        Name = "Подарунки"
+                    },
+                    new
+                    {
+                        Id = new Guid("0195a000-0000-7000-8000-00000000000d"),
+                        Code = "other",
+                        Icon = "dots",
+                        Name = "Інше"
+                    });
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.ExpenseShare", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)")
+                    .HasColumnName("amount");
+
+                b.Property<Guid?>("DebtId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("debt_id");
+
+                b.Property<Guid>("ExpenseId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("expense_id");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_expense_shares");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_expense_shares_user_id");
+
+                b.HasIndex("ExpenseId", "UserId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_expense_shares_expense_id_user_id");
+
+                b.ToTable("expense_shares");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.ExpenseTag", b =>
+            {
+                b.Property<Guid>("ExpenseId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("expense_id");
+
+                b.Property<Guid>("TagId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tag_id");
+
+                b.HasKey("ExpenseId", "TagId")
+                    .HasName("pk_expense_tags");
+
+                b.HasIndex("TagId")
+                    .HasDatabaseName("ix_expense_tags_tag_id");
+
+                b.ToTable("expense_tags");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.Tag", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid?>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_tags");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_tags_location_id");
+
+                var index = b.HasIndex("UserId", "LocationId", "Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_tags_user_id_location_id_name");
+
+                NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
+
+                b.ToTable("tags");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Power.PowerScheduleChange", b =>
             {
                 b.Property<Guid>("Id")
@@ -2139,6 +2539,9 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("BoughtBy")
                     .HasDatabaseName("ix_shopping_items_bought_by");
 
+                b.HasIndex("ExpenseId")
+                    .HasDatabaseName("ix_shopping_items_expense_id");
+
                 b.HasIndex("LocationId")
                     .HasDatabaseName("ix_shopping_items_location_id");
 
@@ -2273,6 +2676,12 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("CreatedBy")
                     .HasDatabaseName("ix_shopping_lists_created_by");
+
+                b.HasIndex("DefaultCategoryId")
+                    .HasDatabaseName("ix_shopping_lists_default_category_id");
+
+                b.HasIndex("ExpenseId")
+                    .HasDatabaseName("ix_shopping_lists_expense_id");
 
                 b.HasIndex("LocationId")
                     .HasDatabaseName("ix_shopping_lists_location_id");
@@ -4745,6 +5154,129 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_zone_groups_locations_location_id");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Money.Expense", b =>
+            {
+                b.HasOne("ModeSync.Domain.Money.ExpenseCategory", null)
+                    .WithMany()
+                    .HasForeignKey("CategoryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_expenses_expense_categories_category_id");
+
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_expenses_locations_location_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("PaidBy")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_expenses_users_paid_by");
+
+                b.HasOne("ModeSync.Domain.Shopping.ShoppingList", null)
+                    .WithMany()
+                    .HasForeignKey("ShoppingListId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_expenses_shopping_lists_shopping_list_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_expenses_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.ExpenseBudget", b =>
+            {
+                b.HasOne("ModeSync.Domain.Money.ExpenseCategory", null)
+                    .WithMany()
+                    .HasForeignKey("CategoryId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_expense_budgets_expense_categories_category_id");
+
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .HasConstraintName("fk_expense_budgets_locations_location_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .HasConstraintName("fk_expense_budgets_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.ExpenseCategory", b =>
+            {
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .HasConstraintName("fk_expense_categories_locations_location_id");
+
+                b.HasOne("ModeSync.Domain.Money.ExpenseCategory", null)
+                    .WithMany()
+                    .HasForeignKey("ParentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_expense_categories_expense_categories_parent_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .HasConstraintName("fk_expense_categories_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.ExpenseShare", b =>
+            {
+                b.HasOne("ModeSync.Domain.Money.Expense", null)
+                    .WithMany("Shares")
+                    .HasForeignKey("ExpenseId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_expense_shares_expenses_expense_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_expense_shares_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.ExpenseTag", b =>
+            {
+                b.HasOne("ModeSync.Domain.Money.Expense", null)
+                    .WithMany("Tags")
+                    .HasForeignKey("ExpenseId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_expense_tags_expenses_expense_id");
+
+                b.HasOne("ModeSync.Domain.Money.Tag", null)
+                    .WithMany()
+                    .HasForeignKey("TagId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_expense_tags_tags_tag_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.Tag", b =>
+            {
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .HasConstraintName("fk_tags_locations_location_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_tags_users_user_id");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Power.PowerScheduleChange", b =>
             {
                 b.HasOne("ModeSync.Domain.Power.PowerSource", null)
@@ -4822,6 +5354,12 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.SetNull)
                     .HasConstraintName("fk_shopping_items_users_bought_by");
 
+                b.HasOne("ModeSync.Domain.Money.Expense", null)
+                    .WithMany()
+                    .HasForeignKey("ExpenseId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_shopping_items_expenses_expense_id");
+
                 b.HasOne("ModeSync.Domain.Shopping.ShoppingList", null)
                     .WithMany("Items")
                     .HasForeignKey("ListId")
@@ -4838,6 +5376,18 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_shopping_lists_users_created_by");
+
+                b.HasOne("ModeSync.Domain.Money.ExpenseCategory", null)
+                    .WithMany()
+                    .HasForeignKey("DefaultCategoryId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_shopping_lists_expense_categories_default_category_id");
+
+                b.HasOne("ModeSync.Domain.Money.Expense", null)
+                    .WithMany()
+                    .HasForeignKey("ExpenseId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_shopping_lists_expenses_expense_id");
 
                 b.HasOne("ModeSync.Domain.Locations.Location", null)
                     .WithMany()
@@ -5166,6 +5716,13 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ModeSync.Domain.Locations.Location", b =>
             {
                 b.Navigation("Zones");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Money.Expense", b =>
+            {
+                b.Navigation("Shares");
+
+                b.Navigation("Tags");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Recipes.Recipe", b =>

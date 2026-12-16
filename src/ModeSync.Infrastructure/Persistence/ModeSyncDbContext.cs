@@ -5,6 +5,7 @@ using ModeSync.Domain;
 using ModeSync.Domain.Admin;
 using ModeSync.Domain.Announcements;
 using ModeSync.Domain.Comments;
+using ModeSync.Domain.Money;
 using ModeSync.Domain.Recipes;
 using ModeSync.Domain.Shopping;
 using ModeSync.Domain.Alerts;
@@ -105,6 +106,18 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
     public DbSet<ShoppingList> ShoppingLists => Set<ShoppingList>();
 
     public DbSet<Recipe> Recipes => Set<Recipe>();
+
+    public DbSet<Expense> Expenses => Set<Expense>();
+
+    public DbSet<ExpenseCategory> ExpenseCategories => Set<ExpenseCategory>();
+
+    public DbSet<Tag> Tags => Set<Tag>();
+
+    public DbSet<ExpenseTag> ExpenseTags => Set<ExpenseTag>();
+
+    public DbSet<ExpenseBudget> ExpenseBudgets => Set<ExpenseBudget>();
+
+    public DbSet<ExpenseShare> ExpenseShares => Set<ExpenseShare>();
 
     public DbSet<ShoppingItem> ShoppingItems => Set<ShoppingItem>();
 
