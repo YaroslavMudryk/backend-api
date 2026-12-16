@@ -7318,6 +7318,61 @@
         ]
       }
     },
+    "/me/banners": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BannerResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/me/banners/{id}/dismiss": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/admin/users": {
       "get": {
         "tags": [
@@ -8019,6 +8074,136 @@
           }
         ]
       }
+    },
+    "/admin/banners": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SystemBanner"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BannerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemBanner"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/banners/{id}": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BannerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemBanner"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -8569,6 +8754,146 @@
           },
           "url": {
             "type": "string"
+          }
+        }
+      },
+      "BannerAudience": {
+        "enum": [
+          "ALL",
+          "REGION",
+          "ADMINS",
+          "WEB",
+          "MOBILE"
+        ]
+      },
+      "BannerLevel": {
+        "enum": [
+          "INFO",
+          "WARNING",
+          "ERROR",
+          "SUCCESS"
+        ]
+      },
+      "BannerRequest": {
+        "required": [
+          "level",
+          "text_uk",
+          "text_en",
+          "link_url",
+          "audience",
+          "region_code",
+          "starts_at",
+          "ends_at",
+          "dismissible",
+          "also_notify"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BannerLevel"
+              }
+            ]
+          },
+          "text_uk": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text_en": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "link_url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "audience": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BannerAudience"
+              }
+            ]
+          },
+          "region_code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "starts_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "dismissible": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "also_notify": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "BannerResponse": {
+        "required": [
+          "id",
+          "level",
+          "text",
+          "link_url",
+          "dismissible",
+          "ends_at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "level": {
+            "$ref": "#/components/schemas/BannerLevel"
+          },
+          "text": {
+            "type": "string"
+          },
+          "link_url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dismissible": {
+            "type": "boolean"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -15490,6 +15815,65 @@
           "MERGED",
           null
         ]
+      },
+      "SystemBanner": {
+        "required": [
+          "text_uk",
+          "text_en"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "level": {
+            "$ref": "#/components/schemas/BannerLevel"
+          },
+          "text_uk": {
+            "type": "string"
+          },
+          "text_en": {
+            "type": "string"
+          },
+          "link_url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "audience": {
+            "$ref": "#/components/schemas/BannerAudience"
+          },
+          "region_code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dismissible": {
+            "type": "boolean"
+          },
+          "also_notify": {
+            "type": "boolean"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "SystemRole": {
         "enum": [

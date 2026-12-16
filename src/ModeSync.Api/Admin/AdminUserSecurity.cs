@@ -75,6 +75,7 @@ public static class AdminUserSecurity
         c.Audit.Record("user.block", before, Status(user), reason, targetUserId: id);
         Admin(c, id, SecurityEventType.AccountBlocked, reason, new { request.Until, RevokedSessions = revoked });
         await c.Db.SaveChangesAsync(ct);
+        await c.Journal.NotifyAsync(ct);
         await transaction.CommitAsync(ct);
         return Status(user);
     }
@@ -90,6 +91,8 @@ public static class AdminUserSecurity
             c.Audit.Record("user.unblock", before, Status(user), reason, targetUserId: id);
             Admin(c, id, SecurityEventType.AccountUnblocked, reason);
             await c.Db.SaveChangesAsync(ct);
+            await c.Journal.NotifyAsync(ct);
+        await c.Journal.NotifyAsync(ct);
         }
 
         return Status(user);
@@ -103,6 +106,7 @@ public static class AdminUserSecurity
         c.Audit.Record("user.sessions.revoke_all", null, new { Count = count }, reason, targetUserId: id);
         Admin(c, id, SecurityEventType.AllSessionsRevoked, reason, new { Count = count });
         await c.Db.SaveChangesAsync(ct);
+        await c.Journal.NotifyAsync(ct);
         return Results.NoContent();
     }
 
@@ -115,6 +119,7 @@ public static class AdminUserSecurity
         c.Audit.Record("user.session.revoke", null, new { SessionId = sessionId }, reason, targetUserId: id);
         Admin(c, id, SecurityEventType.SessionRevoked, reason, new { DeviceName = session.CustomName ?? session.DeviceName }, sessionId);
         await c.Db.SaveChangesAsync(ct);
+        await c.Journal.NotifyAsync(ct);
         return Results.NoContent();
     }
 
@@ -138,6 +143,7 @@ public static class AdminUserSecurity
         c.Audit.Record("user.recovery_link.create", null, new { LinkId = link.Id, link.ExpiresAt, link.SentToEmail }, reason, targetUserId: id);
         Admin(c, id, SecurityEventType.RecoveryLinkCreated, reason, new { link.ExpiresAt });
         await c.Db.SaveChangesAsync(ct);
+        await c.Journal.NotifyAsync(ct);
         return new RecoveryLinkResponse(link.Id, token, link.ExpiresAt);
     }
 
@@ -149,6 +155,7 @@ public static class AdminUserSecurity
         link.RevokedAt = c.Time.GetUtcNow();
         c.Audit.Record("user.recovery_link.revoke", null, new { LinkId = linkId }, reason, targetUserId: link.UserId);
         await c.Db.SaveChangesAsync(ct);
+        await c.Journal.NotifyAsync(ct);
         return Results.NoContent();
     }
 
@@ -169,6 +176,7 @@ public static class AdminUserSecurity
         c.Audit.Record("user.identity.unlink", new { identity.Provider, identity.Email }, null, reason, targetUserId: id);
         Admin(c, id, SecurityEventType.IdentityUnlinked, reason, new { identity.Provider, identity.Email });
         await c.Db.SaveChangesAsync(ct);
+        await c.Journal.NotifyAsync(ct);
         return Results.NoContent();
     }
 
@@ -185,6 +193,7 @@ public static class AdminUserSecurity
         c.Audit.Record("user.settings.reset", null, new { Groups = groups.Distinct() }, reason, targetUserId: id);
         Admin(c, id, SecurityEventType.SettingsReset, reason, new { Groups = groups.Distinct() });
         await c.Db.SaveChangesAsync(ct);
+        await c.Journal.NotifyAsync(ct);
         return ProfileResponse.From(user);
     }
 

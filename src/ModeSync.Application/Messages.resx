@@ -330,4 +330,58 @@
   <data name="error.test_push_limit" xml:space="preserve">
     <value>Не більше 3 тестових сповіщень на годину</value>
   </data>
+  <data name="notify.new_sign_in" xml:space="preserve">
+    <value>Вхід з нового пристрою</value>
+  </data>
+  <data name="notify.new_sign_in_body" xml:space="preserve">
+    <value>{0}, {1}. Якщо це не ви — вийдіть з нього в «Моїх пристроях».</value>
+  </data>
+  <data name="notify.new_sign_in_body_no_city" xml:space="preserve">
+    <value>{0}. Якщо це не ви — вийдіть з нього в «Моїх пристроях».</value>
+  </data>
+  <data name="notify.account_blocked" xml:space="preserve">
+    <value>Ваш акаунт заблоковано</value>
+  </data>
+  <data name="notify.account_blocked_until" xml:space="preserve">
+    <value>Причина: {0}. Блокування діє до {1}.</value>
+  </data>
+  <data name="notify.account_blocked_forever" xml:space="preserve">
+    <value>Причина: {0}. Блокування безстрокове.</value>
+  </data>
+  <data name="notify.admin_action" xml:space="preserve">
+    <value>Адміністратор змінив ваш акаунт</value>
+  </data>
+  <data name="notify.admin.AccountUnblocked" xml:space="preserve">
+    <value>Акаунт розблоковано. Причина: {0}</value>
+  </data>
+  <data name="notify.admin.AllSessionsRevoked" xml:space="preserve">
+    <value>Усі сесії завершено. Причина: {0}</value>
+  </data>
+  <data name="notify.admin.SessionRevoked" xml:space="preserve">
+    <value>Одну з ваших сесій завершено. Причина: {0}</value>
+  </data>
+  <data name="notify.admin.RecoveryLinkCreated" xml:space="preserve">
+    <value>Створено посилання для відновлення доступу. Причина: {0}</value>
+  </data>
+  <data name="notify.admin.IdentityUnlinked" xml:space="preserve">
+    <value>Від акаунта відв'язано спосіб входу. Причина: {0}</value>
+  </data>
+  <data name="notify.admin.SettingsReset" xml:space="preserve">
+    <value>Налаштування скинуто. Причина: {0}</value>
+  </data>
+  <data name="notify.admin.SystemRoleChanged" xml:space="preserve">
+    <value>Вашу системну роль змінено. Причина: {0}</value>
+  </data>
+  <data name="notify.admin.DataExported" xml:space="preserve">
+    <value>Адміністратор експортував ваші дані. Причина: {0}</value>
+  </data>
+  <data name="notify.admin.SignOut" xml:space="preserve">
+    <value>Сесію завершено. Причина: {0}</value>
+  </data>
+  <data name="error.banner_not_found" xml:space="preserve">
+    <value>Банер не знайдено</value>
+  </data>
+  <data name="error.banner_not_dismissible" xml:space="preserve">
+    <value>Цей банер не можна закрити</value>
+  </data>
 </root>

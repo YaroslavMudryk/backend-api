@@ -330,4 +330,58 @@
   <data name="error.test_push_limit" xml:space="preserve">
     <value>No more than 3 test notifications per hour</value>
   </data>
+  <data name="notify.new_sign_in" xml:space="preserve">
+    <value>New sign-in</value>
+  </data>
+  <data name="notify.new_sign_in_body" xml:space="preserve">
+    <value>{0}, {1}. If it was not you, sign it out in My devices.</value>
+  </data>
+  <data name="notify.new_sign_in_body_no_city" xml:space="preserve">
+    <value>{0}. If it was not you, sign it out in My devices.</value>
+  </data>
+  <data name="notify.account_blocked" xml:space="preserve">
+    <value>Your account was blocked</value>
+  </data>
+  <data name="notify.account_blocked_until" xml:space="preserve">
+    <value>Reason: {0}. The block lasts until {1}.</value>
+  </data>
+  <data name="notify.account_blocked_forever" xml:space="preserve">
+    <value>Reason: {0}. The block has no end date.</value>
+  </data>
+  <data name="notify.admin_action" xml:space="preserve">
+    <value>An administrator changed your account</value>
+  </data>
+  <data name="notify.admin.AccountUnblocked" xml:space="preserve">
+    <value>Your account was unblocked. Reason: {0}</value>
+  </data>
+  <data name="notify.admin.AllSessionsRevoked" xml:space="preserve">
+    <value>All sessions were signed out. Reason: {0}</value>
+  </data>
+  <data name="notify.admin.SessionRevoked" xml:space="preserve">
+    <value>One of your sessions was signed out. Reason: {0}</value>
+  </data>
+  <data name="notify.admin.RecoveryLinkCreated" xml:space="preserve">
+    <value>An account recovery link was created. Reason: {0}</value>
+  </data>
+  <data name="notify.admin.IdentityUnlinked" xml:space="preserve">
+    <value>A sign-in method was unlinked. Reason: {0}</value>
+  </data>
+  <data name="notify.admin.SettingsReset" xml:space="preserve">
+    <value>Your settings were reset. Reason: {0}</value>
+  </data>
+  <data name="notify.admin.SystemRoleChanged" xml:space="preserve">
+    <value>Your system role changed. Reason: {0}</value>
+  </data>
+  <data name="notify.admin.DataExported" xml:space="preserve">
+    <value>An administrator exported your data. Reason: {0}</value>
+  </data>
+  <data name="notify.admin.SignOut" xml:space="preserve">
+    <value>A session was signed out. Reason: {0}</value>
+  </data>
+  <data name="error.banner_not_found" xml:space="preserve">
+    <value>Banner not found</value>
+  </data>
+  <data name="error.banner_not_dismissible" xml:space="preserve">
+    <value>This banner cannot be dismissed</value>
+  </data>
 </root>

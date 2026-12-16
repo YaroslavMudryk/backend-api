@@ -92,6 +92,7 @@ public static class AdminUsers
             journal.Record(user.Id, SecurityEventType.SystemRoleChanged,
                 details: new { From = before.SystemRole, To = role }, actor: SecurityActor.Admin, actorId: currentUser.UserId, reason: request.Reason);
             await db.SaveChangesAsync(ct);
+            await journal.NotifyAsync(ct);
         }
 
         await transaction.CommitAsync(ct);

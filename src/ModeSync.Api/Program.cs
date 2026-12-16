@@ -174,11 +174,13 @@ public class Program
         api.MapDebtEndpoints();
         api.MapCalendarEndpoints();
         api.MapNotificationEndpoints();
+        api.MapBannerEndpoints();
         var admin = api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy);
         admin.MapAdminUsers();
         admin.MapAdminUserSecurity();
         admin.MapAdminIntegrations();
         admin.MapAdminNotifications();
+        admin.MapAdminBanners();
 
         await app.RunAsync();
     }

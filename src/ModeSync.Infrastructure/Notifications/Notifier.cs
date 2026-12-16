@@ -8,10 +8,11 @@ namespace ModeSync.Infrastructure.Notifications;
 
 /// <param name="Title">Текст або <c>@ключ</c> перекладу.</param>
 /// <param name="DedupKey">Подія-джерело: те саме для того самого користувача протягом 60 с — одне сповіщення.</param>
+/// <param name="Args">Аргументи для <c>@ключа</c> заголовка й тексту (<c>{0}</c>, <c>{1}</c>…).</param>
 /// <param name="ListLocations">Додати до заголовка назви локацій користувача («Тривога: Квартира, Батьки»).</param>
 public sealed record NotificationDraft(
     string TypeKey, string Title, string? Body = null, string? TargetType = null, Guid? TargetId = null, string? DedupKey = null,
-    bool ForceInQuietHours = false, bool ListLocations = false);
+    bool ForceInQuietHours = false, bool ListLocations = false, object[]? Args = null);
 
 public readonly record struct Recipient(Guid UserId, Guid? LocationId = null);
 
@@ -61,8 +62,8 @@ public static class Notifier
                 UserId = userId,
                 TypeKey = type.Key,
                 LocationId = locations.Count == 1 ? locations[0] : null,
-                Title = draft.ListLocations && listed.Count > 0 ? $"{Text(draft.Title, users[userId].Language)}: {string.Join(", ", listed)}" : Text(draft.Title, users[userId].Language),
-                Body = draft.Body is null ? null : Text(draft.Body, users[userId].Language),
+                Title = draft.ListLocations && listed.Count > 0 ? $"{Text(draft.Title, users[userId].Language, draft.Args)}: {string.Join(", ", listed)}" : Text(draft.Title, users[userId].Language, draft.Args),
+                Body = draft.Body is null ? null : Text(draft.Body, users[userId].Language, draft.Args),
                 TargetType = draft.TargetType,
                 TargetId = draft.TargetId,
                 GroupKey = draft.DedupKey ?? type.Key,
@@ -131,7 +132,7 @@ public static class Notifier
     }
 
     /// <summary>Текст, що починається з <c>@</c>, — ключ перекладу: кожен отримує його своєю мовою.</summary>
-    private static string Text(string value, string language) => value.StartsWith('@') ? Messages.Text(value[1..], language) : value;
+    private static string Text(string value, string language, object[]? args) => value.StartsWith('@') ? Messages.Text(value[1..], language, args ?? []) : value;
 
     private static void Add(ModeSyncDbContext db, Notification n, string channel, Guid? session, Outcome outcome) =>
         db.NotificationDeliveries.Add(new NotificationDelivery

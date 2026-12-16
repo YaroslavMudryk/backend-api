@@ -60,3 +60,64 @@ public class DeviceToken
 
     public DateTimeOffset LastSeenAt { get; set; }
 }
+
+public enum BannerLevel
+{
+    Info,
+    Warning,
+    Error,
+    Success,
+}
+
+public enum BannerAudience
+{
+    All,
+    Region,
+    Admins,
+    Web,
+    Mobile,
+}
+
+/// <summary>Системний банер адміна: показується своїй аудиторії у своєму періоді.</summary>
+public class SystemBanner
+{
+    public const int TextMaxLength = 500;
+
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    public BannerLevel Level { get; set; }
+
+    public required string TextUk { get; set; }
+
+    public required string TextEn { get; set; }
+
+    public string? LinkUrl { get; set; }
+
+    public BannerAudience Audience { get; set; }
+
+    /// <summary>Для <see cref="BannerAudience.Region"/>: регіон локації користувача.</summary>
+    public string? RegionCode { get; set; }
+
+    public DateTimeOffset StartsAt { get; set; }
+
+    public DateTimeOffset EndsAt { get; set; }
+
+    public bool Dismissible { get; set; } = true;
+
+    /// <summary>Ще й системне сповіщення аудиторії в момент створення.</summary>
+    public bool AlsoNotify { get; set; }
+
+    public Guid CreatedBy { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+public class SystemBannerDismissal
+{
+    public Guid BannerId { get; set; }
+
+    public Guid UserId { get; set; }
+
+    public DateTimeOffset DismissedAt { get; set; }
+}
+

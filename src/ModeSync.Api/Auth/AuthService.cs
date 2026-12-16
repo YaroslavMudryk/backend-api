@@ -67,6 +67,7 @@ public sealed class AuthService(
             newSignIn is null ? null : new { New = newSignIn });
         var pair = tokens.Issue(identity.User, session);
         await db.SaveChangesAsync(ct);
+        await journal.NotifyAsync(ct);
         return pair;
     }
 

@@ -56,6 +56,31 @@ internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notif
     }
 }
 
+internal sealed class SystemBannerConfiguration : IEntityTypeConfiguration<SystemBanner>
+{
+    public void Configure(EntityTypeBuilder<SystemBanner> builder)
+    {
+        builder.HasOne<User>().WithMany().HasForeignKey(b => b.CreatedBy).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(b => b.Level).HasMaxLength(10);
+        builder.Property(b => b.Audience).HasMaxLength(10);
+        builder.Property(b => b.TextUk).HasMaxLength(SystemBanner.TextMaxLength);
+        builder.Property(b => b.TextEn).HasMaxLength(SystemBanner.TextMaxLength);
+        builder.Property(b => b.LinkUrl).HasMaxLength(2000);
+        builder.Property(b => b.RegionCode).HasMaxLength(20);
+        builder.HasIndex(b => b.EndsAt);
+    }
+}
+
+internal sealed class SystemBannerDismissalConfiguration : IEntityTypeConfiguration<SystemBannerDismissal>
+{
+    public void Configure(EntityTypeBuilder<SystemBannerDismissal> builder)
+    {
+        builder.HasKey(d => new { d.BannerId, d.UserId });
+        builder.HasOne<SystemBanner>().WithMany().HasForeignKey(d => d.BannerId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<User>().WithMany().HasForeignKey(d => d.UserId);
+    }
+}
+
 internal sealed class DeviceTokenConfiguration : IEntityTypeConfiguration<DeviceToken>
 {
     public void Configure(EntityTypeBuilder<DeviceToken> builder)

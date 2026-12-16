@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0030_DeviceTokens";
+    public override string LastMigrationId => "0031_Banners";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3136,6 +3136,105 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                         IsAlert = false,
                         Policy = "Optional"
                     });
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.SystemBanner", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<bool>("AlsoNotify")
+                    .HasColumnType("boolean")
+                    .HasColumnName("also_notify");
+
+                b.Property<string>("Audience")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("audience");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<bool>("Dismissible")
+                    .HasColumnType("boolean")
+                    .HasColumnName("dismissible");
+
+                b.Property<DateTimeOffset>("EndsAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("ends_at");
+
+                b.Property<string>("Level")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("level");
+
+                b.Property<string>("LinkUrl")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("link_url");
+
+                b.Property<string>("RegionCode")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("region_code");
+
+                b.Property<DateTimeOffset>("StartsAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("starts_at");
+
+                b.Property<string>("TextEn")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("text_en");
+
+                b.Property<string>("TextUk")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("text_uk");
+
+                b.HasKey("Id")
+                    .HasName("pk_system_banners");
+
+                b.HasIndex("CreatedBy")
+                    .HasDatabaseName("ix_system_banners_created_by");
+
+                b.HasIndex("EndsAt")
+                    .HasDatabaseName("ix_system_banners_ends_at");
+
+                b.ToTable("system_banners");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.SystemBannerDismissal", b =>
+            {
+                b.Property<Guid>("BannerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("banner_id");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<DateTimeOffset>("DismissedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("dismissed_at");
+
+                b.HasKey("BannerId", "UserId")
+                    .HasName("pk_system_banner_dismissals");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_system_banner_dismissals_user_id");
+
+                b.ToTable("system_banner_dismissals");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Notifications.UserNotificationSettings", b =>
@@ -6781,6 +6880,33 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("OwnerUserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .HasConstraintName("fk_notification_presets_users_owner_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.SystemBanner", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedBy")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_system_banners_users_created_by");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.SystemBannerDismissal", b =>
+            {
+                b.HasOne("ModeSync.Domain.Notifications.SystemBanner", null)
+                    .WithMany()
+                    .HasForeignKey("BannerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_system_banner_dismissals_system_banners_banner_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_system_banner_dismissals_users_user_id");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Notifications.UserNotificationSettings", b =>

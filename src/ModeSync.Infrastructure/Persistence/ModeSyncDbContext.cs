@@ -141,6 +141,10 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
 
     public DbSet<DeviceToken> DeviceTokens => Set<DeviceToken>();
 
+    public DbSet<SystemBanner> SystemBanners => Set<SystemBanner>();
+
+    public DbSet<SystemBannerDismissal> SystemBannerDismissals => Set<SystemBannerDismissal>();
+
     public DbSet<Debt> Debts => Set<Debt>();
 
     public DbSet<DebtPayment> DebtPayments => Set<DebtPayment>();
