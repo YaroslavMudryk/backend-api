@@ -22,5 +22,5 @@ internal sealed class AuditLog(ModeSyncDbContext db, CurrentUser currentUser, Ti
         });
     }
 
-    private static string? Json(object? value) => value is null ? null : JsonSerializer.Serialize(value, JsonSerializerOptions.Web);
+    private static string? Json(object? value) => value is null ? null : JsonSerializer.Serialize(value, JsonDefaults.Options);
 }

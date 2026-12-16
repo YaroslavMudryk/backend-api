@@ -57,4 +57,10 @@
   <data name="error.identity_not_found" xml:space="preserve">
     <value>Спосіб входу не знайдено</value>
   </data>
+  <data name="error.last_admin" xml:space="preserve">
+    <value>Не можна зняти роль з останнього адміністратора</value>
+  </data>
+  <data name="error.user_not_found" xml:space="preserve">
+    <value>Користувача не знайдено</value>
+  </data>
 </root>

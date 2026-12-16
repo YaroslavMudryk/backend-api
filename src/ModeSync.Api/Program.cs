@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using ModeSync.Api.Admin;
 using ModeSync.Api.Auth;
 using ModeSync.Api.Errors;
 using ModeSync.Api.Health;
@@ -44,6 +45,7 @@ public class Program
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddJobs(builder.Configuration);
         builder.Services.AddApiAuth(builder.Configuration, builder.Environment);
+        builder.Services.AddAdminAccess();
         builder.Services.AddHttpContextAccessor();
         // JSON API: snake_case полів і перелічень (access_token, "GOOGLE"), як у modesync.md.
         builder.Services.ConfigureHttpJsonOptions(options =>
@@ -100,6 +102,7 @@ public class Program
         // Усі ендпоінти API закриті за замовчуванням; відкриті позначаються AllowAnonymous.
         var api = app.MapGroup("").RequireAuthorization();
         api.MapAuthEndpoints();
+        api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy).MapAdminUsers();
 
         await app.RunAsync();
     }

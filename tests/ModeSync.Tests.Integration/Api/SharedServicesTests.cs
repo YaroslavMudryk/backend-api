@@ -84,8 +84,8 @@ public sealed class SharedServicesTests(Containers containers) : IDisposable
         Assert.Equal(targetUserId, entry.TargetUserId);
         Assert.Equal("quiet_hours", entry.TargetRef);
         Assert.Equal("user request", entry.Reason);
-        Assert.Equal("22:00", JsonElement.Parse(entry.Before!).GetProperty("quietHoursStart").GetString());
-        Assert.Equal("23:00", JsonElement.Parse(entry.After!).GetProperty("quietHoursStart").GetString());
+        Assert.Equal("22:00", JsonElement.Parse(entry.Before!).GetProperty("quiet_hours_start").GetString());
+        Assert.Equal("23:00", JsonElement.Parse(entry.After!).GetProperty("quiet_hours_start").GetString());
         Assert.True(entry.CreatedAt > DateTimeOffset.UtcNow.AddMinutes(-1));
     }
 

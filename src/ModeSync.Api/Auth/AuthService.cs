@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Api.Localization;
 using ModeSync.Application;
@@ -9,6 +8,7 @@ namespace ModeSync.Api.Auth;
 
 public sealed class AuthService(
     ModeSyncDbContext db,
+    IConfiguration configuration,
     GoogleIdTokenValidator google,
     TokenIssuer tokens,
     CurrentUser currentUser,
@@ -51,12 +51,33 @@ public sealed class AuthService(
 
         identity.Email = account.Email;
         identity.LastUsedAt = now;
+        await BootstrapAdminAsync(identity.User, ct);
 
         var session = db.UserSessions.Add(new UserSession { UserId = identity.User.Id, CreatedAt = now, LastActiveAt = now }).Entity;
         Event(identity.User.Id, SecurityEventType.SignIn, session.Id);
         var pair = tokens.Issue(identity.User, session);
         await db.SaveChangesAsync(ct);
         return pair;
+    }
+
+    /// <summary>
+    /// Перший адмін: користувач з <c>Bootstrap:AdminEmail</c> (змінна <c>BOOTSTRAP_ADMIN_EMAIL</c>) стає адміном при вході,
+    /// поки в системі немає жодного адміна. Далі ролями керують адміни.
+    /// </summary>
+    private async Task BootstrapAdminAsync(User user, CancellationToken ct)
+    {
+        var email = configuration["Bootstrap:AdminEmail"];
+        if (user.SystemRole == SystemRole.Admin
+            || string.IsNullOrWhiteSpace(email)
+            || !string.Equals(email.Trim(), user.Email, StringComparison.OrdinalIgnoreCase)
+            || await db.Users.AnyAsync(u => u.SystemRole == SystemRole.Admin, ct))
+        {
+            return;
+        }
+
+        user.SystemRole = SystemRole.Admin;
+        db.SecurityEvents.Record(time.GetUtcNow(), user.Id, SecurityEventType.SystemRoleChanged,
+            details: new { From = SystemRole.User, To = SystemRole.Admin, Source = "bootstrap" }, actor: SecurityActor.System);
     }
 
     /// <summary>Ротація: старий токен стає використаним, видається новий. Повторне використання відкликає сесію.</summary>
@@ -122,16 +143,7 @@ public sealed class AuthService(
     }
 
     private void Event(Guid userId, SecurityEventType type, Guid? sessionId, object? details = null, SecurityActor actor = SecurityActor.User) =>
-        db.SecurityEvents.Add(new SecurityEvent
-        {
-            UserId = userId,
-            Type = type,
-            Actor = actor,
-            ActorId = actor == SecurityActor.User ? userId : null,
-            SessionId = sessionId,
-            Details = details is null ? null : JsonSerializer.Serialize(details),
-            CreatedAt = time.GetUtcNow(),
-        });
+        db.SecurityEvents.Record(time.GetUtcNow(), userId, type, sessionId, details, actor);
 
     private static AppException InvalidRefreshToken() => new(ErrorKind.Unauthorized, "invalid_refresh_token");
 }

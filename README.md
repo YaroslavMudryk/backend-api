@@ -127,6 +127,11 @@ Quartz.NET з AdoJobStore у PostgreSQL (схема `quartz`, таблиці с�
 - Налаштування: `Auth:Jwt:SigningKey` (обов'язковий, щонайменше 32 символи; ключ `dev-only…` з прикладу працює лише в Development) і `Auth:Google:ClientIds` (client id вебу, Android та iOS з Google Cloud Console). У docker compose: `JWT_SIGNING_KEY` і `GOOGLE_CLIENT_ID` у `.env`.
 - JSON API — snake_case для полів і значень переліків (`access_token`, `"GOOGLE"`).
 
+## Адміни
+
+- Перший адмін: користувач з email `BOOTSTRAP_ADMIN_EMAIL` (`Bootstrap:AdminEmail`) отримує роль `ADMIN` при вході, поки в системі немає жодного адміна. Далі ролі змінюють адміни: `PATCH /admin/users/{id}/system-role` з `role` і обов'язковим `reason`; останнього адміна понизити не можна (`409 last_admin`). Кожна зміна пишеться в `admin_audit_logs` і журнал безпеки користувача.
+- Усі `/admin/*` додаються в групу з політикою `AdminOnly`; тест перевіряє, що жоден ендпоінт `/admin` її не оминає. Роль перевіряється в БД на кожному запиті, тож знятий адмін втрачає доступ одразу.
+
 ## Мова, аудит, стан сервісу
 
 - **Тексти для користувача** лише з ресурсів `src/ModeSync.Application/Messages.resx` (українська) і `Messages.en.resx` (англійська), через `IStringLocalizer<Messages>`. Мова запиту: мова з профілю → `Accept-Language` → `uk`. Тест падає, якщо ключ є лише в одній мові. Заголовок (`title`) помилок береться з ключа `error.<error_code>`, а якщо його немає — із загального для статусу.

@@ -57,4 +57,10 @@
   <data name="error.identity_not_found" xml:space="preserve">
     <value>Sign-in method not found</value>
   </data>
+  <data name="error.last_admin" xml:space="preserve">
+    <value>You cannot remove the role from the last administrator</value>
+  </data>
+  <data name="error.user_not_found" xml:space="preserve">
+    <value>User not found</value>
+  </data>
 </root>
