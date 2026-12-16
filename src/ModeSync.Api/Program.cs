@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Api.Errors;
+using ModeSync.Api.Health;
+using ModeSync.Api.Localization;
 using ModeSync.Api.Logging;
 using ModeSync.Api.RateLimiting;
 using ModeSync.Application;
@@ -33,6 +35,8 @@ public class Program
         }, preserveStaticLogger: true);
 
         builder.Services.AddApiProblemDetails();
+        builder.Services.AddApiLocalization();
+        builder.Services.AddApiHealthChecks();
         builder.Services.AddApiRateLimiting(builder.Configuration);
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddJobs(builder.Configuration);
@@ -69,6 +73,8 @@ public class Program
         });
         app.UseExceptionHandler();
         app.UseStatusCodePages();
+        // Мова береться з профілю, тож після автентифікації (етап 1); ліміти — після неї, щоб 429 був мовою запиту.
+        app.UseRequestLocalization();
         app.UseRateLimiter();
 
         if (app.Environment.IsDevelopment())
@@ -78,6 +84,7 @@ public class Program
         }
 
         app.UseAuthorization();
+        app.MapApiHealthChecks();
 
         await app.RunAsync();
     }

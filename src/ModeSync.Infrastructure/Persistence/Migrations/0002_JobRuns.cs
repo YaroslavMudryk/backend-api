@@ -8,7 +8,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ModeSync.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261216152930_JobRuns : Migration
+public partial class _0002_JobRuns : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

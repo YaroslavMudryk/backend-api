@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ModeSync.Application;
@@ -14,9 +15,10 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<CurrentUser>();
         services.AddScoped<EntityStampInterceptor>();
+        services.AddScoped<IAuditLog, AuditLog>();
         services.AddDbContext<ModeSyncDbContext>((sp, options) => options
             .UseNpgsql(configuration.GetConnectionString("Postgres"))
-            .UseSnakeCaseNamingConvention()
+            .UseModeSyncConventions()
             .AddInterceptors(sp.GetRequiredService<EntityStampInterceptor>()));
 
         // Підключення ліниве й переживає недоступність Redis: клієнт перепідключається сам.
@@ -29,4 +31,9 @@ public static class DependencyInjection
 
         return services;
     }
+
+    /// <summary>Спільні налаштування контексту: snake_case і нумеровані міграції (<c>0001_Initial</c>).</summary>
+    public static DbContextOptionsBuilder UseModeSyncConventions(this DbContextOptionsBuilder options) => options
+        .UseSnakeCaseNamingConvention()
+        .ReplaceService<IMigrationsIdGenerator, NumberedMigrationsIdGenerator>();
 }

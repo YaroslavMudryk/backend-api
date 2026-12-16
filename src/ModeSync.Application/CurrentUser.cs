@@ -8,6 +8,9 @@ public sealed class CurrentUser
 {
     public Guid? UserId { get; set; }
 
+    /// <summary>Мова з профілю (<c>uk</c> / <c>en</c>); має пріоритет над <c>Accept-Language</c>.</summary>
+    public string? Language { get; set; }
+
     /// <summary>Локації, учасником яких є користувач. Лише їхні дані проходять фільтр запитів.</summary>
     public IReadOnlyCollection<Guid> LocationIds { get; set; } = [];
 }

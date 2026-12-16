@@ -16,7 +16,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216152930_JobRuns";
+    public override string LastMigrationId => "0003_AdminAuditLog";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,64 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("ModeSync.Domain.Admin.AdminAuditLog", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("action");
+
+                b.Property<Guid>("AdminId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("admin_id");
+
+                b.Property<string>("After")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("after");
+
+                b.Property<string>("Before")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("before");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("reason");
+
+                b.Property<string>("TargetRef")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("target_ref");
+
+                b.Property<Guid?>("TargetUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("target_user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_admin_audit_logs");
+
+                b.HasIndex("Action", "CreatedAt")
+                    .HasDatabaseName("ix_admin_audit_logs_action_created_at");
+
+                b.HasIndex("AdminId", "CreatedAt")
+                    .HasDatabaseName("ix_admin_audit_logs_admin_id_created_at");
+
+                b.HasIndex("TargetUserId", "CreatedAt")
+                    .HasDatabaseName("ix_admin_audit_logs_target_user_id_created_at");
+
+                b.ToTable("admin_audit_logs");
+            });
 
         modelBuilder.Entity("ModeSync.Domain.Jobs.JobDailyStat", b =>
             {

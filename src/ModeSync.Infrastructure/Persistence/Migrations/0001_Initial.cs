@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ModeSync.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261216151937_Initial : Migration
+public partial class _0001_Initial : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

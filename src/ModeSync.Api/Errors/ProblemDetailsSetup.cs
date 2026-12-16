@@ -1,12 +1,16 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+using ModeSync.Api.Localization;
 using ModeSync.Application;
 
 namespace ModeSync.Api.Errors;
 
 /// <summary>
 /// Усі помилки API — Problem Details (RFC 9457) з <c>error_code</c> і <c>correlation_id</c>.
+/// <c>title</c> — текст з ресурсів <c>error.{error_code}</c> (або загальний для статусу) мовою запиту.
 /// </summary>
 public static class ProblemDetailsSetup
 {
@@ -17,11 +21,22 @@ public static class ProblemDetailsSetup
         {
             var problem = context.ProblemDetails;
             problem.Extensions.TryAdd("error_code", DefaultErrorCode(problem.Status));
+            // Свій текст для коду помилки, якщо він є в ресурсах, інакше загальний для статусу.
+            problem.Title = Title(context.HttpContext, problem.Extensions["error_code"]?.ToString())
+                ?? Title(context.HttpContext, DefaultErrorCode(problem.Status));
             problem.Extensions["correlation_id"] = context.HttpContext.TraceIdentifier;
             problem.Extensions.Remove("traceId");
             problem.Extensions.Remove("requestId");
         });
         return services;
+    }
+
+    private static string? Title(HttpContext context, string? errorCode)
+    {
+        // Помилка може писатися вже після виходу з RequestLocalization middleware, тож мову беремо з запиту явно.
+        CultureInfo.CurrentUICulture = LocalizationSetup.UiCulture(context);
+        var title = context.RequestServices.GetRequiredService<IStringLocalizer<Messages>>()["error." + errorCode];
+        return title.ResourceNotFound ? null : title.Value;
     }
 
     public static string DefaultErrorCode(int? status) => status switch

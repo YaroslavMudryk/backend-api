@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Application;
 using ModeSync.Domain;
+using ModeSync.Infrastructure;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Tests.Unit.Persistence;
@@ -85,7 +86,7 @@ public class EntityStampInterceptorTests
     {
         var time = new FixedTime { Now = T0 };
         var user = new CurrentUser { UserId = Guid.CreateVersion7() };
-        var options = new DbContextOptionsBuilder().UseNpgsql("Host=unused").UseSnakeCaseNamingConvention().Options;
+        var options = new DbContextOptionsBuilder().UseNpgsql("Host=unused").UseModeSyncConventions().Options;
         return (new NoteDbContext(options, user), new EntityStampInterceptor(time, user), time);
     }
 

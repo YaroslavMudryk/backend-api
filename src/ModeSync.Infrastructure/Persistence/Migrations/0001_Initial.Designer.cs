@@ -11,8 +11,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ModeSync.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(ModeSyncDbContext))]
-[Migration("20261216151937_Initial")]
-partial class _20261216151937_Initial
+[Migration("0001_Initial")]
+partial class _0001_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

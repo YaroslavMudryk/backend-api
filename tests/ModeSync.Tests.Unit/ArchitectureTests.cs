@@ -1,4 +1,7 @@
+using System.Globalization;
+using System.Reflection;
 using System.Xml.Linq;
+using Microsoft.EntityFrameworkCore.Migrations;
 using ModeSync.Jobs;
 using Quartz;
 
@@ -54,6 +57,20 @@ public class ArchitectureTests
             .Select(t => t.FullName);
 
         Assert.Empty(untracked);
+    }
+
+    [Fact]
+    public void Migrations_are_numbered_in_order()
+    {
+        var ids = typeof(ModeSync.Infrastructure.Persistence.ModeSyncDbContext).Assembly.GetTypes()
+            .Select(t => t.GetCustomAttribute<MigrationAttribute>()?.Id)
+            .OfType<string>()
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.NotEmpty(ids);
+        Assert.All(ids, id => Assert.Matches(@"^\d{4}_[A-Za-z0-9]+$", id));
+        Assert.Equal(Enumerable.Range(1, ids.Count), ids.Select(id => int.Parse(id[..4], CultureInfo.InvariantCulture)));
     }
 
     internal static string RepoRoot()

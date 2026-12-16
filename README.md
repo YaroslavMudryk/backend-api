@@ -66,6 +66,7 @@ API ModeSync: ASP.NET Core (.NET 11), PostgreSQL + EF Core, Redis, Quartz.NET.
 - Сутності локації реалізують `ILocationScoped`: глобальний фільтр `location` пропускає лише локації поточного користувача (`CurrentUser.LocationIds`). Фільтр `soft_delete` ховає видалені записи. Обхід — `IgnoreQueryFilters([ModeSyncDbContext.LocationFilter])`, лише в адмінських і фонових задачах.
 - Назви в БД — snake_case, час — `timestamptz` (`DateTimeOffset`), гроші — `numeric(18,2)` плюс поле валюти.
 - API застосовує міграції при старті.
+- **Міграції нумеруються по порядку:** `0001_Initial`, `0002_JobRuns`, `0003_AdminAuditLog`… Номер дає сам `dotnet ef migrations add <Назва>` (`NumberedMigrationsIdGenerator`), вручну його писати не треба. Чотири цифри з нулями попереду потрібні, бо EF упорядковує міграції порівнянням рядків. Архітектурний тест перевіряє, що номери йдуть підряд без пропусків.
 
 Інструмент `dotnet-ef` закріплено в `dotnet-tools.json`, перед першим використанням виконай `dotnet tool restore`.
 
@@ -74,7 +75,7 @@ API ModeSync: ASP.NET Core (.NET 11), PostgreSQL + EF Core, Redis, Quartz.NET.
 dotnet ef migrations add <Назва> --project src/ModeSync.Infrastructure --startup-project src/ModeSync.Api --output-dir Persistence/Migrations
 # застосувати до локальної БД
 dotnet ef database update --project src/ModeSync.Infrastructure --startup-project src/ModeSync.Api
-# відкотити до попередньої міграції
+# відкотити до попередньої міграції (наприклад 0002_JobRuns)
 dotnet ef database update <ПопередняМіграція> --project src/ModeSync.Infrastructure --startup-project src/ModeSync.Api
 ```
 
@@ -97,6 +98,12 @@ Quartz.NET з AdoJobStore у PostgreSQL (схема `quartz`, таблиці с�
 - Перевищення — `429` з `Retry-After` і Problem Details (`error_code: rate_limited`).
 - Якщо Redis недоступний, ліміти тимчасово не діють, а в лог іде попередження.
 - Міграції при старті виконуються під `pg_advisory_lock`, тож кілька інстансів, що стартують разом, не заважають одне одному.
+
+## Мова, аудит, стан сервісу
+
+- **Тексти для користувача** лише з ресурсів `src/ModeSync.Application/Messages.resx` (українська) і `Messages.en.resx` (англійська), через `IStringLocalizer<Messages>`. Мова запиту: мова з профілю → `Accept-Language` → `uk`. Тест падає, якщо ключ є лише в одній мові. Заголовок (`title`) помилок береться з ключа `error.<error_code>`, а якщо його немає — із загального для статусу.
+- **Аудит дій адміна:** `IAuditLog.Record(action, before, after, reason, targetUserId, targetRef)` додає запис `admin_audit_logs` у той самий `SaveChanges`, що й саму зміну. Автор — поточний користувач.
+- **Стан сервісу:** `GET /health` — процес живий (без перевірок); `GET /health/ready` — PostgreSQL, Redis і Quartz, `503`, якщо хоч один недоступний, з JSON по кожній перевірці.
 
 ## Домовленості
 

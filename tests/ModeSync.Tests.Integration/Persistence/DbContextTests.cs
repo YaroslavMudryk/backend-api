@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using ModeSync.Application;
 using ModeSync.Domain;
+using ModeSync.Infrastructure;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Tests.Integration.Persistence;
@@ -101,7 +102,7 @@ public class DbContextTests(Containers containers)
     private DbContextOptions Options(string database, CurrentUser? user = null) =>
         new DbContextOptionsBuilder()
             .UseNpgsql(containers.ConnectionString(database))
-            .UseSnakeCaseNamingConvention()
+            .UseModeSyncConventions()
             .AddInterceptors(new EntityStampInterceptor(TimeProvider.System, user ?? new CurrentUser()))
             .Options;
 }

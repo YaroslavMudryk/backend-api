@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="error.bad_request" xml:space="preserve">
+    <value>Bad request</value>
+  </data>
+  <data name="error.unauthorized" xml:space="preserve">
+    <value>Sign-in required</value>
+  </data>
+  <data name="error.forbidden" xml:space="preserve">
+    <value>Not enough permissions</value>
+  </data>
+  <data name="error.not_found" xml:space="preserve">
+    <value>Not found</value>
+  </data>
+  <data name="error.method_not_allowed" xml:space="preserve">
+    <value>Method not allowed</value>
+  </data>
+  <data name="error.conflict" xml:space="preserve">
+    <value>Data conflict</value>
+  </data>
+  <data name="error.version_conflict" xml:space="preserve">
+    <value>Someone else has already changed this record. Refresh and try again</value>
+  </data>
+  <data name="error.validation_failed" xml:space="preserve">
+    <value>Validation failed</value>
+  </data>
+  <data name="error.rate_limited" xml:space="preserve">
+    <value>Too many requests. Please try again later</value>
+  </data>
+  <data name="error.internal_error" xml:space="preserve">
+    <value>Something went wrong. We already know about it</value>
+  </data>
+  <data name="error.error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+</root>

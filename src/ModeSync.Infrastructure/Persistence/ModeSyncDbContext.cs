@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Application;
 using ModeSync.Domain;
+using ModeSync.Domain.Admin;
 using ModeSync.Domain.Jobs;
 using Quartz;
 
@@ -25,6 +26,8 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
     public DbSet<JobRunLogEntry> JobRunLogEntries => Set<JobRunLogEntry>();
 
     public DbSet<JobDailyStat> JobDailyStats => Set<JobDailyStat>();
+
+    public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
