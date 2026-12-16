@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Api.Admin;
 using ModeSync.Api.Auth;
+using ModeSync.Api.Dev;
 using ModeSync.Api.Profile;
 using ModeSync.Api.Sessions;
 using ModeSync.Api.Tasks;
@@ -76,6 +77,7 @@ public class Program
             var db = scope.ServiceProvider.GetRequiredService<ModeSyncDbContext>();
             await db.MigrateWithLockAsync();
             await JobRunPartitions.EnsureAsync(db, DateOnly.FromDateTime(DateTime.UtcNow), 4, CancellationToken.None);
+            await DevSeeder.SeedAsync(db, app.Environment, app.Configuration, TimeProvider.System, CancellationToken.None);
         }
 
         // IP клієнта з X-Forwarded-For — лише від проксі з ForwardedHeaders:KnownProxies (nginx, Cloudflare tunnel).
