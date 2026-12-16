@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ModeSync.Domain.Alerts;
 using ModeSync.Domain.Integrations;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Power;
@@ -100,6 +101,26 @@ internal sealed class IntegrationUsageConfiguration : IEntityTypeConfiguration<I
         builder.HasKey(u => new { u.IntegrationKey, u.BucketStart, u.Granularity });
         builder.Property(u => u.IntegrationKey).HasMaxLength(60);
         builder.Property(u => u.Granularity).HasMaxLength(10);
+    }
+}
+
+internal sealed class AirAlertRegionConfiguration : IEntityTypeConfiguration<AirAlertRegion>
+{
+    public void Configure(EntityTypeBuilder<AirAlertRegion> builder)
+    {
+        builder.HasKey(r => r.Uid);
+        builder.Property(r => r.Uid).ValueGeneratedNever();
+        builder.Property(r => r.State).HasMaxLength(20);
+        builder.Property(r => r.NotifiedState).HasMaxLength(20);
+    }
+}
+
+internal sealed class AirAlertEventConfiguration : IEntityTypeConfiguration<AirAlertEvent>
+{
+    public void Configure(EntityTypeBuilder<AirAlertEvent> builder)
+    {
+        builder.Property(e => e.Kind).HasMaxLength(20);
+        builder.HasIndex(e => new { e.RegionUid, e.CreatedAt });
     }
 }
 

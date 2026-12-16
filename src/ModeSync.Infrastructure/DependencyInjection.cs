@@ -3,7 +3,9 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ModeSync.Application;
+using ModeSync.Infrastructure.Alerts;
 using ModeSync.Infrastructure.GeoIp;
+using ModeSync.Infrastructure.Integrations;
 using ModeSync.Infrastructure.Persistence;
 using ModeSync.Infrastructure.Power;
 using StackExchange.Redis;
@@ -22,6 +24,9 @@ public static class DependencyInjection
         services.AddSingleton<GeoIpLocator>();
         services.Configure<AlertsEnergyOptions>(configuration.GetSection("Integrations:AlertsEnergy"));
         services.AddHttpClient<AlertsEnergyClient>(client => client.Timeout = TimeSpan.FromSeconds(20));
+        services.AddScoped<IntegrationMeter>();
+        services.Configure<AlertsInUaOptions>(configuration.GetSection("Integrations:AlertsInUa"));
+        services.AddHttpClient<AirAlertSync>(client => client.Timeout = TimeSpan.FromSeconds(8));
         services.AddScoped<PowerScheduleSync>();
         services.AddScoped<CustomSourceSync>();
         services.AddHttpClient(CustomSourceSync.HttpClientName, client =>

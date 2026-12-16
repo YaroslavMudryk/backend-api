@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0015_CustomPowerSources";
+    public override string LastMigrationId => "0016_AirAlerts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -85,6 +85,68 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_admin_audit_logs_target_user_id_created_at");
 
                 b.ToTable("admin_audit_logs");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Alerts.AirAlertEvent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("kind");
+
+                b.Property<int>("RegionUid")
+                    .HasColumnType("integer")
+                    .HasColumnName("region_uid");
+
+                b.HasKey("Id")
+                    .HasName("pk_air_alert_events");
+
+                b.HasIndex("RegionUid", "CreatedAt")
+                    .HasDatabaseName("ix_air_alert_events_region_uid_created_at");
+
+                b.ToTable("air_alert_events");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Alerts.AirAlertRegion", b =>
+            {
+                b.Property<int>("Uid")
+                    .HasColumnType("integer")
+                    .HasColumnName("uid");
+
+                b.Property<DateTimeOffset>("ChangedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("changed_at");
+
+                b.Property<DateTimeOffset?>("ClearPendingSince")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("clear_pending_since");
+
+                b.Property<string>("NotifiedState")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("notified_state");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("state");
+
+                b.HasKey("Uid")
+                    .HasName("pk_air_alert_regions");
+
+                b.ToTable("air_alert_regions");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Integrations.Integration", b =>
@@ -403,6 +465,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(200)")
                     .HasColumnName("address");
 
+                b.Property<DateTimeOffset?>("AlertStateChangedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("alert_state_changed_at");
+
                 b.Property<string>("Color")
                     .HasMaxLength(7)
                     .HasColumnType("character varying(7)")
@@ -411,6 +477,11 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
+
+                b.Property<string>("CurrentAlertState")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("current_alert_state");
 
                 b.Property<string>("CurrentPowerState")
                     .IsRequired()

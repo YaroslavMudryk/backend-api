@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using ModeSync.Application;
 using ModeSync.Domain;
 using ModeSync.Domain.Admin;
+using ModeSync.Domain.Alerts;
 using ModeSync.Domain.Integrations;
 using ModeSync.Domain.Jobs;
 using ModeSync.Domain.Locations;
@@ -85,6 +86,10 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
     public DbSet<PowerSettlementSearch> PowerSettlementSearches => Set<PowerSettlementSearch>();
 
     public DbSet<Integration> Integrations => Set<Integration>();
+
+    public DbSet<AirAlertRegion> AirAlertRegions => Set<AirAlertRegion>();
+
+    public DbSet<AirAlertEvent> AirAlertEvents => Set<AirAlertEvent>();
 
     public DbSet<IntegrationUsage> IntegrationUsages => Set<IntegrationUsage>();
 

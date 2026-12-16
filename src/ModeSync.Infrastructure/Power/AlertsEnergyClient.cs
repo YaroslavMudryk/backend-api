@@ -3,13 +3,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModeSync.Domain.Integrations;
 using ModeSync.Domain.Power;
 using ModeSync.Domain.Tasks;
-using ModeSync.Infrastructure.Persistence;
+using ModeSync.Infrastructure.Integrations;
 
 namespace ModeSync.Infrastructure.Power;
 
@@ -66,7 +65,7 @@ public sealed record AeSettlementHit(AeTerritory Settlement, List<AeTerritory>? 
 /// Клієнт alerts.energy API v1. Кожен запит (зокрема пошук і кожна сторінка) рахується в <c>integration_usage</c> до відправлення,
 /// тож добовий бюджет не перевищують ні помилки, ні повтори. Після <c>429</c> інтеграція стає на паузу.
 /// </summary>
-public sealed partial class AlertsEnergyClient(HttpClient http, IOptions<AlertsEnergyOptions> options, ModeSyncDbContext db, TimeProvider time, ILogger<AlertsEnergyClient> logger)
+public sealed partial class AlertsEnergyClient(HttpClient http, IOptions<AlertsEnergyOptions> options, IntegrationMeter meter, TimeProvider time, ILogger<AlertsEnergyClient> logger)
 {
     public const string Attribution = "Alerts Energy";
 
@@ -93,21 +92,10 @@ public sealed partial class AlertsEnergyClient(HttpClient http, IOptions<AlertsE
         GetAsync<List<AeSettlementHit>>(PowerRequestKind.Setup, $"atus/settlement-search?q={Uri.EscapeDataString(query)}", ct);
 
     /// <summary>Стан інтеграції; рядок створюється при першому зверненні.</summary>
-    public async Task<Integration> StateAsync(CancellationToken ct)
-    {
-        await db.Database.ExecuteSqlAsync(
-            $"INSERT INTO integrations (key, name, status, consecutive_failures) VALUES ({Integration.AlertsEnergy}, 'alerts.energy', 'Ok', 0) ON CONFLICT DO NOTHING", ct);
-        return await db.Integrations.AsNoTracking().SingleAsync(i => i.Key == Integration.AlertsEnergy, ct);
-    }
+    public Task<Integration> StateAsync(CancellationToken ct) => meter.StateAsync(Integration.AlertsEnergy, "alerts.energy", ct);
 
     /// <summary>Запитів за поточну київську добу.</summary>
-    public async Task<int> UsedTodayAsync(CancellationToken ct)
-    {
-        var day = DayStart(time.GetUtcNow());
-        return await db.IntegrationUsages
-            .Where(u => u.IntegrationKey == Integration.AlertsEnergy && u.Granularity == UsageGranularity.Day && u.BucketStart == day)
-            .Select(u => u.Requests).FirstOrDefaultAsync(ct);
-    }
+    public Task<int> UsedTodayAsync(CancellationToken ct) => meter.UsedAsync(Integration.AlertsEnergy, UsageGranularity.Day, DayStart(time.GetUtcNow()), ct);
 
     public static DateTimeOffset DayStart(DateTimeOffset now) => LocalTime.ToUtc(LocalTime.Today(now, Kyiv), TimeOnly.MinValue, Kyiv);
 
@@ -127,7 +115,7 @@ public sealed partial class AlertsEnergyClient(HttpClient http, IOptions<AlertsE
         }
 
         var remaining = state.QuotaResetsAt > now ? state.QuotaRemaining : null;
-        if (!PowerBudgetPlanner.Allows(kind, remaining, o.SetupReserve) || !await CountAsync(now, PowerBudgetPlanner.Allowance(kind, o.DailyLimit, o.SetupReserve), ct))
+        if (!PowerBudgetPlanner.Allows(kind, remaining, o.SetupReserve) || !await meter.TryCountAsync(Integration.AlertsEnergy, UsageGranularity.Day, DayStart(now), PowerBudgetPlanner.Allowance(kind, o.DailyLimit, o.SetupReserve), ct))
         {
             return new(AeOutcome.OverBudget, Error: $"Daily budget for {kind} requests is spent");
         }
@@ -169,43 +157,14 @@ public sealed partial class AlertsEnergyClient(HttpClient http, IOptions<AlertsE
             }
 
             var body = await response.Content.ReadFromJsonAsync<T>(Json, ct);
-            await db.Integrations.Where(i => i.Key == Integration.AlertsEnergy).ExecuteUpdateAsync(s => s
-                .SetProperty(i => i.Status, IntegrationStatus.Ok)
-                .SetProperty(i => i.LastSuccessAt, now)
-                .SetProperty(i => i.ConsecutiveFailures, 0)
-                .SetProperty(i => i.QuotaRemaining, i => quotaRemaining.HasValue ? (int?)quotaRemaining.Value : i.QuotaRemaining)
-                .SetProperty(i => i.QuotaResetsAt, i => resets ?? i.QuotaResetsAt), ct);
+            await meter.SucceededAsync(Integration.AlertsEnergy, now, quotaRemaining, resets, ct);
             var hasNext = response.Headers.TryGetValues("X-Pagination-Has-Next", out var next) && next.FirstOrDefault() == "true";
             return new(AeOutcome.Ok, body, hasNext);
         }
     }
 
-    /// <summary>Атомарно додає запит до добового лічильника, якщо не перевищено <paramref name="allowance"/>.</summary>
-    private async Task<bool> CountAsync(DateTimeOffset now, int allowance, CancellationToken ct)
-    {
-        var day = DayStart(now);
-        var counted = await db.Database.SqlQuery<int>($"""
-            INSERT INTO integration_usage (integration_key, bucket_start, granularity, requests, errors, rate_limited)
-            SELECT {Integration.AlertsEnergy}, {day}, 'Day', 1, 0, 0 WHERE {allowance} > 0
-            ON CONFLICT (integration_key, bucket_start, granularity)
-            DO UPDATE SET requests = integration_usage.requests + 1 WHERE integration_usage.requests < {allowance}
-            RETURNING requests AS "Value"
-            """).ToListAsync(ct);
-        return counted.Count > 0;
-    }
-
-    private async Task FailAsync(DateTimeOffset now, string error, bool rateLimited, DateTimeOffset? pausedUntil, CancellationToken ct)
-    {
-        var day = DayStart(now);
-        await db.IntegrationUsages
-            .Where(u => u.IntegrationKey == Integration.AlertsEnergy && u.Granularity == UsageGranularity.Day && u.BucketStart == day)
-            .ExecuteUpdateAsync(s => s.SetProperty(u => u.Errors, u => u.Errors + 1).SetProperty(u => u.RateLimited, u => u.RateLimited + (rateLimited ? 1 : 0)), ct);
-        await db.Integrations.Where(i => i.Key == Integration.AlertsEnergy).ExecuteUpdateAsync(s => s
-            .SetProperty(i => i.LastFailureAt, now)
-            .SetProperty(i => i.LastError, error)
-            .SetProperty(i => i.ConsecutiveFailures, i => i.ConsecutiveFailures + 1)
-            .SetProperty(i => i.PausedUntil, i => pausedUntil ?? i.PausedUntil), ct);
-    }
+    private Task FailAsync(DateTimeOffset now, string error, bool rateLimited, DateTimeOffset? pausedUntil, CancellationToken ct) =>
+        meter.FailedAsync(Integration.AlertsEnergy, UsageGranularity.Day, DayStart(now), now, error, rateLimited, pausedUntil, ct);
 
     private static int? Header(HttpResponseMessage response, string name) =>
         response.Headers.TryGetValues(name, out var values) && int.TryParse(values.FirstOrDefault(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : null;

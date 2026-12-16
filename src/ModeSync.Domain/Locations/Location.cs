@@ -1,3 +1,4 @@
+using ModeSync.Domain.Alerts;
 using ModeSync.Domain.Power;
 
 namespace ModeSync.Domain.Locations;
@@ -26,7 +27,7 @@ public class Location : Entity
 
     public string? Address { get; set; }
 
-    /// <summary>Область/громада для тривог.</summary>
+    /// <summary>UID області чи громади alerts.in.ua для тривог.</summary>
     public string? RegionId { get; set; }
 
     public double? GeoLat { get; set; }
@@ -60,6 +61,11 @@ public class Location : Entity
 
     /// <summary>До коли діє ручний стан світла; поки діє, графік його не перемикає.</summary>
     public DateTimeOffset? PowerStateManualUntil { get; set; }
+
+    /// <summary>Тривога в регіоні <see cref="RegionId"/> (UID alerts.in.ua); оновлюється за ≤15 с.</summary>
+    public AlertState CurrentAlertState { get; set; }
+
+    public DateTimeOffset? AlertStateChangedAt { get; set; }
 
     public List<Zone> Zones { get; } = [];
 }

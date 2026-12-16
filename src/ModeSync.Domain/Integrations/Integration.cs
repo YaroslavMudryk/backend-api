@@ -20,6 +20,8 @@ public class Integration
 {
     public const string AlertsEnergy = "alerts-energy";
 
+    public const string AirAlerts = "air-alerts";
+
     public required string Key { get; set; }
 
     public required string Name { get; set; }
@@ -43,6 +45,23 @@ public class Integration
 
     /// <summary>Останнє, що бачили в джерелі, щоб помітити зміну (для alerts.energy — <c>last-updated</c>).</summary>
     public string? Marker { get; set; }
+}
+
+/// <summary>Статус за помилками поспіль: 3 — <c>DEGRADED</c>, 10 — <c>FAILING</c>; успіх повертає <c>OK</c>. Вимкнена лишається вимкненою.</summary>
+public static class IntegrationHealth
+{
+    public const int DegradedAfter = 3;
+
+    public const int FailingAfter = 10;
+
+    public static IntegrationStatus AfterFailure(IntegrationStatus current, int consecutiveFailures) =>
+        current == IntegrationStatus.Disabled ? current
+        : consecutiveFailures >= FailingAfter ? IntegrationStatus.Failing
+        : consecutiveFailures >= DegradedAfter ? IntegrationStatus.Degraded
+        : current;
+
+    public static IntegrationStatus AfterSuccess(IntegrationStatus current) =>
+        current == IntegrationStatus.Disabled ? current : IntegrationStatus.Ok;
 }
 
 /// <summary>Лічильники запитів за вікно; кожен запит рахується до відправлення, тож помилки й повтори теж.</summary>

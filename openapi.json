@@ -2882,6 +2882,57 @@
         ]
       }
     },
+    "/alerts/regions": {
+      "get": {
+        "tags": [
+          "Alerts"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AlertRegionResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/alerts/status": {
+      "get": {
+        "tags": [
+          "Alerts"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertStatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/admin/users": {
       "get": {
         "tags": [
@@ -3388,6 +3439,55 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "AlertRegionResponse": {
+        "required": [
+          "uid",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "uid": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "AlertState": {
+        "enum": [
+          "CLEAR",
+          "AIR_ALERT"
+        ]
+      },
+      "AlertStatusResponse": {
+        "required": [
+          "stale",
+          "last_success_at",
+          "disclaimer"
+        ],
+        "type": "object",
+        "properties": {
+          "stale": {
+            "type": "boolean"
+          },
+          "last_success_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "disclaimer": {
+            "type": "string"
           }
         }
       },
@@ -4346,7 +4446,8 @@
           "zones",
           "time_zone",
           "power_state",
-          "power_group"
+          "power_group",
+          "alert_state"
         ],
         "type": "object",
         "properties": {
@@ -4457,6 +4558,9 @@
               "null",
               "string"
             ]
+          },
+          "alert_state": {
+            "$ref": "#/components/schemas/AlertState"
           }
         }
       },
@@ -6762,6 +6866,9 @@
     },
     {
       "name": "Admin: users"
+    },
+    {
+      "name": "Alerts"
     },
     {
       "name": "Auth"

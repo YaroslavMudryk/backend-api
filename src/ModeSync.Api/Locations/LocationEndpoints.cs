@@ -1,5 +1,7 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Application;
+using ModeSync.Domain.Alerts;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Power;
 using ModeSync.Infrastructure.Persistence;
@@ -32,7 +34,8 @@ public sealed record LocationResponse(
     IReadOnlyList<ZoneResponse> Zones,
     string TimeZone,
     PowerState PowerState,
-    string? PowerGroup)
+    string? PowerGroup,
+    AlertState AlertState)
 {
     public static LocationResponse From(LocationMember m, IEnumerable<Zone> zones) => new(
         m.Location.Id, m.Location.Name, m.Location.Address, m.Location.RegionId, m.Location.GeoLat, m.Location.GeoLng,
@@ -41,7 +44,8 @@ public sealed record LocationResponse(
         zones.OrderBy(z => z.SortOrder).ThenBy(z => z.CreatedAt).Select(z => new ZoneResponse(z.Id, z.Name, z.Icon, z.SortOrder)).ToList(),
         m.Location.TimeZone,
         m.Location.CurrentPowerState,
-        m.Location.PowerGroup);
+        m.Location.PowerGroup,
+        m.Location.CurrentAlertState);
 }
 
 public sealed record CreateLocationRequest(
@@ -236,7 +240,9 @@ public static class LocationEndpoints
 
         if (request.RegionId is not null)
         {
-            location.RegionId = LocationAccess.Optional(request.RegionId, 40, "region_id");
+            location.RegionId = request.RegionId.Length == 0 ? null
+                : AirAlertRules.Uid(request.RegionId) is { } uid && uid.ToString(CultureInfo.InvariantCulture) == request.RegionId ? request.RegionId
+                : throw LocationAccess.Invalid("region_id", "alerts_in_ua_uid");
         }
 
         if (request.SettlementName is not null)

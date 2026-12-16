@@ -1,0 +1,158 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using ModeSync.Domain.Alerts;
+using ModeSync.Domain.Integrations;
+using ModeSync.Infrastructure.Integrations;
+using ModeSync.Infrastructure.Persistence;
+
+namespace ModeSync.Infrastructure.Alerts;
+
+public sealed class AlertsInUaOptions
+{
+    public string BaseUrl { get; set; } = "https://api.alerts.in.ua/";
+
+    /// <summary>Лише на сервері: правила сервісу забороняють віддавати токен у клієнти.</summary>
+    public string? Token { get; set; }
+
+    /// <summary>Скільки запитів робить один запуск задачі (раз на хвилину).</summary>
+    public int PollsPerRun { get; set; } = 6;
+
+    public int PollIntervalSeconds { get; set; } = 10;
+
+    /// <summary>Наша межа на хвилину; жорсткий ліміт джерела — 12.</summary>
+    public int PerMinuteCap { get; set; } = 10;
+
+    /// <summary>Скільки без успішної відповіді дані вважаються застарілими.</summary>
+    public int StaleAfterSeconds { get; set; } = 60;
+}
+
+public sealed record AirAlertPoll(bool Requested, bool Changed, int LocationsUpdated, int Events, string? Error);
+
+/// <summary>
+/// Один запит статусів усіх регіонів з <c>If-Modified-Since</c>; зміна відразу оновлює стан локацій,
+/// а події для сповіщень проходять через <see cref="AirAlertRules.Step"/>.
+/// </summary>
+public sealed class AirAlertSync(HttpClient http, IOptions<AlertsInUaOptions> options, IntegrationMeter meter, ModeSyncDbContext db, TimeProvider time)
+{
+    public const string Path = "v1/iot/active_air_raid_alerts.json";
+
+    public bool Configured => !string.IsNullOrWhiteSpace(options.Value.Token);
+
+    public async Task<AirAlertPoll> PollAsync(CancellationToken ct)
+    {
+        var o = options.Value;
+        var now = time.GetUtcNow();
+        var state = await meter.StateAsync(Integration.AirAlerts, "alerts.in.ua", ct);
+        var minute = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, TimeSpan.Zero);
+        if (state.PausedUntil > now || !await meter.TryCountAsync(Integration.AirAlerts, UsageGranularity.Minute, minute, o.PerMinuteCap, ct))
+        {
+            return new(false, false, 0, await SettleAsync(null, now, ct), null);
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(new Uri(o.BaseUrl), Path));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", o.Token);
+        // Новий регіон, якого ще немає в таблиці, потребує повного рядка статусів, а не «не змінилось».
+        var known = await db.AirAlertRegions.Select(r => r.Uid).ToListAsync(ct);
+        var unknownRegion = (await WatchedAsync(ct)).Except(known).Any();
+        if (!unknownRegion && DateTimeOffset.TryParse(state.Marker, CultureInfo.InvariantCulture, out var since))
+        {
+            request.Headers.IfModifiedSince = since;
+        }
+
+        string? statuses = null;
+        try
+        {
+            using var response = await http.SendAsync(request, ct);
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                var until = now + (response.Headers.RetryAfter?.Delta ?? TimeSpan.FromMinutes(1));
+                await meter.FailedAsync(Integration.AirAlerts, UsageGranularity.Minute, minute, now, "429 Too Many Requests", rateLimited: true, until, ct);
+                return new(true, false, 0, 0, "429");
+            }
+
+            if (response.StatusCode != HttpStatusCode.NotModified)
+            {
+                response.EnsureSuccessStatusCode();
+                statuses = (await response.Content.ReadAsStringAsync(ct)).Trim().Trim('"');
+                var modified = response.Content.Headers.LastModified?.ToString("R");
+                await db.Integrations.Where(i => i.Key == Integration.AirAlerts).ExecuteUpdateAsync(s => s.SetProperty(i => i.Marker, modified), ct);
+            }
+        }
+        catch (Exception e) when (e is HttpRequestException || (e is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            await meter.FailedAsync(Integration.AirAlerts, UsageGranularity.Minute, minute, now, e.Message, rateLimited: false, null, ct);
+            return new(true, false, 0, 0, e.Message);
+        }
+
+        await meter.SucceededAsync(Integration.AirAlerts, now, ct: ct);
+        var events = await SettleAsync(statuses, now, ct);
+        var regions = await db.AirAlertRegions.AsNoTracking().ToDictionaryAsync(r => r.Uid, r => r.State, ct);
+        var locations = await ApplyAsync(uid => statuses is null ? regions.TryGetValue(uid, out var known) ? known : null : AirAlertRules.StateAt(statuses, uid), now, ct);
+        return new(true, statuses is not null, locations, events, null);
+    }
+
+    /// <summary>Дані застаріли, якщо успішної відповіді не було довше за <see cref="AlertsInUaOptions.StaleAfterSeconds"/>.</summary>
+    public async Task<(bool Stale, DateTimeOffset? LastSuccessAt)> FreshnessAsync(CancellationToken ct)
+    {
+        var last = await db.Integrations.Where(i => i.Key == Integration.AirAlerts).Select(i => i.LastSuccessAt).FirstOrDefaultAsync(ct);
+        return (last is null || time.GetUtcNow() - last > TimeSpan.FromSeconds(options.Value.StaleAfterSeconds), last);
+    }
+
+    private async Task<HashSet<int>> WatchedAsync(CancellationToken ct) =>
+        (await db.Locations.Where(l => l.RegionId != null).Select(l => l.RegionId).Distinct().ToListAsync(ct))
+            .Select(AirAlertRules.Uid).OfType<int>().ToHashSet();
+
+    /// <summary>Новий стан одразу в локаціях регіону (зокрема щойно прив'язаних до нього).</summary>
+    private async Task<int> ApplyAsync(Func<int, AlertState?> stateOf, DateTimeOffset now, CancellationToken ct)
+    {
+        var updated = 0;
+        foreach (var location in await db.Locations.Where(l => l.RegionId != null).ToListAsync(ct))
+        {
+            if (AirAlertRules.Uid(location.RegionId) is { } uid && stateOf(uid) is { } observed && observed != location.CurrentAlertState)
+            {
+                (location.CurrentAlertState, location.AlertStateChangedAt) = (observed, now);
+                updated++;
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+        return updated;
+    }
+
+    /// <summary>
+    /// Події регіонів, за якими стежать локації. Новий регіон приймає поточний стан мовчки — після запуску чи простою
+    /// сервера сповіщаємо лише про подальші зміни. Без нових даних (304) дозріває лише відкладений відбій.
+    /// </summary>
+    private async Task<int> SettleAsync(string? statuses, DateTimeOffset now, CancellationToken ct)
+    {
+        var watched = await WatchedAsync(ct);
+        var regions = await db.AirAlertRegions.Where(r => watched.Contains(r.Uid)).ToDictionaryAsync(r => r.Uid, ct);
+        var events = 0;
+        foreach (var uid in watched)
+        {
+            var observed = statuses is null ? regions.GetValueOrDefault(uid)?.State : AirAlertRules.StateAt(statuses, uid);
+            if (observed is not { } seen)
+            {
+                continue;
+            }
+
+            if (!regions.TryGetValue(uid, out var region))
+            {
+                db.AirAlertRegions.Add(new AirAlertRegion { Uid = uid, State = seen, NotifiedState = seen, ChangedAt = now });
+                continue;
+            }
+
+            if (AirAlertRules.Step(region, seen, now) is { } kind)
+            {
+                db.AirAlertEvents.Add(new AirAlertEvent { RegionUid = uid, Kind = kind, CreatedAt = now });
+                events++;
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+        return events;
+    }
+}
