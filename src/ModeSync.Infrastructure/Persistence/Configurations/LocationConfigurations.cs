@@ -93,3 +93,17 @@ internal sealed class LocationInviteLinkUseConfiguration : IEntityTypeConfigurat
         builder.Property(u => u.Status).HasMaxLength(20);
     }
 }
+
+internal sealed class MemberAliasConfiguration : IEntityTypeConfiguration<MemberAlias>
+{
+    public void Configure(EntityTypeBuilder<MemberAlias> builder)
+    {
+        builder.HasOne<User>().WithMany().HasForeignKey(a => a.OwnerUserId);
+        builder.HasOne<User>().WithMany().HasForeignKey(a => a.TargetUserId);
+        builder.HasOne<Location>().WithMany().HasForeignKey(a => a.LocationId);
+        builder.Property(a => a.Alias).HasMaxLength(MemberAlias.MaxLength);
+
+        // Загальне псевдо (location_id IS NULL) теж має бути одне.
+        builder.HasIndex(a => new { a.OwnerUserId, a.TargetUserId, a.LocationId }).IsUnique().AreNullsDistinct(false).HasFilter("deleted_at IS NULL");
+    }
+}

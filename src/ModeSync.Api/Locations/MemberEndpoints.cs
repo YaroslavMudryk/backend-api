@@ -5,7 +5,8 @@ using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Api.Locations;
 
-public sealed record MemberResponse(Guid UserId, string? DisplayName, string? Username, string? AvatarUrl, LocationRole Role, DateTimeOffset JoinedAt);
+/// <param name="Alias">Моє псевдо для цієї людини (бачу лише я); справжнє ім'я — <c>display_name</c>.</param>
+public sealed record MemberResponse(Guid UserId, string? DisplayName, string? Alias, string? Username, string? AvatarUrl, LocationRole Role, DateTimeOffset JoinedAt);
 
 public sealed record RoleRequest(LocationRole? Role);
 
@@ -30,11 +31,13 @@ public static class MemberEndpoints
     {
         await LocationAccess.RequireAsync(db, me, locationId, LocationRole.Viewer, ct);
         var members = await db.LocationMembers.Where(m => m.LocationId == locationId)
-            .Join(db.Users, m => m.UserId, u => u.Id, (m, u) => new MemberResponse(u.Id, u.DisplayName, u.Username, u.AvatarUrl, m.Role, m.JoinedAt))
+            .Join(db.Users, m => m.UserId, u => u.Id, (m, u) => new MemberResponse(u.Id, u.DisplayName, null, u.Username, u.AvatarUrl, m.Role, m.JoinedAt))
             .ToListAsync(ct);
+        var aliases = await AliasEndpoints.ForLocationAsync(db, me.UserId, locationId, ct);
 
         // Ролі в БД — рядки, тож упорядковуємо за значенням переліку вже в пам'яті: власник першим.
-        return members.OrderByDescending(m => m.Role).ThenBy(m => m.JoinedAt).ToList();
+        return members.Select(m => m with { Alias = aliases.GetValueOrDefault(m.UserId) })
+            .OrderByDescending(m => m.Role).ThenBy(m => m.JoinedAt).ToList();
     }
 
     /// <summary>Лише власник; роль <c>OWNER</c> видається тільки передачею власності.</summary>
@@ -54,7 +57,7 @@ public static class MemberEndpoints
 
         member.Role = role;
         await db.SaveChangesAsync(ct);
-        return await ResponseAsync(db, member, ct);
+        return (await List(locationId, db, me, ct)).Single(m => m.UserId == userId);
     }
 
     /// <summary>Вихід (сам себе) або видалення учасника. Власник спершу передає права.</summary>
@@ -99,10 +102,4 @@ public static class MemberEndpoints
     private static async Task<LocationMember> FindAsync(ModeSyncDbContext db, Guid locationId, Guid userId, CancellationToken ct) =>
         await db.LocationMembers.SingleOrDefaultAsync(m => m.LocationId == locationId && m.UserId == userId, ct)
         ?? throw new AppException(ErrorKind.NotFound, "member_not_found");
-
-    private static async Task<MemberResponse> ResponseAsync(ModeSyncDbContext db, LocationMember m, CancellationToken ct)
-    {
-        var u = await db.Users.SingleAsync(x => x.Id == m.UserId, ct);
-        return new MemberResponse(u.Id, u.DisplayName, u.Username, u.AvatarUrl, m.Role, m.JoinedAt);
-    }
 }

@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0010_Invites";
+    public override string LastMigrationId => "0011_MemberAliases";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -700,6 +700,71 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("deleted_at IS NULL");
 
                 b.ToTable("location_members");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Locations.MemberAlias", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Alias")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("alias");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<Guid?>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<Guid>("OwnerUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("owner_user_id");
+
+                b.Property<Guid>("TargetUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("target_user_id");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_member_aliases");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_member_aliases_location_id");
+
+                b.HasIndex("TargetUserId")
+                    .HasDatabaseName("ix_member_aliases_target_user_id");
+
+                var index = b.HasIndex("OwnerUserId", "TargetUserId", "LocationId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_member_aliases_owner_user_id_target_user_id_location_id")
+                    .HasFilter("deleted_at IS NULL");
+
+                NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
+
+                b.ToTable("member_aliases");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Locations.Zone", b =>
@@ -2382,6 +2447,28 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_location_members_users_user_id");
 
                 b.Navigation("Location");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Locations.MemberAlias", b =>
+            {
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .HasConstraintName("fk_member_aliases_locations_location_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("OwnerUserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_member_aliases_users_owner_user_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("TargetUserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_member_aliases_users_target_user_id");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Locations.Zone", b =>

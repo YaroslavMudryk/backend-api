@@ -126,4 +126,7 @@
   <data name="error.username_change_too_soon" xml:space="preserve">
     <value>Username can be changed once every 30 days</value>
   </data>
+  <data name="error.alias_not_found" xml:space="preserve">
+    <value>Alias not found</value>
+  </data>
 </root>

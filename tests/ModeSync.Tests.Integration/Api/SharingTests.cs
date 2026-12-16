@@ -240,6 +240,46 @@ public sealed class SharingTests(Containers containers) : IDisposable
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await me.Client.GetAsync("/users/search?q=ol", Ct)).StatusCode);
     }
 
+    [Fact]
+    public async Task Alias_is_seen_only_by_its_author_and_location_alias_wins_over_global()
+    {
+        var owner = await UserAsync();
+        var olya = await UserAsync();
+        var viewer = await UserAsync();
+        var stranger = await UserAsync();
+        var flat = await CreateLocationAsync(owner.Client);
+        var dacha = await CreateLocationAsync(owner.Client);
+        foreach (var location in (Guid[])[flat.Id, dacha.Id])
+        {
+            await AddMemberAsync(location, olya.Id, LocationRole.Member);
+            await AddMemberAsync(location, viewer.Id, LocationRole.Viewer);
+        }
+
+        // Глядач теж задає собі псевдо.
+        Assert.Equal(HttpStatusCode.OK, (await viewer.Client.PutAsJsonAsync($"/me/aliases/{olya.Id}", new { alias = "Сестра" }, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.Client.PutAsJsonAsync($"/me/aliases/{olya.Id}", new { alias = "Оленка" }, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.Client.PutAsJsonAsync($"/me/aliases/{olya.Id}", new { alias = "Дачниця", location_id = dacha.Id }, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.Client.PutAsJsonAsync($"/me/aliases/{stranger.Id}", new { alias = "Хтось" }, Ct)).StatusCode);
+
+        Assert.Equal(("Оленка", "Дачниця"), (await AliasOfAsync(owner, flat.Id, olya.Id), await AliasOfAsync(owner, dacha.Id, olya.Id)));
+        Assert.Equal("Сестра", await AliasOfAsync(viewer, dacha.Id, olya.Id));
+        Assert.Null(await AliasOfAsync(olya, flat.Id, olya.Id));
+        Assert.Equal(2, (await owner.Client.GetFromJsonAsync<JsonElement>("/me/aliases", Ct)).GetArrayLength());
+
+        var olyaRow = (await owner.Client.GetFromJsonAsync<JsonElement>($"/locations/{flat.Id}/members", Ct)).EnumerateArray().Single(m => m.GetProperty("user_id").GetGuid() == olya.Id);
+        Assert.False(string.IsNullOrEmpty(olyaRow.GetProperty("display_name").GetString()));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.Client.DeleteAsync($"/me/aliases/{olya.Id}?location_id={dacha.Id}", Ct)).StatusCode);
+        Assert.Equal("Оленка", await AliasOfAsync(owner, dacha.Id, olya.Id));
+    }
+
+    private static async Task<string?> AliasOfAsync(User viewer, Guid locationId, Guid target)
+    {
+        var members = await viewer.Client.GetFromJsonAsync<JsonElement>($"/locations/{locationId}/members", Ct);
+        var row = members.EnumerateArray().Single(m => m.GetProperty("user_id").GetGuid() == target);
+        return row.GetProperty("alias").ValueKind == JsonValueKind.Null ? null : row.GetProperty("alias").GetString();
+    }
+
     private static async Task<string> JoinAsync(HttpClient client, string token)
     {
         var response = await client.PostAsync($"/join/{token}", null, Ct);

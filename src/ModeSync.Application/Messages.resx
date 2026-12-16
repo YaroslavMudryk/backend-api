@@ -126,4 +126,7 @@
   <data name="error.username_change_too_soon" xml:space="preserve">
     <value>Username можна змінювати раз на 30 днів</value>
   </data>
+  <data name="error.alias_not_found" xml:space="preserve">
+    <value>Псевдо не знайдено</value>
+  </data>
 </root>
