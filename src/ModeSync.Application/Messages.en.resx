@@ -252,4 +252,22 @@
   <data name="error.already_purchased" xml:space="preserve">
     <value>The item is already recorded as an expense</value>
   </data>
+  <data name="notify.starts_at" xml:space="preserve">
+    <value>Starts: {0}</value>
+  </data>
+  <data name="notify.due_at" xml:space="preserve">
+    <value>Due: {0}</value>
+  </data>
+  <data name="notify.reminder" xml:space="preserve">
+    <value>Reminder</value>
+  </data>
+  <data name="error.event_not_found" xml:space="preserve">
+    <value>Event not found</value>
+  </data>
+  <data name="error.reminder_not_found" xml:space="preserve">
+    <value>Reminder not found</value>
+  </data>
+  <data name="error.event_owner_only" xml:space="preserve">
+    <value>Only the author or a location Editor can change the event</value>
+  </data>
 </root>

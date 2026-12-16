@@ -58,6 +58,16 @@ public class User : Entity
 
     public FxRateSide FxRateSide { get; set; }
 
+    /// <summary>Від якого часу дня рахуються нагадування про події на весь день.</summary>
+    public TimeOnly AllDayReminderTime { get; set; } = new(9, 0);
+
+    /// <summary>Типові нагадування (хвилин до початку) для нових подій, справ з терміном і боргів з датою повернення.</summary>
+    public List<int> DefaultEventReminders { get; set; } = [1440, 60];
+
+    public List<int> DefaultTaskReminders { get; set; } = [60];
+
+    public List<int> DefaultDebtReminders { get; set; } = [1440];
+
     /// <summary>Просити мене підтвердити, коли боржник позначає погашення.</summary>
     public bool RequireRepaymentConfirmation { get; set; } = true;
 

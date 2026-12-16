@@ -2,6 +2,8 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Application;
 using ModeSync.Domain;
+using ModeSync.Domain.Calendar;
+using ModeSync.Domain.Notifications;
 using ModeSync.Domain.Admin;
 using ModeSync.Domain.Announcements;
 using ModeSync.Domain.Comments;
@@ -120,6 +122,12 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
     public DbSet<ExpenseShare> ExpenseShares => Set<ExpenseShare>();
 
     public DbSet<Contact> Contacts => Set<Contact>();
+
+    public DbSet<CalendarEvent> Events => Set<CalendarEvent>();
+
+    public DbSet<Reminder> Reminders => Set<Reminder>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     public DbSet<Debt> Debts => Set<Debt>();
 

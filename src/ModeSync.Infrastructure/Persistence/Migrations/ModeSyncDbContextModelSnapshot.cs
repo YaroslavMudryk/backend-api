@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0027_Debts";
+    public override string LastMigrationId => "0028_Calendar";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -404,6 +404,199 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_poll_votes_user_id");
 
                 b.ToTable("poll_votes");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Calendar.CalendarEvent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<bool>("AllDay")
+                    .HasColumnType("boolean")
+                    .HasColumnName("all_day");
+
+                b.Property<string>("Category")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("category");
+
+                b.Property<string>("Color")
+                    .HasMaxLength(7)
+                    .HasColumnType("character varying(7)")
+                    .HasColumnName("color");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)")
+                    .HasColumnName("description");
+
+                b.Property<DateTimeOffset?>("EndsAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("ends_at");
+
+                b.Property<Guid?>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<Guid?>("RecipeId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("recipe_id");
+
+                b.Property<string>("RecurrenceRule")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("recurrence_rule");
+
+                b.Property<DateTimeOffset>("StartsAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("starts_at");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("title");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_events");
+
+                b.HasIndex("RecipeId")
+                    .HasDatabaseName("ix_events_recipe_id");
+
+                b.HasIndex("LocationId", "StartsAt")
+                    .HasDatabaseName("ix_events_location_id_starts_at");
+
+                b.HasIndex("UserId", "StartsAt")
+                    .HasDatabaseName("ix_events_user_id_starts_at");
+
+                b.ToTable("events");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Calendar.Reminder", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<bool>("AllowInQuietHours")
+                    .HasColumnType("boolean")
+                    .HasColumnName("allow_in_quiet_hours");
+
+                b.PrimitiveCollection<List<string>>("Channels")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("channels");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<DateTimeOffset?>("OccursAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("occurs_at");
+
+                b.Property<int?>("OffsetMinutes")
+                    .HasColumnType("integer")
+                    .HasColumnName("offset_minutes");
+
+                b.Property<string>("OffsetPreset")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("offset_preset");
+
+                b.Property<DateTimeOffset?>("RemindAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("remind_at");
+
+                b.Property<DateTimeOffset?>("SentAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("sent_at");
+
+                b.Property<DateTimeOffset?>("SnoozedUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("snoozed_until");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("status");
+
+                b.Property<Guid?>("TargetId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("target_id");
+
+                b.Property<string>("TargetType")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("target_type");
+
+                b.Property<string>("Title")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("title");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_reminders");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_reminders_user_id");
+
+                b.HasIndex("Status", "RemindAt")
+                    .HasDatabaseName("ix_reminders_status_remind_at");
+
+                b.HasIndex("TargetType", "TargetId")
+                    .HasDatabaseName("ix_reminders_target_type_target_id");
+
+                b.ToTable("reminders");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Comments.Comment", b =>
@@ -2158,6 +2351,72 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("tags");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Notifications.Notification", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Body")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("body");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("GroupKey")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("group_key");
+
+                b.Property<Guid?>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<DateTimeOffset?>("ReadAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("read_at");
+
+                b.Property<DateTimeOffset?>("ScheduledFor")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("scheduled_for");
+
+                b.Property<Guid?>("TargetId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("target_id");
+
+                b.Property<string>("TargetType")
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("target_type");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("title");
+
+                b.Property<string>("TypeKey")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("type_key");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_notifications");
+
+                b.HasIndex("UserId", "CreatedAt")
+                    .HasDatabaseName("ix_notifications_user_id_created_at");
+
+                b.ToTable("notifications");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Power.PowerScheduleChange", b =>
             {
                 b.Property<Guid>("Id")
@@ -3811,6 +4070,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("active_zone_id");
 
+                b.Property<TimeOnly>("AllDayReminderTime")
+                    .HasColumnType("time without time zone")
+                    .HasColumnName("all_day_reminder_time");
+
                 b.Property<string>("AvatarUrl")
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)")
@@ -3850,6 +4113,21 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(3)
                     .HasColumnType("character varying(3)")
                     .HasColumnName("default_currency");
+
+                b.PrimitiveCollection<List<int>>("DefaultDebtReminders")
+                    .IsRequired()
+                    .HasColumnType("integer[]")
+                    .HasColumnName("default_debt_reminders");
+
+                b.PrimitiveCollection<List<int>>("DefaultEventReminders")
+                    .IsRequired()
+                    .HasColumnType("integer[]")
+                    .HasColumnName("default_event_reminders");
+
+                b.PrimitiveCollection<List<int>>("DefaultTaskReminders")
+                    .IsRequired()
+                    .HasColumnType("integer[]")
+                    .HasColumnName("default_task_reminders");
 
                 b.Property<DateTimeOffset?>("DeletedAt")
                     .HasColumnType("timestamp with time zone")
@@ -5222,6 +5500,38 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_poll_votes_users_user_id");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Calendar.CalendarEvent", b =>
+            {
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_events_locations_location_id");
+
+                b.HasOne("ModeSync.Domain.Recipes.Recipe", null)
+                    .WithMany()
+                    .HasForeignKey("RecipeId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_events_recipes_recipe_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_events_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Calendar.Reminder", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_reminders_users_user_id");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Comments.Comment", b =>
             {
                 b.HasOne("ModeSync.Domain.Users.User", null)
@@ -5599,6 +5909,16 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_tags_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.Notification", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_notifications_users_user_id");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Power.PowerScheduleChange", b =>

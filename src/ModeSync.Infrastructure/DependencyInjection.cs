@@ -7,6 +7,7 @@ using ModeSync.Infrastructure.Alerts;
 using ModeSync.Infrastructure.GeoIp;
 using ModeSync.Infrastructure.Integrations;
 using ModeSync.Infrastructure.Persistence;
+using ModeSync.Infrastructure.Reminders;
 using ModeSync.Infrastructure.Power;
 using ModeSync.Infrastructure.Rates;
 using ModeSync.Infrastructure.Weather;
@@ -20,6 +21,7 @@ public static class DependencyInjection
     {
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<CurrentUser>();
+        services.AddScoped<ReminderScheduleInterceptor>();
         services.AddScoped<EntityStampInterceptor>();
         services.AddScoped<ChangeJournalInterceptor>();
         services.AddScoped<IAuditLog, AuditLog>();
@@ -48,7 +50,7 @@ public static class DependencyInjection
         services.AddDbContext<ModeSyncDbContext>((sp, options) => options
             .UseNpgsql(configuration.GetConnectionString("Postgres"))
             .UseModeSyncConventions()
-            .AddInterceptors(sp.GetRequiredService<EntityStampInterceptor>(), sp.GetRequiredService<ChangeJournalInterceptor>()));
+            .AddInterceptors(sp.GetRequiredService<ReminderScheduleInterceptor>(), sp.GetRequiredService<EntityStampInterceptor>(), sp.GetRequiredService<ChangeJournalInterceptor>()));
 
         // Підключення ліниве й переживає недоступність Redis: клієнт перепідключається сам.
         services.AddSingleton<IConnectionMultiplexer>(_ =>

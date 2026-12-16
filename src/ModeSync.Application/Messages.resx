@@ -252,4 +252,22 @@
   <data name="error.already_purchased" xml:space="preserve">
     <value>Товар уже записано як витрату</value>
   </data>
+  <data name="notify.starts_at" xml:space="preserve">
+    <value>Початок: {0}</value>
+  </data>
+  <data name="notify.due_at" xml:space="preserve">
+    <value>Термін: {0}</value>
+  </data>
+  <data name="notify.reminder" xml:space="preserve">
+    <value>Нагадування</value>
+  </data>
+  <data name="error.event_not_found" xml:space="preserve">
+    <value>Подію не знайдено</value>
+  </data>
+  <data name="error.reminder_not_found" xml:space="preserve">
+    <value>Нагадування не знайдено</value>
+  </data>
+  <data name="error.event_owner_only" xml:space="preserve">
+    <value>Змінити подію може автор або Редактор локації</value>
+  </data>
 </root>
