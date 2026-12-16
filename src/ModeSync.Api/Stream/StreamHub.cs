@@ -46,6 +46,7 @@ public sealed class StreamHub(IConnectionMultiplexer redis, IServiceScopeFactory
     private readonly CancellationTokenSource stopping = new();
     private ChannelMessageQueue? subscription;
     private Task listening = Task.CompletedTask;
+    private int stopped;
 
     public int Count => connections.Count;
 
@@ -58,8 +59,14 @@ public sealed class StreamHub(IConnectionMultiplexer redis, IServiceScopeFactory
         return Task.CompletedTask;
     }
 
+    /// <summary>Хост може зупиняти службу більше одного разу; <see cref="stopping"/> звільняє лише <see cref="Dispose"/>.</summary>
     public async Task StopAsync(CancellationToken cancellationToken)
     {
+        if (Interlocked.Exchange(ref stopped, 1) == 1)
+        {
+            return;
+        }
+
         await stopping.CancelAsync();
         if (subscription is not null)
         {
@@ -67,7 +74,6 @@ public sealed class StreamHub(IConnectionMultiplexer redis, IServiceScopeFactory
         }
 
         await listening.ContinueWith(_ => { }, TaskScheduler.Default);
-        stopping.Dispose();
     }
 
     private async Task SubscribeAsync(CancellationToken ct)
