@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0020_SyncOpsAndConflicts";
+    public override string LastMigrationId => "0021_AnnouncementsAndPolls";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -147,6 +147,268 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_air_alert_regions");
 
                 b.ToTable("air_alert_regions");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Announcements.Announcement", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AuthorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("author_id");
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)")
+                    .HasColumnName("body");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<DateTimeOffset?>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<bool>("IsImportant")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_important");
+
+                b.Property<bool>("IsPinned")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_pinned");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Title")
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("title");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_announcements");
+
+                b.HasIndex("AuthorId")
+                    .HasDatabaseName("ix_announcements_author_id");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_announcements_location_id");
+
+                b.HasIndex("LocationId", "CreatedAt")
+                    .HasDatabaseName("ix_announcements_location_id_created_at");
+
+                b.ToTable("announcements");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Announcements.AnnouncementRead", b =>
+            {
+                b.Property<Guid>("AnnouncementId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("announcement_id");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<DateTimeOffset>("ReadAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("read_at");
+
+                b.HasKey("AnnouncementId", "UserId")
+                    .HasName("pk_announcement_reads");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_announcement_reads_user_id");
+
+                b.ToTable("announcement_reads");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Announcements.Poll", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<bool>("AllowMemberOptions")
+                    .HasColumnType("boolean")
+                    .HasColumnName("allow_member_options");
+
+                b.Property<Guid>("AuthorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("author_id");
+
+                b.Property<DateTimeOffset?>("ClosedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("closed_at");
+
+                b.Property<DateTimeOffset?>("ClosesAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("closes_at");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)")
+                    .HasColumnName("description");
+
+                b.Property<bool>("IsAnonymous")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_anonymous");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<bool>("MultipleChoice")
+                    .HasColumnType("boolean")
+                    .HasColumnName("multiple_choice");
+
+                b.Property<string>("Question")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("question");
+
+                b.Property<string>("ResultsVisibility")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("results_visibility");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.Property<Guid?>("WinningOptionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("winning_option_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_polls");
+
+                b.HasIndex("AuthorId")
+                    .HasDatabaseName("ix_polls_author_id");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_polls_location_id");
+
+                b.HasIndex("Status", "ClosesAt")
+                    .HasDatabaseName("ix_polls_status_closes_at");
+
+                b.ToTable("polls");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Announcements.PollOption", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AddedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("added_by");
+
+                b.Property<Guid>("PollId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("poll_id");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("text");
+
+                b.HasKey("Id")
+                    .HasName("pk_poll_options");
+
+                b.HasIndex("AddedBy")
+                    .HasDatabaseName("ix_poll_options_added_by");
+
+                b.HasIndex("PollId")
+                    .HasDatabaseName("ix_poll_options_poll_id");
+
+                b.ToTable("poll_options");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Announcements.PollVote", b =>
+            {
+                b.Property<Guid>("PollId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("poll_id");
+
+                b.Property<Guid>("OptionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("option_id");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<DateTimeOffset>("VotedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("voted_at");
+
+                b.HasKey("PollId", "OptionId", "UserId")
+                    .HasName("pk_poll_votes");
+
+                b.HasIndex("OptionId")
+                    .HasDatabaseName("ix_poll_votes_option_id");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_poll_votes_user_id");
+
+                b.ToTable("poll_votes");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Integrations.Integration", b =>
@@ -3661,6 +3923,98 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_admin_audit_logs_users_target_user_id");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Announcements.Announcement", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("AuthorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_announcements_users_author_id");
+
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_announcements_locations_location_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Announcements.AnnouncementRead", b =>
+            {
+                b.HasOne("ModeSync.Domain.Announcements.Announcement", null)
+                    .WithMany("Reads")
+                    .HasForeignKey("AnnouncementId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_announcement_reads_announcements_announcement_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_announcement_reads_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Announcements.Poll", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("AuthorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_polls_users_author_id");
+
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_polls_locations_location_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Announcements.PollOption", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("AddedBy")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_poll_options_users_added_by");
+
+                b.HasOne("ModeSync.Domain.Announcements.Poll", null)
+                    .WithMany("Options")
+                    .HasForeignKey("PollId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_poll_options_polls_poll_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Announcements.PollVote", b =>
+            {
+                b.HasOne("ModeSync.Domain.Announcements.PollOption", null)
+                    .WithMany()
+                    .HasForeignKey("OptionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_poll_votes_poll_options_option_id");
+
+                b.HasOne("ModeSync.Domain.Announcements.Poll", null)
+                    .WithMany("Votes")
+                    .HasForeignKey("PollId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_poll_votes_polls_poll_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_poll_votes_users_user_id");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Locations.Location", b =>
             {
                 b.HasOne("ModeSync.Domain.Power.PowerSource", null)
@@ -4112,6 +4466,18 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_zone_group_zones_zones_zone_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Announcements.Announcement", b =>
+            {
+                b.Navigation("Reads");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Announcements.Poll", b =>
+            {
+                b.Navigation("Options");
+
+                b.Navigation("Votes");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Locations.Location", b =>

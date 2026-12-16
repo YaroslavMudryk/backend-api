@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging;
 using ModeSync.Application;
 using ModeSync.Domain;
+using ModeSync.Domain.Announcements;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Sync;
 using ModeSync.Domain.Tasks;
@@ -49,6 +50,8 @@ public sealed partial class ChangeJournalInterceptor(TimeProvider time, CurrentU
         [typeof(ZoneGroup)] = "zone_group",
         [typeof(LocationMember)] = "location_member",
         [typeof(TaskItem)] = "task",
+        [typeof(Announcement)] = "announcement",
+        [typeof(Poll)] = "poll",
     };
 
     /// <summary>Поля, зміна яких — це стан локації (світло, тривога), а не її налаштування.</summary>
@@ -124,16 +127,27 @@ public sealed partial class ChangeJournalInterceptor(TimeProvider time, CurrentU
             journaled.Add(entry.Entity.Id);
         }
 
-        // Підпункти, зони й відповідальні справи — частина справи: для клієнта це «справа змінилась».
+        // Підпункти, зони й відповідальні справи, варіанти й голоси, прочитання — частина батьківського запису:
+        // для клієнта це «справа змінилась», «хтось проголосував», «хтось прочитав».
         var parents = context.ChangeTracker.Entries()
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
-            .Select(e => e.Entity switch { TaskStep s => s.TaskId, TaskZone z => z.TaskId, TaskAssignee a => a.TaskId, _ => Guid.Empty })
-            .Where(id => id != Guid.Empty && !journaled.Contains(id)).Distinct();
-        foreach (var taskId in parents)
-        {
-            if (context.ChangeTracker.Entries<TaskItem>().FirstOrDefault(e => e.Entity.Id == taskId)?.Entity is { } task)
+            .Select(e => e.Entity switch
             {
-                changes.Add(Change("task", "updated", task, [], now));
+                TaskStep s => (s.TaskId, "updated"),
+                TaskZone z => (z.TaskId, "updated"),
+                TaskAssignee a => (a.TaskId, "updated"),
+                PollOption o => (o.PollId, "updated"),
+                PollVote v => (v.PollId, "voted"),
+                AnnouncementRead r => (r.AnnouncementId, "read"),
+                _ => (Guid.Empty, ""),
+            })
+            .Where(x => x.Item1 != Guid.Empty && !journaled.Contains(x.Item1)).Distinct();
+        foreach (var (parentId, kind) in parents)
+        {
+            if (context.ChangeTracker.Entries<Entity>().FirstOrDefault(e => e.Entity.Id == parentId)?.Entity is { } parent && Names.TryGetValue(parent.GetType(), out var name))
+            {
+                changes.Add(Change(name, kind, parent, [], now));
+                journaled.Add(parentId);
             }
         }
 

@@ -183,4 +183,19 @@
   <data name="error.sync_conflict_not_found" xml:space="preserve">
     <value>Conflict not found or already resolved</value>
   </data>
+  <data name="error.announcement_not_found" xml:space="preserve">
+    <value>Announcement not found</value>
+  </data>
+  <data name="error.poll_not_found" xml:space="preserve">
+    <value>Poll not found</value>
+  </data>
+  <data name="error.poll_closed" xml:space="preserve">
+    <value>The poll is closed</value>
+  </data>
+  <data name="error.poll_options_closed" xml:space="preserve">
+    <value>The author does not allow new options</value>
+  </data>
+  <data name="error.poll_has_no_winner" xml:space="preserve">
+    <value>The poll is not closed or has no winner</value>
+  </data>
 </root>

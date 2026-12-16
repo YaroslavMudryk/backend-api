@@ -183,4 +183,19 @@
   <data name="error.sync_conflict_not_found" xml:space="preserve">
     <value>Конфлікт не знайдено або його вже вирішено</value>
   </data>
+  <data name="error.announcement_not_found" xml:space="preserve">
+    <value>Оголошення не знайдено</value>
+  </data>
+  <data name="error.poll_not_found" xml:space="preserve">
+    <value>Голосування не знайдено</value>
+  </data>
+  <data name="error.poll_closed" xml:space="preserve">
+    <value>Голосування вже закрите</value>
+  </data>
+  <data name="error.poll_options_closed" xml:space="preserve">
+    <value>Автор не дозволив додавати варіанти</value>
+  </data>
+  <data name="error.poll_has_no_winner" xml:space="preserve">
+    <value>Голосування ще не закрите або немає переможця</value>
+  </data>
 </root>

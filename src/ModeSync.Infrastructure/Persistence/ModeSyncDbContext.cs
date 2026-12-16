@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using ModeSync.Application;
 using ModeSync.Domain;
 using ModeSync.Domain.Admin;
+using ModeSync.Domain.Announcements;
 using ModeSync.Domain.Alerts;
 using ModeSync.Domain.Integrations;
 using ModeSync.Domain.Jobs;
@@ -91,6 +92,16 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
     public DbSet<Integration> Integrations => Set<Integration>();
 
     public DbSet<EntityChange> EntityChanges => Set<EntityChange>();
+
+    public DbSet<Announcement> Announcements => Set<Announcement>();
+
+    public DbSet<AnnouncementRead> AnnouncementReads => Set<AnnouncementRead>();
+
+    public DbSet<Poll> Polls => Set<Poll>();
+
+    public DbSet<PollOption> PollOptions => Set<PollOption>();
+
+    public DbSet<PollVote> PollVotes => Set<PollVote>();
 
     public DbSet<SyncConflict> SyncConflicts => Set<SyncConflict>();
 
