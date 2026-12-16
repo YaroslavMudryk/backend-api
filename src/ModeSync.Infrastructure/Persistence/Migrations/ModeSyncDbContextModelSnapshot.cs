@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0009_Locations";
+    public override string LastMigrationId => "0010_Invites";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -373,6 +373,245 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_locations");
 
                 b.ToTable("locations");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Locations.LocationInvite", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<Guid>("InvitedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("invited_by");
+
+                b.Property<Guid>("InviteeUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("invitee_user_id");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("role");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_location_invites");
+
+                b.HasIndex("InvitedBy")
+                    .HasDatabaseName("ix_location_invites_invited_by");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_location_invites_location_id");
+
+                b.HasIndex("InviteeUserId", "Status")
+                    .HasDatabaseName("ix_location_invites_invitee_user_id_status");
+
+                b.ToTable("location_invites");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Locations.LocationInviteLink", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("kind");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<int?>("MaxUses")
+                    .HasColumnType("integer")
+                    .HasColumnName("max_uses");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("note");
+
+                b.Property<bool>("RequiresApproval")
+                    .HasColumnType("boolean")
+                    .HasColumnName("requires_approval");
+
+                b.Property<DateTimeOffset?>("RevokedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("revoked_at");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("role");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("token_hash");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<int>("UsesCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("uses_count");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_location_invite_links");
+
+                b.HasIndex("CreatedBy")
+                    .HasDatabaseName("ix_location_invite_links_created_by");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_location_invite_links_location_id");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_location_invite_links_token_hash");
+
+                b.ToTable("location_invite_links");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Locations.LocationInviteLinkUse", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DecidedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("decided_at");
+
+                b.Property<Guid?>("DecidedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("decided_by");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<bool>("IsNewAccount")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_new_account");
+
+                b.Property<Guid>("LinkId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("link_id");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_location_invite_link_uses");
+
+                b.HasIndex("LinkId")
+                    .HasDatabaseName("ix_location_invite_link_uses_link_id");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_location_invite_link_uses_location_id");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_location_invite_link_uses_user_id");
+
+                b.ToTable("location_invite_link_uses");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Locations.LocationMember", b =>
@@ -815,6 +1054,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("deleted_at");
 
+                b.Property<bool>("DiscoverableByUsername")
+                    .HasColumnType("boolean")
+                    .HasColumnName("discoverable_by_username");
+
                 b.Property<string>("DisplayName")
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)")
@@ -910,6 +1153,15 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("updated_by");
 
+                b.Property<string>("Username")
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("username");
+
+                b.Property<DateTimeOffset?>("UsernameChangedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("username_changed_at");
+
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
                     .HasColumnType("bigint")
@@ -936,6 +1188,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Email")
                     .IsUnique()
                     .HasDatabaseName("ix_users_email");
+
+                b.HasIndex("Username")
+                    .IsUnique()
+                    .HasDatabaseName("ix_users_username");
 
                 b.ToTable("users");
             });
@@ -2047,6 +2303,66 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("TargetUserId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_admin_audit_logs_users_target_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Locations.LocationInvite", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("InvitedBy")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_location_invites_users_invited_by");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("InviteeUserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_location_invites_users_invitee_user_id");
+
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_location_invites_locations_location_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Locations.LocationInviteLink", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedBy")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_location_invite_links_users_created_by");
+
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_location_invite_links_locations_location_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Locations.LocationInviteLinkUse", b =>
+            {
+                b.HasOne("ModeSync.Domain.Locations.LocationInviteLink", "Link")
+                    .WithMany()
+                    .HasForeignKey("LinkId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_location_invite_link_uses_location_invite_links_link_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_location_invite_link_uses_users_user_id");
+
+                b.Navigation("Link");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Locations.LocationMember", b =>

@@ -93,4 +93,37 @@
   <data name="error.zone_group_not_found" xml:space="preserve">
     <value>Zone group not found</value>
   </data>
+  <data name="error.member_not_found" xml:space="preserve">
+    <value>Member not found</value>
+  </data>
+  <data name="error.owner_must_transfer" xml:space="preserve">
+    <value>Transfer ownership to another member first</value>
+  </data>
+  <data name="error.already_member" xml:space="preserve">
+    <value>This person is already in the location</value>
+  </data>
+  <data name="error.invite_exists" xml:space="preserve">
+    <value>This person is already invited</value>
+  </data>
+  <data name="error.invite_not_found" xml:space="preserve">
+    <value>Invitation not found or no longer valid</value>
+  </data>
+  <data name="error.invite_link_not_found" xml:space="preserve">
+    <value>Link not found</value>
+  </data>
+  <data name="error.invite_link_invalid" xml:space="preserve">
+    <value>The link is invalid: expired, used up or revoked</value>
+  </data>
+  <data name="error.invite_link_existing_users_only" xml:space="preserve">
+    <value>This link is only for people who already have an account</value>
+  </data>
+  <data name="error.join_request_not_found" xml:space="preserve">
+    <value>Join request not found</value>
+  </data>
+  <data name="error.username_taken" xml:space="preserve">
+    <value>This username is taken</value>
+  </data>
+  <data name="error.username_change_too_soon" xml:space="preserve">
+    <value>Username can be changed once every 30 days</value>
+  </data>
 </root>

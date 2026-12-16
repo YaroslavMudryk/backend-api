@@ -15,6 +15,9 @@ public sealed record ProfileResponse(
     string Email,
     string? DisplayName,
     string? AvatarUrl,
+    string? Username,
+    bool DiscoverableByUsername,
+    DateTimeOffset? UsernameChangeableAt,
     SystemRole SystemRole,
     string Language,
     string Timezone,
@@ -37,7 +40,8 @@ public sealed record ProfileResponse(
     DateTimeOffset CreatedAt)
 {
     public static ProfileResponse From(User u) => new(
-        u.Id, u.Email, u.DisplayName, u.AvatarUrl, u.SystemRole, u.Language, u.Timezone,
+        u.Id, u.Email, u.DisplayName, u.AvatarUrl, u.Username, u.DiscoverableByUsername,
+        u.UsernameChangedAt + ProfileEndpoints.UsernameChangeInterval, u.SystemRole, u.Language, u.Timezone,
         u.ThemeMode, u.ThemeSchedule, u.ThemeDarkFrom?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), u.ThemeLightFrom?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
         u.CommentSort, u.TimeFormat, u.WeekStart, u.NumberFormat, u.DateFormat,
         u.DefaultCurrency, u.FavoriteCurrencies, u.FxSource, u.FxRateSide, u.NotifyNewSignIn, u.ActiveLocationId, u.ActiveZoneId, u.CreatedAt);
@@ -46,6 +50,8 @@ public sealed record ProfileResponse(
 /// <summary>Змінюються лише передані поля. Порожній <c>display_name</c> прибирає ім'я.</summary>
 public sealed record UpdateProfileRequest(
     string? DisplayName = null,
+    string? Username = null,
+    bool? DiscoverableByUsername = null,
     string? Language = null,
     string? Timezone = null,
     ThemeMode? ThemeMode = null,
@@ -72,6 +78,9 @@ public static partial class ProfileEndpoints
 {
     public const int DisplayNameMaxLength = 100;
 
+    /// <summary>Username можна змінювати раз на 30 днів.</summary>
+    public static readonly TimeSpan UsernameChangeInterval = TimeSpan.FromDays(30);
+
     public static void MapProfileEndpoints(this RouteGroupBuilder api)
     {
         var me = api.MapGroup("/me").WithTags("Account");
@@ -84,7 +93,7 @@ public static partial class ProfileEndpoints
     private static async Task<ProfileResponse> Get(ModeSyncDbContext db, CurrentUser me, CancellationToken ct) =>
         ProfileResponse.From(await db.Users.SingleAsync(u => u.Id == me.UserId, ct));
 
-    private static async Task<ProfileResponse> Update(UpdateProfileRequest request, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    private static async Task<ProfileResponse> Update(UpdateProfileRequest request, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
     {
         var user = await db.Users.SingleAsync(u => u.Id == me.UserId, ct);
         var errors = new Dictionary<string, string[]>();
@@ -99,6 +108,29 @@ public static partial class ProfileEndpoints
             }
 
             user.DisplayName = name.Length == 0 ? null : name;
+        }
+
+        user.DiscoverableByUsername = request.DiscoverableByUsername ?? user.DiscoverableByUsername;
+        if (request.Username is not null && request.Username.Trim().ToLowerInvariant() is var username && username != user.Username)
+        {
+            var now = time.GetUtcNow();
+            if (!UsernamePattern().IsMatch(username))
+            {
+                Fail("username", "pattern:a-z0-9_.{3,30}");
+            }
+            else if (user.UsernameChangedAt + UsernameChangeInterval > now)
+            {
+                throw new AppException(ErrorKind.Conflict, "username_change_too_soon", extensions: new Dictionary<string, object?>
+                {
+                    ["changeable_at"] = user.UsernameChangedAt + UsernameChangeInterval,
+                });
+            }
+            else if (await db.Users.AnyAsync(u => u.Username == username && u.Id != user.Id, ct))
+            {
+                throw new AppException(ErrorKind.Conflict, "username_taken");
+            }
+
+            (user.Username, user.UsernameChangedAt) = (username, now);
         }
 
         if (request.Language is not null)
@@ -243,4 +275,7 @@ public static partial class ProfileEndpoints
 
     [GeneratedRegex("^[A-Z]{3}$")]
     private static partial Regex CurrencyCode();
+
+    [GeneratedRegex("^[a-z0-9_.]{3,30}$")]
+    private static partial Regex UsernamePattern();
 }

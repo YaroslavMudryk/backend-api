@@ -56,3 +56,40 @@ internal sealed class LocationMemberConfiguration : IEntityTypeConfiguration<Loc
         builder.Property(m => m.Icon).HasMaxLength(40);
     }
 }
+
+internal sealed class LocationInviteConfiguration : IEntityTypeConfiguration<LocationInvite>
+{
+    public void Configure(EntityTypeBuilder<LocationInvite> builder)
+    {
+        builder.HasOne<Location>().WithMany().HasForeignKey(i => i.LocationId);
+        builder.HasOne<User>().WithMany().HasForeignKey(i => i.InvitedBy).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(i => i.InviteeUserId);
+        builder.HasIndex(i => new { i.InviteeUserId, i.Status });
+        builder.Property(i => i.Role).HasMaxLength(20);
+        builder.Property(i => i.Status).HasMaxLength(20);
+    }
+}
+
+internal sealed class LocationInviteLinkConfiguration : IEntityTypeConfiguration<LocationInviteLink>
+{
+    public void Configure(EntityTypeBuilder<LocationInviteLink> builder)
+    {
+        builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId);
+        builder.HasOne<User>().WithMany().HasForeignKey(l => l.CreatedBy).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(l => l.TokenHash).HasMaxLength(64);
+        builder.HasIndex(l => l.TokenHash).IsUnique();
+        builder.Property(l => l.Kind).HasMaxLength(20);
+        builder.Property(l => l.Role).HasMaxLength(20);
+        builder.Property(l => l.Note).HasMaxLength(100);
+    }
+}
+
+internal sealed class LocationInviteLinkUseConfiguration : IEntityTypeConfiguration<LocationInviteLinkUse>
+{
+    public void Configure(EntityTypeBuilder<LocationInviteLinkUse> builder)
+    {
+        builder.HasOne(u => u.Link).WithMany().HasForeignKey(u => u.LinkId);
+        builder.HasOne<User>().WithMany().HasForeignKey(u => u.UserId);
+        builder.Property(u => u.Status).HasMaxLength(20);
+    }
+}

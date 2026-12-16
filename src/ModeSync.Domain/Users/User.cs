@@ -71,6 +71,14 @@ public class User : Entity
     /// <summary>Адмін, який заблокував.</summary>
     public Guid? BlockedBy { get; set; }
 
+    /// <summary>Латиниця, цифри, <c>_</c> і <c>.</c>, 3–30 символів, у нижньому регістрі.</summary>
+    public string? Username { get; set; }
+
+    public DateTimeOffset? UsernameChangedAt { get; set; }
+
+    /// <summary>Чи знаходять людину за username (за точним email — завжди).</summary>
+    public bool DiscoverableByUsername { get; set; } = true;
+
     /// <summary>Поточна локація й кімната (контекст «де я зараз»).</summary>
     public Guid? ActiveLocationId { get; set; }
 

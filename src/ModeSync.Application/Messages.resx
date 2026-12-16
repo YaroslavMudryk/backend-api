@@ -93,4 +93,37 @@
   <data name="error.zone_group_not_found" xml:space="preserve">
     <value>Групу зон не знайдено</value>
   </data>
+  <data name="error.member_not_found" xml:space="preserve">
+    <value>Учасника не знайдено</value>
+  </data>
+  <data name="error.owner_must_transfer" xml:space="preserve">
+    <value>Спершу передайте права власника іншому учаснику</value>
+  </data>
+  <data name="error.already_member" xml:space="preserve">
+    <value>Ця людина вже в локації</value>
+  </data>
+  <data name="error.invite_exists" xml:space="preserve">
+    <value>Цю людину вже запрошено</value>
+  </data>
+  <data name="error.invite_not_found" xml:space="preserve">
+    <value>Запрошення не знайдено або воно вже не діє</value>
+  </data>
+  <data name="error.invite_link_not_found" xml:space="preserve">
+    <value>Посилання не знайдено</value>
+  </data>
+  <data name="error.invite_link_invalid" xml:space="preserve">
+    <value>Посилання недійсне: термін минув, використання вичерпано або його відкликали</value>
+  </data>
+  <data name="error.invite_link_existing_users_only" xml:space="preserve">
+    <value>Це посилання лише для тих, хто вже має акаунт</value>
+  </data>
+  <data name="error.join_request_not_found" xml:space="preserve">
+    <value>Заявку не знайдено</value>
+  </data>
+  <data name="error.username_taken" xml:space="preserve">
+    <value>Цей username уже зайнятий</value>
+  </data>
+  <data name="error.username_change_too_soon" xml:space="preserve">
+    <value>Username можна змінювати раз на 30 днів</value>
+  </data>
 </root>

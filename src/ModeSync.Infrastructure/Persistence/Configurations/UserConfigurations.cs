@@ -28,6 +28,8 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.FxSource).HasMaxLength(20);
         builder.Property(u => u.FxRateSide).HasMaxLength(20);
         builder.Property(u => u.Status).HasMaxLength(20);
+        builder.Property(u => u.Username).HasMaxLength(30);
+        builder.HasIndex(u => u.Username).IsUnique();
         builder.Property(u => u.BlockedReason).HasMaxLength(1000);
         builder.HasOne<User>().WithMany().HasForeignKey(u => u.BlockedBy).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<Location>().WithMany().HasForeignKey(u => u.ActiveLocationId).OnDelete(DeleteBehavior.SetNull);
