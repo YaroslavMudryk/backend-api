@@ -45,4 +45,16 @@
   <data name="error.error" xml:space="preserve">
     <value>Error</value>
   </data>
+  <data name="error.invalid_google_token" xml:space="preserve">
+    <value>Could not sign in with Google. Please try again</value>
+  </data>
+  <data name="error.invalid_refresh_token" xml:space="preserve">
+    <value>Your session has ended. Please sign in again</value>
+  </data>
+  <data name="error.last_identity" xml:space="preserve">
+    <value>You cannot unlink your last sign-in method</value>
+  </data>
+  <data name="error.identity_not_found" xml:space="preserve">
+    <value>Sign-in method not found</value>
+  </data>
 </root>

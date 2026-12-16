@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ModeSync.Domain.Admin;
+using ModeSync.Domain.Users;
 
 namespace ModeSync.Infrastructure.Persistence.Configurations;
 
-// ponytail: FK на users додати, коли з'явиться таблиця користувачів (етап 1).
 internal sealed class AdminAuditLogConfiguration : IEntityTypeConfiguration<AdminAuditLog>
 {
     public void Configure(EntityTypeBuilder<AdminAuditLog> builder)
@@ -17,5 +17,7 @@ internal sealed class AdminAuditLogConfiguration : IEntityTypeConfiguration<Admi
         builder.HasIndex(e => new { e.AdminId, e.CreatedAt });
         builder.HasIndex(e => new { e.TargetUserId, e.CreatedAt });
         builder.HasIndex(e => new { e.Action, e.CreatedAt });
+        builder.HasOne<User>().WithMany().HasForeignKey(e => e.AdminId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(e => e.TargetUserId).OnDelete(DeleteBehavior.Restrict);
     }
 }

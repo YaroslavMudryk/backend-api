@@ -51,6 +51,9 @@ services:
       ConnectionStrings__Redis: redis:6379
       Seq__ServerUrl: http://seq
       Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      # Ключ dev-only API приймає лише в Development; на сервері задай JWT_SIGNING_KEY у .env
+      Auth__Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-signing-key-change-me-0123456789abcdef}
+      Auth__Google__ClientIds__0: ${GOOGLE_CLIENT_ID:-}
       Integrations__AlertsEnergy__Token: ${ALERTS_ENERGY_TOKEN:-}
       Integrations__AlertsInUa__Token: ${ALERTS_IN_UA_TOKEN:-}
       Integrations__Google__ClientId: ${GOOGLE_CLIENT_ID:-}

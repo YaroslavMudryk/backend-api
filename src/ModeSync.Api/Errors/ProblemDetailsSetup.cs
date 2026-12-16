@@ -60,7 +60,7 @@ internal sealed class AppExceptionHandler(IProblemDetailsService problemDetails)
     {
         var (status, code, detail, errors) = exception switch
         {
-            AppException e => (Status(e.Kind), e.ErrorCode, e.Message, e.Errors),
+            AppException e => (Status(e.Kind), e.ErrorCode, e.Detail, e.Errors),
             DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "version_conflict", "The record was changed by someone else.", null),
             BadHttpRequestException e => (e.StatusCode, ProblemDetailsSetup.DefaultErrorCode(e.StatusCode), null, null),
             // Необроблений виняток: деталі лише в лозі, клієнт отримує загальну відповідь без стека.
@@ -87,6 +87,7 @@ internal sealed class AppExceptionHandler(IProblemDetailsService problemDetails)
     {
         ErrorKind.Validation => StatusCodes.Status422UnprocessableEntity,
         ErrorKind.NotFound => StatusCodes.Status404NotFound,
+        ErrorKind.Unauthorized => StatusCodes.Status401Unauthorized,
         ErrorKind.Forbidden => StatusCodes.Status403Forbidden,
         ErrorKind.Conflict => StatusCodes.Status409Conflict,
         _ => StatusCodes.Status500InternalServerError,

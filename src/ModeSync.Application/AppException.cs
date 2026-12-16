@@ -9,6 +9,9 @@ public enum ErrorKind
     /// <summary>404: запису немає або він у чужій локації (не розкриваємо, що він існує).</summary>
     NotFound,
 
+    /// <summary>401: потрібен (інший) вхід.</summary>
+    Unauthorized,
+
     /// <summary>403: запис видно, але дія не дозволена роллю.</summary>
     Forbidden,
 
@@ -27,6 +30,9 @@ public sealed class AppException(
 
     /// <summary>Стабільний машинний код, наприклад <c>task_not_found</c>.</summary>
     public string ErrorCode { get; } = errorCode;
+
+    /// <summary>Пояснення для клієнта (<c>detail</c>); необов'язкове.</summary>
+    public string? Detail { get; } = detail;
 
     /// <summary>Помилки валідації за полями.</summary>
     public IDictionary<string, string[]>? Errors { get; } = errors;

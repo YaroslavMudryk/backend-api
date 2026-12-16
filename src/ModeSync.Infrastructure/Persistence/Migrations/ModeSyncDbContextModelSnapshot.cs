@@ -16,7 +16,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0003_AdminAuditLog";
+    public override string LastMigrationId => "0004_Users";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -294,6 +294,254 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_job_run_log_entries_job_run_id");
 
                 b.ToTable("job_run_log_entries");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Users.RefreshToken", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<Guid>("SessionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("session_id");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("token_hash");
+
+                b.Property<DateTimeOffset?>("UsedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("used_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_refresh_tokens");
+
+                b.HasIndex("ExpiresAt")
+                    .HasDatabaseName("ix_refresh_tokens_expires_at");
+
+                b.HasIndex("SessionId")
+                    .HasDatabaseName("ix_refresh_tokens_session_id");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_refresh_tokens_token_hash");
+
+                b.ToTable("refresh_tokens");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Users.SecurityEvent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Actor")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("actor");
+
+                b.Property<Guid?>("ActorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("actor_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Details")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("details");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("reason");
+
+                b.Property<Guid?>("SessionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("session_id");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("type");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_security_events");
+
+                b.HasIndex("SessionId")
+                    .HasDatabaseName("ix_security_events_session_id");
+
+                b.HasIndex("UserId", "CreatedAt")
+                    .HasDatabaseName("ix_security_events_user_id_created_at");
+
+                b.ToTable("security_events");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Users.User", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("AvatarUrl")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("avatar_url");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("DisplayName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("display_name");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(320)
+                    .HasColumnType("character varying(320)")
+                    .HasColumnName("email");
+
+                b.Property<string>("Language")
+                    .IsRequired()
+                    .HasMaxLength(5)
+                    .HasColumnType("character varying(5)")
+                    .HasColumnName("language");
+
+                b.Property<string>("SystemRole")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("system_role");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_users");
+
+                b.HasIndex("Email")
+                    .IsUnique()
+                    .HasDatabaseName("ix_users_email");
+
+                b.ToTable("users");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Users.UserIdentity", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(320)
+                    .HasColumnType("character varying(320)")
+                    .HasColumnName("email");
+
+                b.Property<DateTimeOffset>("LastUsedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_used_at");
+
+                b.Property<string>("Provider")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("provider");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("subject");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_user_identities");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_user_identities_user_id");
+
+                b.HasIndex("Provider", "Subject")
+                    .IsUnique()
+                    .HasDatabaseName("ix_user_identities_provider_subject");
+
+                b.ToTable("user_identities");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Users.UserSession", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset>("LastActiveAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_active_at");
+
+                b.Property<DateTimeOffset?>("RevokedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("revoked_at");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_user_sessions");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_user_sessions_user_id");
+
+                b.ToTable("user_sessions");
             });
 
         modelBuilder.Entity("Quartz.quartz.qrtz_blob_triggers", b =>
@@ -1238,6 +1486,72 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("qrtz_triggers", "quartz");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Admin.AdminAuditLog", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("AdminId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_admin_audit_logs_users_admin_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("TargetUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_admin_audit_logs_users_target_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Users.RefreshToken", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.UserSession", "Session")
+                    .WithMany()
+                    .HasForeignKey("SessionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_refresh_tokens_user_sessions_session_id");
+
+                b.Navigation("Session");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Users.SecurityEvent", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.UserSession", null)
+                    .WithMany()
+                    .HasForeignKey("SessionId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_security_events_user_sessions_session_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_security_events_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Users.UserIdentity", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", "User")
+                    .WithMany("Identities")
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_user_identities_users_user_id");
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Users.UserSession", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_user_sessions_users_user_id");
+            });
+
         modelBuilder.Entity("Quartz.quartz.qrtz_blob_triggers", b =>
             {
                 b.HasOne("Quartz.quartz.qrtz_triggers", null)
@@ -1286,6 +1600,11 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.NoAction)
                     .IsRequired()
                     .HasConstraintName("fk_qrtz_triggers_qrtz_job_details_sched_name_job_name_job_group");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Users.User", b =>
+            {
+                b.Navigation("Identities");
             });
 #pragma warning restore 612, 618
     }

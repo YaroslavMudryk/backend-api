@@ -31,6 +31,8 @@ public class ApiFactory(Containers containers, string database = "api") : WebApp
         builder.UseSetting("ConnectionStrings:Redis", containers.RedisConnectionString);
         builder.UseSetting("RateLimits:KeyPrefix", RateLimitPrefix);
         builder.UseSetting("Seq:ServerUrl", "");
+        builder.UseSetting("Auth:Jwt:SigningKey", "test-signing-key-0123456789abcdef0123456789");
+        builder.UseSetting("Auth:Google:ClientIds:0", FakeGoogle.ClientId);
         foreach (var (key, value) in Settings)
         {
             builder.UseSetting(key, value);
@@ -39,6 +41,7 @@ public class ApiFactory(Containers containers, string database = "api") : WebApp
         builder.ConfigureServices(services =>
         {
             services.AddSingleton<ILogEventSink>(Logs);
+            services.AddSingleton(FakeGoogle.Keys);
             if (TestEndpoints is not null || TestMiddleware is not null)
             {
                 services.AddSingleton<IStartupFilter>(new TestPipeline(TestMiddleware, TestEndpoints));

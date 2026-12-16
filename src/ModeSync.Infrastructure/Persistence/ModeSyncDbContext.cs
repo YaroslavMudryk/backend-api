@@ -4,6 +4,7 @@ using ModeSync.Application;
 using ModeSync.Domain;
 using ModeSync.Domain.Admin;
 using ModeSync.Domain.Jobs;
+using ModeSync.Domain.Users;
 using Quartz;
 
 namespace ModeSync.Infrastructure.Persistence;
@@ -29,10 +30,22 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
 
     public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
 
+    public DbSet<User> Users => Set<User>();
+
+    public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
+
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
+
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         // Гроші: numeric(18,2); валюта зберігається поруч окремим полем ISO 4217.
         configurationBuilder.Properties<decimal>().HavePrecision(18, 2);
+        // Перелічення зберігаються назвами, а не числами: так безпечно додавати нові значення.
+        configurationBuilder.Properties<Enum>().HaveConversion<string>();
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

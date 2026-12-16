@@ -45,4 +45,16 @@
   <data name="error.error" xml:space="preserve">
     <value>Помилка</value>
   </data>
+  <data name="error.invalid_google_token" xml:space="preserve">
+    <value>Не вдалося увійти через Google. Спробуйте ще раз</value>
+  </data>
+  <data name="error.invalid_refresh_token" xml:space="preserve">
+    <value>Сесія завершилась. Увійдіть знову</value>
+  </data>
+  <data name="error.last_identity" xml:space="preserve">
+    <value>Не можна відв’язати останній спосіб входу</value>
+  </data>
+  <data name="error.identity_not_found" xml:space="preserve">
+    <value>Спосіб входу не знайдено</value>
+  </data>
 </root>

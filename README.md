@@ -21,6 +21,8 @@ API ModeSync: ASP.NET Core (.NET 11), PostgreSQL + EF Core, Redis, Quartz.NET.
 | `openapi.json` | контракт API (генерується тестом) |
 | `check.ps1`, `check.sh` | повна локальна перевірка |
 
+Фічі API живуть у `src/ModeSync.Api/<Фіча>` (ендпоінти + сервіс, що працює з `ModeSyncDbContext` напряму), сутності — у `src/ModeSync.Domain/<Модуль>`.
+
 Дозволені посилання між шарами: `Api → Jobs → Infrastructure → Application → Domain`. Архітектурний тест (`ArchitectureTests`) падає, якщо проєкт посилається на щось поза цим ланцюжком.
 
 ## Запуск у Docker (усе разом)
@@ -114,6 +116,16 @@ Quartz.NET з AdoJobStore у PostgreSQL (схема `quartz`, таблиці с�
 - **`openapi.json` відповідає коду:** контракт API для веб- і мобільного клієнтів лежить у корені репозиторію. Якщо API змінилось, тест перезаписує файл і падає. Переглянь diff, закоміть `openapi.json` і запусти перевірку ще раз.
 
 Щоб перевірка запускалась перед кожним `git push`: `git config core.hooksPath .githooks` (пропустити разово: `git push --no-verify`).
+
+## Вхід і токени
+
+- `POST /auth/google` з `id_token` від Google Sign-In: сервер перевіряє підпис, `iss`, `aud` (один з `Auth:Google:ClientIds`), `exp` і `email_verified`, знаходить користувача за Google-акаунтом, інакше за email, інакше створює. Відповідь: `access_token` (JWT, 15 хв, з `sub`, `system_role`, `session_id`, `lang`), `refresh_token` (60 днів), `expires_in`.
+- `POST /auth/refresh` з `refresh_token` повертає нову пару, а старий токен стає недійсним. Якщо використаний токен пред'явлено ще раз, сесія відкликається повністю і в журнал безпеки пишеться `SESSION_REVOKED`. Тож клієнт має оновлювати токен з одного місця (а не з кожної вкладки окремо).
+- `POST /auth/logout` завершує поточну сесію. `GET /me/identities` і `DELETE /me/identities/{id}` показують і відв'язують способи входу (останній відв'язати не можна).
+- У БД лежить лише SHA-256 хеш refresh-токена. Прострочені токени щодня видаляє `AccountCleanupJob`.
+- Усі ендпоінти, додані через групу `api` у `Program.cs`, вимагають токен; відкриті позначаються `.AllowAnonymous()`. У Swagger UI токен вводиться кнопкою «Authorize».
+- Налаштування: `Auth:Jwt:SigningKey` (обов'язковий, щонайменше 32 символи; ключ `dev-only…` з прикладу працює лише в Development) і `Auth:Google:ClientIds` (client id вебу, Android та iOS з Google Cloud Console). У docker compose: `JWT_SIGNING_KEY` і `GOOGLE_CLIENT_ID` у `.env`.
+- JSON API — snake_case для полів і значень переліків (`access_token`, `"GOOGLE"`).
 
 ## Мова, аудит, стан сервісу
 

@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ModeSync.Application;
+using ModeSync.Domain.Users;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Tests.Integration.Api;
@@ -57,10 +58,13 @@ public sealed class SharedServicesTests(Containers containers) : IDisposable
     [Fact]
     public async Task Audit_record_keeps_author_action_target_old_and_new_values_and_reason()
     {
-        var adminId = Guid.CreateVersion7();
-        var targetUserId = Guid.CreateVersion7();
+        Guid adminId, targetUserId;
         await using (var scope = api.Services.CreateAsyncScope())
         {
+            var users = scope.ServiceProvider.GetRequiredService<ModeSyncDbContext>().Users;
+            var admin = users.Add(new User { Email = $"admin-{Guid.NewGuid():N}@example.com" }).Entity;
+            var target = users.Add(new User { Email = $"user-{Guid.NewGuid():N}@example.com" }).Entity;
+            (adminId, targetUserId) = (admin.Id, target.Id);
             scope.ServiceProvider.GetRequiredService<CurrentUser>().UserId = adminId;
             scope.ServiceProvider.GetRequiredService<IAuditLog>().Record(
                 "notification_settings.update",

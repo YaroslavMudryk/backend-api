@@ -1,0 +1,139 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using ModeSync.Api.Localization;
+using ModeSync.Application;
+using ModeSync.Domain.Users;
+using ModeSync.Infrastructure.Persistence;
+
+namespace ModeSync.Api.Auth;
+
+public sealed class AuthService(
+    ModeSyncDbContext db,
+    GoogleIdTokenValidator google,
+    TokenIssuer tokens,
+    CurrentUser currentUser,
+    IHttpContextAccessor http,
+    TimeProvider time)
+{
+    /// <summary>Вхід через Google: знаходить користувача за способом входу, інакше за email, інакше створює.</summary>
+    public async Task<TokenPair> SignInWithGoogleAsync(string? idToken, CancellationToken ct)
+    {
+        var account = await google.ValidateAsync(idToken, ct);
+        var now = time.GetUtcNow();
+
+        var identity = await db.UserIdentities.Include(i => i.User)
+            .SingleOrDefaultAsync(i => i.Provider == IdentityProvider.Google && i.Subject == account.Subject, ct);
+        if (identity is null)
+        {
+            // Email підтверджений Google, тож новий Google-акаунт з тим самим email — та сама людина.
+            var user = await db.Users.SingleOrDefaultAsync(u => u.Email == account.Email, ct);
+            var linked = user is not null;
+            user ??= db.Users.Add(new User
+            {
+                Email = account.Email,
+                DisplayName = account.Name,
+                AvatarUrl = account.Picture,
+                Language = LocalizationSetup.UiCulture(http.HttpContext!).TwoLetterISOLanguageName,
+            }).Entity;
+
+            identity = db.UserIdentities.Add(new UserIdentity
+            {
+                User = user,
+                Provider = IdentityProvider.Google,
+                Subject = account.Subject,
+                CreatedAt = now,
+            }).Entity;
+            if (linked)
+            {
+                Event(user.Id, SecurityEventType.IdentityLinked, null, new { provider = "GOOGLE" });
+            }
+        }
+
+        identity.Email = account.Email;
+        identity.LastUsedAt = now;
+
+        var session = db.UserSessions.Add(new UserSession { UserId = identity.User.Id, CreatedAt = now, LastActiveAt = now }).Entity;
+        Event(identity.User.Id, SecurityEventType.SignIn, session.Id);
+        var pair = tokens.Issue(identity.User, session);
+        await db.SaveChangesAsync(ct);
+        return pair;
+    }
+
+    /// <summary>Ротація: старий токен стає використаним, видається новий. Повторне використання відкликає сесію.</summary>
+    public async Task<TokenPair> RefreshAsync(string? refreshToken, CancellationToken ct)
+    {
+        var now = time.GetUtcNow();
+        var hash = TokenIssuer.Hash(refreshToken ?? "");
+        var token = await db.RefreshTokens.Include(t => t.Session).SingleOrDefaultAsync(t => t.TokenHash == hash, ct);
+        if (token is null || token.ExpiresAt <= now || token.Session.RevokedAt is not null)
+        {
+            throw InvalidRefreshToken();
+        }
+
+        // Атомарно: з двох одночасних запитів з тим самим токеном пройде лише один.
+        var claimed = await db.RefreshTokens.Where(t => t.Id == token.Id && t.UsedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.UsedAt, now), ct);
+        if (claimed == 0)
+        {
+            // ponytail: два одночасні оновлення з одного клієнта теж сюди потрапляють; клієнти оновлюють токен з одного місця.
+            token.Session.RevokedAt = now;
+            Event(token.Session.UserId, SecurityEventType.SessionRevoked, token.SessionId, new { reason = "refresh_token_reuse" }, SecurityActor.System);
+            await db.SaveChangesAsync(ct);
+            throw InvalidRefreshToken();
+        }
+
+        token.Session.LastActiveAt = now;
+        var user = await db.Users.SingleOrDefaultAsync(u => u.Id == token.Session.UserId, ct) ?? throw InvalidRefreshToken();
+        var pair = tokens.Issue(user, token.Session);
+        await db.SaveChangesAsync(ct);
+        return pair;
+    }
+
+    /// <summary>Вихід з поточного пристрою: сесія відкликається, її refresh-токени більше не діють.</summary>
+    public async Task LogoutAsync(CancellationToken ct)
+    {
+        var session = await db.UserSessions.SingleAsync(s => s.Id == currentUser.SessionId, ct);
+        if (session.RevokedAt is null)
+        {
+            session.RevokedAt = time.GetUtcNow();
+            Event(session.UserId, SecurityEventType.SignOut, session.Id);
+            await db.SaveChangesAsync(ct);
+        }
+    }
+
+    public async Task<List<IdentityResponse>> IdentitiesAsync(CancellationToken ct) =>
+        await db.UserIdentities.Where(i => i.UserId == currentUser.UserId)
+            .OrderBy(i => i.CreatedAt)
+            .Select(i => new IdentityResponse(i.Id, i.Provider, i.Email, i.CreatedAt, i.LastUsedAt))
+            .ToListAsync(ct);
+
+    public async Task UnlinkIdentityAsync(Guid id, CancellationToken ct)
+    {
+        var identities = await db.UserIdentities.Where(i => i.UserId == currentUser.UserId).ToListAsync(ct);
+        var identity = identities.SingleOrDefault(i => i.Id == id) ?? throw new AppException(ErrorKind.NotFound, "identity_not_found");
+        if (identities.Count == 1)
+        {
+            throw new AppException(ErrorKind.Conflict, "last_identity");
+        }
+
+        db.UserIdentities.Remove(identity);
+        Event(identity.UserId, SecurityEventType.IdentityUnlinked, currentUser.SessionId, new { provider = "GOOGLE", email = identity.Email });
+        await db.SaveChangesAsync(ct);
+    }
+
+    private void Event(Guid userId, SecurityEventType type, Guid? sessionId, object? details = null, SecurityActor actor = SecurityActor.User) =>
+        db.SecurityEvents.Add(new SecurityEvent
+        {
+            UserId = userId,
+            Type = type,
+            Actor = actor,
+            ActorId = actor == SecurityActor.User ? userId : null,
+            SessionId = sessionId,
+            Details = details is null ? null : JsonSerializer.Serialize(details),
+            CreatedAt = time.GetUtcNow(),
+        });
+
+    private static AppException InvalidRefreshToken() => new(ErrorKind.Unauthorized, "invalid_refresh_token");
+}
+
+public sealed record IdentityResponse(Guid Id, IdentityProvider Provider, string? Email, DateTimeOffset CreatedAt, DateTimeOffset LastUsedAt);

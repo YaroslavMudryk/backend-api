@@ -1,4 +1,7 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using ModeSync.Api.Auth;
 using ModeSync.Api.Errors;
 using ModeSync.Api.Health;
 using ModeSync.Api.Localization;
@@ -40,8 +43,15 @@ public class Program
         builder.Services.AddApiRateLimiting(builder.Configuration);
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddJobs(builder.Configuration);
-        builder.Services.AddAuthorization();
-        builder.Services.AddOpenApi();
+        builder.Services.AddApiAuth(builder.Configuration, builder.Environment);
+        builder.Services.AddHttpContextAccessor();
+        // JSON API: snake_case полів і перелічень (access_token, "GOOGLE"), як у modesync.md.
+        builder.Services.ConfigureHttpJsonOptions(options =>
+        {
+            options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper));
+        });
+        builder.Services.AddOpenApi(options => options.AddBearer());
 
         var app = builder.Build();
 
@@ -73,9 +83,11 @@ public class Program
         });
         app.UseExceptionHandler();
         app.UseStatusCodePages();
-        // Мова береться з профілю, тож після автентифікації (етап 1); ліміти — після неї, щоб 429 був мовою запиту.
+        // Мова береться з профілю, тож після автентифікації; ліміти — після обох: рахуються на користувача і 429 мовою запиту.
+        app.UseAuthentication();
         app.UseRequestLocalization();
         app.UseRateLimiter();
+        app.UseAuthorization();
 
         if (app.Environment.IsDevelopment())
         {
@@ -83,8 +95,11 @@ public class Program
             app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "ModeSync API v1"));
         }
 
-        app.UseAuthorization();
         app.MapApiHealthChecks();
+
+        // Усі ендпоінти API закриті за замовчуванням; відкриті позначаються AllowAnonymous.
+        var api = app.MapGroup("").RequireAuthorization();
+        api.MapAuthEndpoints();
 
         await app.RunAsync();
     }

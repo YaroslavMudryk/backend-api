@@ -37,6 +37,7 @@ public static class DependencyInjection
             Schedule<HeartbeatJob>(q, "0 0/5 * * * ?");
             Schedule<JobRunWatchdogJob>(q, "0 * * * * ?");
             Schedule<JobRetentionJob>(q, "0 30 3 * * ?");
+            Schedule<AccountCleanupJob>(q, "0 45 3 * * ?");
 
             configure?.Invoke(q);
         });
