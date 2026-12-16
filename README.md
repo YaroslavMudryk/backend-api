@@ -18,6 +18,8 @@ API ModeSync: ASP.NET Core (.NET 11), PostgreSQL + EF Core, Redis, Quartz.NET.
 | `src/ModeSync.Api` | HTTP API, точка входу |
 | `tests/ModeSync.Tests.Unit` | unit-тести й архітектурний тест шарів |
 | `tests/ModeSync.Tests.Integration` | інтеграційні тести API |
+| `openapi.json` | контракт API (генерується тестом) |
+| `check.ps1`, `check.sh` | повна локальна перевірка |
 
 Дозволені посилання між шарами: `Api → Jobs → Infrastructure → Application → Domain`. Архітектурний тест (`ArchitectureTests`) падає, якщо проєкт посилається на щось поза цим ланцюжком.
 
@@ -98,6 +100,20 @@ Quartz.NET з AdoJobStore у PostgreSQL (схема `quartz`, таблиці с�
 - Перевищення — `429` з `Retry-After` і Problem Details (`error_code: rate_limited`).
 - Якщо Redis недоступний, ліміти тимчасово не діють, а в лог іде попередження.
 - Міграції при старті виконуються під `pg_advisory_lock`, тож кілька інстансів, що стартують разом, не заважають одне одному.
+
+## Перевірка перед комітом
+
+```powershell
+./check.ps1   # або ./check.sh
+```
+
+Одна команда робить усе, що згодом запускатиме CI (задача 9.6): restore, Release-збірку (попередження = помилки), unit- та інтеграційні тести (потрібен запущений Docker) і збірку Docker-образу API. Будь-яка помилка дає ненульовий код виходу. Триває близько хвилини.
+
+Серед тестів:
+- **міграції актуальні:** якщо модель змінено без `dotnet ef migrations add`, тест падає;
+- **`openapi.json` відповідає коду:** контракт API для веб- і мобільного клієнтів лежить у корені репозиторію. Якщо API змінилось, тест перезаписує файл і падає. Переглянь diff, закоміть `openapi.json` і запусти перевірку ще раз.
+
+Щоб перевірка запускалась перед кожним `git push`: `git config core.hooksPath .githooks` (пропустити разово: `git push --no-verify`).
 
 ## Мова, аудит, стан сервісу
 

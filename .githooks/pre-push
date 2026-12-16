@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# Увімкнути: git config core.hooksPath .githooks   (пропустити разово: git push --no-verify)
+exec "$(git rev-parse --show-toplevel)/check.sh"
