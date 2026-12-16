@@ -1,0 +1,6 @@
+# Усі текстові файли — з кінцями рядків CRLF
+* text=auto eol=crlf
+
+# Shell-скрипти виконуються на Linux / macOS і з CRLF не запускаються
+*.sh text eol=lf
+gradlew text eol=lf
