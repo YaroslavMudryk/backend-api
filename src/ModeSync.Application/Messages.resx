@@ -177,4 +177,10 @@
   <data name="error.integration_not_found" xml:space="preserve">
     <value>Інтеграцію не знайдено</value>
   </data>
+  <data name="error.sync_rate_limited" xml:space="preserve">
+    <value>Забагато змін за раз, спробуйте за кілька секунд</value>
+  </data>
+  <data name="error.sync_conflict_not_found" xml:space="preserve">
+    <value>Конфлікт не знайдено або його вже вирішено</value>
+  </data>
 </root>

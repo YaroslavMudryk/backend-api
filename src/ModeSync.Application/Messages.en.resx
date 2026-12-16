@@ -177,4 +177,10 @@
   <data name="error.integration_not_found" xml:space="preserve">
     <value>Integration not found</value>
   </data>
+  <data name="error.sync_rate_limited" xml:space="preserve">
+    <value>Too many changes at once, try again in a few seconds</value>
+  </data>
+  <data name="error.sync_conflict_not_found" xml:space="preserve">
+    <value>Conflict not found or already resolved</value>
+  </data>
 </root>

@@ -131,6 +131,13 @@ public static class TaskEndpoints
 
     private static async Task<IResult> Create(TaskRequest request, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
     {
+        var task = await CreateAsync(request, null, db, me, time, ct);
+        return Results.Created($"/tasks/{task.Id}", TaskResponse.From(task, time.GetUtcNow()));
+    }
+
+    /// <summary>Створення справи; <paramref name="id"/> — id з клієнта (офлайн-створення).</summary>
+    internal static async Task<TaskItem> CreateAsync(TaskRequest request, Guid? id, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    {
         if (request.LocationId is not { } locationId)
         {
             throw LocationAccess.Invalid("location_id", "required");
@@ -139,6 +146,11 @@ public static class TaskEndpoints
         var visibility = request.Visibility ?? TaskVisibility.Shared;
         var member = await LocationAccess.RequireAsync(db, me, locationId, visibility == TaskVisibility.Private ? LocationRole.Member : LocationRole.Editor, ct);
         var task = new TaskItem { LocationId = locationId, Title = "", CreatedBy = me.UserId!.Value };
+        if (id is { } clientId)
+        {
+            task.Id = clientId;
+        }
+
         await ApplyAsync(db, task, request with { Visibility = visibility }, member.Location, time.GetUtcNow(), create: true, ct);
         foreach (var (title, i) in (request.Steps ?? []).Select((s, i) => (s, i)))
         {
@@ -148,7 +160,7 @@ public static class TaskEndpoints
         db.Tasks.Add(task);
         Log(db, task, me, TaskAction.Created, time);
         await db.SaveChangesAsync(ct);
-        return Results.Created($"/tasks/{task.Id}", TaskResponse.From(task, time.GetUtcNow()));
+        return task;
     }
 
     private static async Task<IResult> Quick(QuickTaskRequest request, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
@@ -166,7 +178,7 @@ public static class TaskEndpoints
             db, me, time, ct);
     }
 
-    private static async Task<TaskResponse> Update(Guid id, TaskRequest request, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    internal static async Task<TaskResponse> Update(Guid id, TaskRequest request, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
     {
         var (task, member) = await LoadAsync(db, me, id, LocationRole.Editor, write: true, ct);
         if (request.Visibility == TaskVisibility.Private && task.CreatedBy != me.UserId)
@@ -180,7 +192,7 @@ public static class TaskEndpoints
         return TaskResponse.From(task, time.GetUtcNow());
     }
 
-    private static async Task<IResult> Delete(Guid id, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    internal static async Task<IResult> Delete(Guid id, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
     {
         var (task, _) = await LoadAsync(db, me, id, LocationRole.Editor, write: true, ct);
         db.Tasks.Remove(task);
@@ -192,7 +204,7 @@ public static class TaskEndpoints
     /// Відмітка виконання. Повторювана справа переходить на наступну дату розкладу (за календарем — після пізнішої з дат
     /// терміну й виконання; від виконання — від сьогодні) і знову відкривається в той день.
     /// </summary>
-    private static async Task<TaskResponse> Complete(Guid id, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    internal static async Task<TaskResponse> Complete(Guid id, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
     {
         var (task, member) = await LoadAsync(db, me, id, LocationRole.Member, write: false, ct);
         if (task.Status == TaskState.Done)

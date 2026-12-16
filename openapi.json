@@ -3186,6 +3186,162 @@
         ]
       }
     },
+    "/sync/ops": {
+      "post": {
+        "tags": [
+          "Sync"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncOpsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncOpsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/sync/changes": {
+      "get": {
+        "tags": [
+          "Sync"
+        ],
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncChangesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/sync/conflicts": {
+      "get": {
+        "tags": [
+          "Sync"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SyncConflictResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/sync/conflicts/{id}/resolve": {
+      "post": {
+        "tags": [
+          "Sync"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveConflictRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncConflictResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/admin/users": {
       "get": {
         "tags": [
@@ -4117,6 +4273,88 @@
               "null",
               "string"
             ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ChangeMessage": {
+        "required": [
+          "seq",
+          "type",
+          "entity_type",
+          "entity_id",
+          "location_id",
+          "version",
+          "user_id",
+          "restricted",
+          "related_user_id",
+          "changes",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "seq": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "type": {
+            "type": "string"
+          },
+          "entity_type": {
+            "type": "string"
+          },
+          "entity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "user_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "restricted": {
+            "type": "boolean"
+          },
+          "related_user_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "changes": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
             "format": "date-time"
           }
         }
@@ -5309,6 +5547,10 @@
         ]
       },
       "JsonElement": {},
+      "JsonNode": {},
+      "JsonObject": {
+        "type": "object"
+      },
       "LocationInvitesResponse": {
         "required": [
           "invites",
@@ -6454,6 +6696,35 @@
           }
         }
       },
+      "ResolveConflictRequest": {
+        "required": [
+          "resolution",
+          "values"
+        ],
+        "type": "object",
+        "properties": {
+          "resolution": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SyncResolution"
+              }
+            ]
+          },
+          "values": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            ]
+          }
+        }
+      },
       "RoleRequest": {
         "required": [
           "role"
@@ -6800,6 +7071,336 @@
             "type": "boolean"
           }
         }
+      },
+      "SyncAction": {
+        "enum": [
+          "CREATE",
+          "UPDATE",
+          "DELETE",
+          "COMPLETE",
+          null
+        ]
+      },
+      "SyncChangesResponse": {
+        "required": [
+          "changes",
+          "cursor",
+          "has_more",
+          "resync_required"
+        ],
+        "type": "object",
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeMessage"
+            }
+          },
+          "cursor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "resync_required": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SyncConflictKind": {
+        "enum": [
+          "FIELD_CONFLICT",
+          "EDIT_DELETED",
+          "DELETE_EDITED",
+          "PARENT_DELETED",
+          "DUPLICATE"
+        ]
+      },
+      "SyncConflictResponse": {
+        "required": [
+          "id",
+          "entity_type",
+          "entity_id",
+          "location_id",
+          "user_id",
+          "kind",
+          "fields",
+          "base_values",
+          "server_values",
+          "client_values",
+          "status",
+          "created_at",
+          "expires_at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entity_type": {
+            "type": "string"
+          },
+          "entity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SyncConflictKind"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "base_values": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            ]
+          },
+          "server_values": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            ]
+          },
+          "client_values": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/SyncConflictStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SyncConflictStatus": {
+        "enum": [
+          "OPEN",
+          "RESOLVED",
+          "AUTO_CLOSED"
+        ]
+      },
+      "SyncOpRequest": {
+        "required": [
+          "op_id",
+          "entity_type",
+          "entity_id",
+          "action",
+          "base_version",
+          "fields",
+          "client_ts"
+        ],
+        "type": "object",
+        "properties": {
+          "op_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "entity_type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "entity_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "action": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SyncAction"
+              }
+            ]
+          },
+          "base_version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "fields": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            ]
+          },
+          "client_ts": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "SyncOpResult": {
+        "required": [
+          "op_id",
+          "status",
+          "entity_id",
+          "version",
+          "conflict_id",
+          "error_code"
+        ],
+        "type": "object",
+        "properties": {
+          "op_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SyncOpStatus"
+          },
+          "entity_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "conflict_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "error_code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SyncOpsRequest": {
+        "required": [
+          "device_id",
+          "ops"
+        ],
+        "type": "object",
+        "properties": {
+          "device_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "ops": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SyncOpRequest"
+            }
+          }
+        }
+      },
+      "SyncOpsResponse": {
+        "required": [
+          "results",
+          "cursor"
+        ],
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncOpResult"
+            }
+          },
+          "cursor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "SyncOpStatus": {
+        "enum": [
+          "APPLIED",
+          "CONFLICT",
+          "REJECTED"
+        ]
+      },
+      "SyncResolution": {
+        "enum": [
+          "KEEP_MINE",
+          "KEEP_SERVER",
+          "MERGED",
+          null
+        ]
       },
       "SystemRole": {
         "enum": [
@@ -8055,6 +8656,9 @@
     },
     {
       "name": "Rates"
+    },
+    {
+      "name": "Sync"
     },
     {
       "name": "Task assignees"

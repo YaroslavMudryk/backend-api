@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0019_EntityChanges";
+    public override string LastMigrationId => "0020_SyncOpsAndConflicts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1560,6 +1560,140 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_entity_changes_location_id_seq");
 
                 b.ToTable("entity_changes");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Sync.SyncConflict", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("BaseValues")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("base_values");
+
+                b.Property<string>("ClientValues")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("client_values");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("EntityId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("entity_id");
+
+                b.Property<string>("EntityType")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("entity_type");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.PrimitiveCollection<List<string>>("Fields")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("fields");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("kind");
+
+                b.Property<Guid?>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Resolution")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("resolution");
+
+                b.Property<DateTimeOffset?>("ResolvedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("resolved_at");
+
+                b.Property<Guid?>("ResolvedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("resolved_by");
+
+                b.Property<string>("ServerValues")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("server_values");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_sync_conflicts");
+
+                b.HasIndex("LocationId", "Status")
+                    .HasDatabaseName("ix_sync_conflicts_location_id_status");
+
+                b.HasIndex("UserId", "Status")
+                    .HasDatabaseName("ix_sync_conflicts_user_id_status");
+
+                b.ToTable("sync_conflicts");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Sync.SyncOp", b =>
+            {
+                b.Property<Guid>("OpId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("op_id");
+
+                b.Property<Guid?>("ConflictId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("conflict_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("EntityId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("entity_id");
+
+                b.Property<string>("ErrorCode")
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("error_code");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<long?>("Version")
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("OpId")
+                    .HasName("pk_sync_ops");
+
+                b.HasIndex("CreatedAt")
+                    .HasDatabaseName("ix_sync_ops_created_at");
+
+                b.ToTable("sync_ops");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Tasks.TaskActivity", b =>

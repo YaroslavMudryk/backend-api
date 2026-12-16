@@ -92,6 +92,10 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
 
     public DbSet<EntityChange> EntityChanges => Set<EntityChange>();
 
+    public DbSet<SyncConflict> SyncConflicts => Set<SyncConflict>();
+
+    public DbSet<SyncOp> SyncOps => Set<SyncOp>();
+
     public DbSet<IntegrationIncident> IntegrationIncidents => Set<IntegrationIncident>();
 
     public DbSet<AirAlertRegion> AirAlertRegions => Set<AirAlertRegion>();

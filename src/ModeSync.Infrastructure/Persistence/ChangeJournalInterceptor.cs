@@ -119,7 +119,8 @@ public sealed partial class ChangeJournalInterceptor(TimeProvider time, CurrentU
                 kind = "state_changed";
             }
 
-            changes.Add(Change(name, kind, entry.Entity, modified, now));
+            // Для створення — усі поля (old = null): клієнт відтворює запис із журналу без окремого запиту.
+            changes.Add(Change(name, kind, entry.Entity, kind == "created" ? entry.Properties.Where(p => !Stamps.Contains(p.Metadata.Name)).ToList() : modified, now));
             journaled.Add(entry.Entity.Id);
         }
 
@@ -147,10 +148,13 @@ public sealed partial class ChangeJournalInterceptor(TimeProvider time, CurrentU
         LocationId = entity switch { Location l => l.Id, ILocationScoped s => s.LocationId, LocationMember m => m.LocationId, _ => null },
         Version = entity.Version,
         Changes = modified.Count == 0 ? null : JsonSerializer.Serialize(
-            modified.ToDictionary(p => p.Metadata.GetColumnName(), p => new { old = p.OriginalValue, @new = p.CurrentValue }), Json),
+            modified.ToDictionary(p => p.Metadata.GetColumnName(), p => new { old = p.EntityEntry.State == EntityState.Added ? null : p.OriginalValue, @new = p.CurrentValue }), Json),
         Restricted = entity is TaskItem { Visibility: not TaskVisibility.Shared },
         RelatedUserId = entity is LocationMember member ? member.UserId : null,
         UserId = currentUser.UserId,
+        OpId = currentUser.OpId,
+        DeviceId = currentUser.DeviceId,
+        ClientTs = currentUser.ClientTs,
         CreatedAt = now,
     };
 

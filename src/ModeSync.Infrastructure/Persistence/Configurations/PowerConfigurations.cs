@@ -178,6 +178,35 @@ internal sealed class EntityChangeConfiguration : IEntityTypeConfiguration<Entit
     }
 }
 
+internal sealed class SyncConflictConfiguration : IEntityTypeConfiguration<SyncConflict>
+{
+    public void Configure(EntityTypeBuilder<SyncConflict> builder)
+    {
+        builder.Property(c => c.EntityType).HasMaxLength(40);
+        builder.Property(c => c.Kind).HasMaxLength(20);
+        builder.Property(c => c.Status).HasMaxLength(20);
+        builder.Property(c => c.Resolution).HasMaxLength(20);
+        foreach (var json in (string[])[nameof(SyncConflict.BaseValues), nameof(SyncConflict.ServerValues), nameof(SyncConflict.ClientValues)])
+        {
+            builder.Property(json).HasColumnType("jsonb");
+        }
+
+        builder.HasIndex(c => new { c.UserId, c.Status });
+        builder.HasIndex(c => new { c.LocationId, c.Status });
+    }
+}
+
+internal sealed class SyncOpConfiguration : IEntityTypeConfiguration<SyncOp>
+{
+    public void Configure(EntityTypeBuilder<SyncOp> builder)
+    {
+        builder.HasKey(o => o.OpId);
+        builder.Property(o => o.Status).HasMaxLength(20);
+        builder.Property(o => o.ErrorCode).HasMaxLength(80);
+        builder.HasIndex(o => o.CreatedAt);
+    }
+}
+
 internal static class IntervalsJsonExtensions
 {
     public static PropertyBuilder<List<OutageInterval>> IntervalsJson(this PropertyBuilder<List<OutageInterval>> property) => property.HasConversion(

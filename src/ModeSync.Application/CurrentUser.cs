@@ -16,4 +16,11 @@ public sealed class CurrentUser
 
     /// <summary>Локації, учасником яких є користувач. Лише їхні дані проходять фільтр запитів.</summary>
     public IReadOnlyCollection<Guid> LocationIds { get; set; } = [];
+
+    /// <summary>Офлайн-операція, що зараз застосовується: потрапляє в журнал змін.</summary>
+    public Guid? OpId { get; set; }
+
+    public Guid? DeviceId { get; set; }
+
+    public DateTimeOffset? ClientTs { get; set; }
 }
