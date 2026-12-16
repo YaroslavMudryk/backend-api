@@ -63,4 +63,7 @@
   <data name="error.user_not_found" xml:space="preserve">
     <value>Користувача не знайдено</value>
   </data>
+  <data name="error.session_not_found" xml:space="preserve">
+    <value>Пристрій не знайдено</value>
+  </data>
 </root>

@@ -1,11 +1,45 @@
 namespace ModeSync.Domain.Users;
 
-/// <summary>Вхід на пристрої. Дані пристрою («Мої пристрої») додає задача 1.3.</summary>
+public enum DeviceKind
+{
+    Phone,
+    Tablet,
+    Desktop,
+}
+
+public enum ClientApp
+{
+    Android,
+    Ios,
+    Web,
+}
+
+/// <summary>Вхід на пристрої («Мої пристрої»).</summary>
 public class UserSession
 {
+    public const int CustomNameMaxLength = 40;
+
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
     public Guid UserId { get; set; }
+
+    public DeviceKind DeviceKind { get; set; } = DeviceKind.Desktop;
+
+    /// <summary>Бренд і модель телефона чи планшета («Samsung Galaxy S26 Ultra») або «Desktop».</summary>
+    public string DeviceName { get; set; } = "Desktop";
+
+    /// <summary>Назва від користувача; показується замість <see cref="DeviceName"/>.</summary>
+    public string? CustomName { get; set; }
+
+    public ClientApp Client { get; set; } = ClientApp.Web;
+
+    public string? OsName { get; set; }
+
+    public string? OsVersion { get; set; }
+
+    public string? IpCountry { get; set; }
+
+    public string? IpCity { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
 

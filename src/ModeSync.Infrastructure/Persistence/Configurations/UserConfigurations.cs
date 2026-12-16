@@ -36,6 +36,14 @@ internal sealed class UserSessionConfiguration : IEntityTypeConfiguration<UserSe
     {
         builder.HasOne<User>().WithMany().HasForeignKey(s => s.UserId);
         builder.HasIndex(s => s.UserId);
+        builder.Property(s => s.DeviceKind).HasMaxLength(20);
+        builder.Property(s => s.DeviceName).HasMaxLength(100);
+        builder.Property(s => s.CustomName).HasMaxLength(UserSession.CustomNameMaxLength);
+        builder.Property(s => s.Client).HasMaxLength(20);
+        builder.Property(s => s.OsName).HasMaxLength(50);
+        builder.Property(s => s.OsVersion).HasMaxLength(50);
+        builder.Property(s => s.IpCountry).HasMaxLength(2);
+        builder.Property(s => s.IpCity).HasMaxLength(100);
     }
 }
 

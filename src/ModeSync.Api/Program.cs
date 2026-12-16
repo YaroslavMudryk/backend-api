@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Api.Admin;
 using ModeSync.Api.Auth;
+using ModeSync.Api.Sessions;
 using ModeSync.Api.Errors;
 using ModeSync.Api.Health;
 using ModeSync.Api.Localization;
@@ -102,6 +103,7 @@ public class Program
         // Усі ендпоінти API закриті за замовчуванням; відкриті позначаються AllowAnonymous.
         var api = app.MapGroup("").RequireAuthorization();
         api.MapAuthEndpoints();
+        api.MapSessionEndpoints();
         api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy).MapAdminUsers();
 
         await app.RunAsync();

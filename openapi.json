@@ -140,6 +140,114 @@
         ]
       }
     },
+    "/me/sessions": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessionResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/me/sessions/{id}": {
+      "patch": {
+        "tags": [
+          "Account"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/me/sessions/revoke-others": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/admin/users": {
       "get": {
         "tags": [
@@ -275,6 +383,79 @@
           }
         }
       },
+      "ClientApp": {
+        "enum": [
+          "ANDROID",
+          "IOS",
+          "WEB",
+          null
+        ]
+      },
+      "DeviceKind": {
+        "enum": [
+          "PHONE",
+          "TABLET",
+          "DESKTOP",
+          null
+        ]
+      },
+      "DeviceRequest": {
+        "required": [
+          "client",
+          "kind",
+          "brand",
+          "model",
+          "os_name",
+          "os_version"
+        ],
+        "type": "object",
+        "properties": {
+          "client": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ClientApp"
+              }
+            ]
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceKind"
+              }
+            ]
+          },
+          "brand": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "os_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "os_version": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "GoogleSignInRequest": {
         "required": [
           "id_token"
@@ -285,6 +466,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "device": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceRequest"
+              }
             ]
           }
         }
@@ -338,6 +529,101 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "RenameSessionRequest": {
+        "required": [
+          "custom_name"
+        ],
+        "type": "object",
+        "properties": {
+          "custom_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SessionResponse": {
+        "required": [
+          "id",
+          "name",
+          "device_name",
+          "custom_name",
+          "device_kind",
+          "client",
+          "os_name",
+          "os_version",
+          "ip_country",
+          "ip_city",
+          "created_at",
+          "last_active_at",
+          "online",
+          "current"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "device_name": {
+            "type": "string"
+          },
+          "custom_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "device_kind": {
+            "$ref": "#/components/schemas/DeviceKind"
+          },
+          "client": {
+            "$ref": "#/components/schemas/ClientApp"
+          },
+          "os_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "os_version": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ip_country": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ip_city": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_active_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "current": {
+            "type": "boolean"
           }
         }
       },

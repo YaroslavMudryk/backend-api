@@ -63,4 +63,7 @@
   <data name="error.user_not_found" xml:space="preserve">
     <value>User not found</value>
   </data>
+  <data name="error.session_not_found" xml:space="preserve">
+    <value>Device not found</value>
+  </data>
 </root>

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Api.Localization;
+using ModeSync.Api.Sessions;
 using ModeSync.Application;
 using ModeSync.Domain.Users;
 using ModeSync.Infrastructure.Persistence;
@@ -16,7 +17,7 @@ public sealed class AuthService(
     TimeProvider time)
 {
     /// <summary>Вхід через Google: знаходить користувача за способом входу, інакше за email, інакше створює.</summary>
-    public async Task<TokenPair> SignInWithGoogleAsync(string? idToken, CancellationToken ct)
+    public async Task<TokenPair> SignInWithGoogleAsync(string? idToken, DeviceRequest? deviceRequest, CancellationToken ct)
     {
         var account = await google.ValidateAsync(idToken, ct);
         var now = time.GetUtcNow();
@@ -53,7 +54,18 @@ public sealed class AuthService(
         identity.LastUsedAt = now;
         await BootstrapAdminAsync(identity.User, ct);
 
-        var session = db.UserSessions.Add(new UserSession { UserId = identity.User.Id, CreatedAt = now, LastActiveAt = now }).Entity;
+        var device = DeviceDetector.Detect(deviceRequest, http.HttpContext!.Request.Headers);
+        var session = db.UserSessions.Add(new UserSession
+        {
+            UserId = identity.User.Id,
+            Client = device.Client,
+            DeviceKind = device.Kind,
+            DeviceName = device.Name,
+            OsName = device.OsName,
+            OsVersion = device.OsVersion,
+            CreatedAt = now,
+            LastActiveAt = now,
+        }).Entity;
         Event(identity.User.Id, SecurityEventType.SignIn, session.Id);
         var pair = tokens.Issue(identity.User, session);
         await db.SaveChangesAsync(ct);

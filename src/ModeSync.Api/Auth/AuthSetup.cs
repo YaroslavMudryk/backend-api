@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.EntityFrameworkCore;
 using ModeSync.Application;
+using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Api.Auth;
 
@@ -76,20 +78,41 @@ public static class AuthSetup
             };
             jwt.Events = new JwtBearerEvents
             {
-                // ponytail: відкликану сесію access-токен ще пропускає до 15 хв; перевірку сесії додає задача 1.7 (блокування).
-                OnTokenValidated = context =>
-                {
-                    var principal = context.Principal!;
-                    var currentUser = context.HttpContext.RequestServices.GetRequiredService<CurrentUser>();
-                    currentUser.UserId = Guid.Parse(principal.FindFirst("sub")!.Value);
-                    currentUser.SessionId = Guid.Parse(principal.FindFirst(SessionIdClaim)!.Value);
-                    currentUser.Language = principal.FindFirst(LanguageClaim)?.Value;
-                    return Task.CompletedTask;
-                },
+                OnTokenValidated = ValidateSessionAsync,
             };
         });
 
         services.AddAuthorization();
         return services;
+    }
+
+    /// <summary>Сесія має бути живою на кожному запиті: вихід з пристрою діє одразу, а не коли спливе access-токен.</summary>
+    private static async Task ValidateSessionAsync(TokenValidatedContext context)
+    {
+        var services = context.HttpContext.RequestServices;
+        var principal = context.Principal!;
+        var sessionId = Guid.Parse(principal.FindFirst(SessionIdClaim)!.Value);
+        var db = services.GetRequiredService<ModeSyncDbContext>();
+        var session = await db.UserSessions.Where(s => s.Id == sessionId)
+            .Select(s => new { s.RevokedAt, s.LastActiveAt })
+            .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+        if (session is null || session.RevokedAt is not null)
+        {
+            context.Fail("Session revoked");
+            return;
+        }
+
+        // Активність пишемо не частіше разу на хвилину.
+        var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
+        if (now - session.LastActiveAt > TimeSpan.FromMinutes(1))
+        {
+            await db.UserSessions.Where(s => s.Id == sessionId)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.LastActiveAt, now), context.HttpContext.RequestAborted);
+        }
+
+        var currentUser = services.GetRequiredService<CurrentUser>();
+        currentUser.UserId = Guid.Parse(principal.FindFirst("sub")!.Value);
+        currentUser.SessionId = sessionId;
+        currentUser.Language = principal.FindFirst(LanguageClaim)?.Value;
     }
 }

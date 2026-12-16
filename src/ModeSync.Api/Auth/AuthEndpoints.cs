@@ -1,6 +1,10 @@
+using ModeSync.Api.Sessions;
+
 namespace ModeSync.Api.Auth;
 
-public sealed record GoogleSignInRequest(string? IdToken);
+/// <param name="IdToken">Google ID token з Google Sign-In.</param>
+/// <param name="Device">Лише з мобільного застосунку; веб визначається за заголовками браузера.</param>
+public sealed record GoogleSignInRequest(string? IdToken, DeviceRequest? Device = null);
 
 public sealed record RefreshRequest(string? RefreshToken);
 
@@ -10,7 +14,7 @@ public static class AuthEndpoints
     {
         var auth = app.MapGroup("/auth").WithTags("Auth");
         auth.MapPost("/google", (GoogleSignInRequest request, AuthService service, CancellationToken ct) =>
-                service.SignInWithGoogleAsync(request.IdToken, ct))
+                service.SignInWithGoogleAsync(request.IdToken, request.Device, ct))
             .AllowAnonymous()
             .RequireRateLimiting("login");
         auth.MapPost("/refresh", (RefreshRequest request, AuthService service, CancellationToken ct) =>
