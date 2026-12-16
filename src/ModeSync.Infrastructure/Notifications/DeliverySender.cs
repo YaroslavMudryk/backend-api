@@ -16,7 +16,7 @@ public static class EmailTemplates
 
     public static EmailMessage Render(string to, string typeKey, string language, string title, string? body)
     {
-        var intro = Messages.Text(IntroKey(typeKey), language);
+        var intro = Messages.Text(IntroKey(typeKey), language) is var text && text != IntroKey(typeKey) ? text : Messages.Text("email.intro.default", language);
         var footer = Messages.Text("email.footer", language);
         static string e(string value) => WebUtility.HtmlEncode(value);
         var html = $"""

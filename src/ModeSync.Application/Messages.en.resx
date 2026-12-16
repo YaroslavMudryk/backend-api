@@ -402,4 +402,7 @@
   <data name="error.google_events_not_removed" xml:space="preserve">
     <value>Could not remove events from Google, try again later</value>
   </data>
+  <data name="email.intro.default" xml:space="preserve">
+    <value>ModeSync notification</value>
+  </data>
 </root>

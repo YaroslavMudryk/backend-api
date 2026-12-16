@@ -402,4 +402,7 @@
   <data name="error.google_events_not_removed" xml:space="preserve">
     <value>Не вдалося видалити події з Google, спробуйте пізніше</value>
   </data>
+  <data name="email.intro.default" xml:space="preserve">
+    <value>Сповіщення ModeSync</value>
+  </data>
 </root>
