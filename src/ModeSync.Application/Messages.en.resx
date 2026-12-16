@@ -153,4 +153,10 @@
   <data name="error.draw_not_found" xml:space="preserve">
     <value>Spin not found or already confirmed</value>
   </data>
+  <data name="error.power_budget_exhausted" xml:space="preserve">
+    <value>The daily limit for power schedule requests is used up, try again later</value>
+  </data>
+  <data name="error.power_provider_unavailable" xml:space="preserve">
+    <value>The power schedule source is unavailable right now, try again later</value>
+  </data>
 </root>

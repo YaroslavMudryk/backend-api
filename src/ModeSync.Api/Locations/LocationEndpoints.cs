@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Application;
 using ModeSync.Domain.Locations;
+using ModeSync.Domain.Power;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Api.Locations;
@@ -29,14 +30,18 @@ public sealed record LocationResponse(
     int SortOrder,
     bool GeoSuggest,
     IReadOnlyList<ZoneResponse> Zones,
-    string TimeZone)
+    string TimeZone,
+    PowerState PowerState,
+    string? PowerGroup)
 {
     public static LocationResponse From(LocationMember m, IEnumerable<Zone> zones) => new(
         m.Location.Id, m.Location.Name, m.Location.Address, m.Location.RegionId, m.Location.GeoLat, m.Location.GeoLng,
         m.Location.SettlementName, m.Location.ShowWeather, m.Color ?? m.Location.Color, m.Icon ?? m.Location.Icon,
         m.Location.Color, m.Location.Icon, m.Role, m.HomeMode, m.IsPinned, m.SortOrder, m.GeoSuggest,
         zones.OrderBy(z => z.SortOrder).ThenBy(z => z.CreatedAt).Select(z => new ZoneResponse(z.Id, z.Name, z.Icon, z.SortOrder)).ToList(),
-        m.Location.TimeZone);
+        m.Location.TimeZone,
+        m.Location.CurrentPowerState,
+        m.Location.PowerGroup);
 }
 
 public sealed record CreateLocationRequest(

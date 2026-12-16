@@ -1,3 +1,5 @@
+using ModeSync.Domain.Power;
+
 namespace ModeSync.Domain.Locations;
 
 /// <summary>Ролі в локації, від найменших прав до найбільших: порівнюються як числа.</summary>
@@ -17,7 +19,6 @@ public enum HomeMode
 
 /// <summary>
 /// Локація (тенант): квартира, дача, офіс. Власник — учасник з роллю <see cref="LocationRole.Owner"/>.
-/// Світло й тривоги (джерело графіка, черга, стан) додає етап 3.
 /// </summary>
 public class Location : Entity
 {
@@ -43,6 +44,19 @@ public class Location : Entity
 
     /// <summary>IANA; у ньому рахуються дати справ і «сьогодні».</summary>
     public string TimeZone { get; set; } = "Europe/Kyiv";
+
+    /// <summary>Джерело графіка відключень; <c>null</c> — лише ручне перемикання.</summary>
+    public Guid? PowerSourceId { get; set; }
+
+    /// <summary>Черга в межах джерела, наприклад <c>3.1</c>.</summary>
+    public string? PowerGroup { get; set; }
+
+    /// <summary>Оператор (<c>initiator</c> з alerts.energy), якщо на території їх кілька.</summary>
+    public string? PowerInitiator { get; set; }
+
+    public PowerState CurrentPowerState { get; set; } = PowerState.Unknown;
+
+    public DateTimeOffset? PowerStateChangedAt { get; set; }
 
     public List<Zone> Zones { get; } = [];
 }

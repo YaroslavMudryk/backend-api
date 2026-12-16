@@ -41,6 +41,10 @@ public static class DependencyInjection
             Schedule<GeoIpUpdateJob>(q, "0 0 4 * * ?");
             Schedule<UnblockAccountsJob>(q, "0 0/5 * * * ?");
             Schedule<TaskRecurrenceJob>(q, "0 0/5 * * * ?");
+            Schedule<PowerScheduleSyncJob>(q, "0 2/5 * * * ?");
+            Schedule<PowerStateTickJob>(q, "0 * * * * ?");
+            // Перевірка змін alerts.energy за київським часом: 18–23 кожні 10 хв, 06–18 і 23–01 кожні 30, 01–06 раз на 1,5 год ≈ 62 запити на добу.
+            Schedule<PowerChangeCheckJob>(q, Kyiv, "0 0/10 18-22 * * ?", "0 0/30 0,6-17,23 * * ?", "0 0 1,4 * * ?", "0 30 2,5 * * ?");
 
             configure?.Invoke(q);
         });
@@ -50,12 +54,22 @@ public static class DependencyInjection
         return services;
     }
 
+    private static readonly TimeZoneInfo Kyiv = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
+
     private static void Schedule<T>(IQuartzBuilder q, string cron)
+        where T : TrackedJob => Schedule<T>(q, TimeZoneInfo.Utc, cron);
+
+    /// <summary>Одна задача, кілька cron-тригерів у вказаному часовому поясі.</summary>
+    private static void Schedule<T>(IQuartzBuilder q, TimeZoneInfo zone, params string[] crons)
         where T : TrackedJob
     {
         var name = typeof(T).Name;
-        q.ScheduleJob<T>(
-            trigger => trigger.WithIdentity(name).WithCronSchedule(cron, c => c.WithMisfireInstruction(CronTriggerMisfireInstruction.DoNothing)),
-            job => job.WithIdentity(name));
+        q.AddJob<T>(job => job.WithIdentity(name));
+        for (var i = 0; i < crons.Length; i++)
+        {
+            var cron = crons[i];
+            q.AddTrigger(trigger => trigger.ForJob(name).WithIdentity(i == 0 ? name : $"{name}-{i}")
+                .WithCronSchedule(cron, c => c.InTimeZone(zone).WithMisfireInstruction(CronTriggerMisfireInstruction.DoNothing)));
+        }
     }
 }

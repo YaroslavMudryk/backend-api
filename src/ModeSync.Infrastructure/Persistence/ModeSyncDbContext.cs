@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 using ModeSync.Application;
 using ModeSync.Domain;
 using ModeSync.Domain.Admin;
+using ModeSync.Domain.Integrations;
 using ModeSync.Domain.Jobs;
 using ModeSync.Domain.Locations;
+using ModeSync.Domain.Power;
 using ModeSync.Domain.Tasks;
 using ModeSync.Domain.Users;
 using Quartz;
@@ -71,6 +73,20 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
     public DbSet<TaskAssignee> TaskAssignees => Set<TaskAssignee>();
 
     public DbSet<TaskDrawSpin> TaskDrawSpins => Set<TaskDrawSpin>();
+
+    public DbSet<PowerSource> PowerSources => Set<PowerSource>();
+
+    public DbSet<PowerScheduleDay> PowerScheduleDays => Set<PowerScheduleDay>();
+
+    public DbSet<PowerScheduleChange> PowerScheduleChanges => Set<PowerScheduleChange>();
+
+    public DbSet<PowerSettlement> PowerSettlements => Set<PowerSettlement>();
+
+    public DbSet<PowerSettlementSearch> PowerSettlementSearches => Set<PowerSettlementSearch>();
+
+    public DbSet<Integration> Integrations => Set<Integration>();
+
+    public DbSet<IntegrationUsage> IntegrationUsages => Set<IntegrationUsage>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

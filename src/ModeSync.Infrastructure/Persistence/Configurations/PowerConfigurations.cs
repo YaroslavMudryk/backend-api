@@ -1,0 +1,112 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ModeSync.Domain.Integrations;
+using ModeSync.Domain.Locations;
+using ModeSync.Domain.Power;
+using ModeSync.Domain.Users;
+
+namespace ModeSync.Infrastructure.Persistence.Configurations;
+
+internal sealed class PowerSourceConfiguration : IEntityTypeConfiguration<PowerSource>
+{
+    public void Configure(EntityTypeBuilder<PowerSource> builder)
+    {
+        builder.Property(s => s.Type).HasMaxLength(20);
+        builder.Property(s => s.Status).HasMaxLength(20);
+        builder.Property(s => s.Name).HasMaxLength(200);
+        builder.Property(s => s.Katottg).HasMaxLength(19);
+        builder.Property(s => s.Config).HasColumnType("jsonb");
+        builder.Property(s => s.CheckUrl).HasMaxLength(500);
+        builder.Property(s => s.LastError).HasMaxLength(1000);
+        builder.HasOne<User>().WithMany().HasForeignKey(s => s.CreatedBy).OnDelete(DeleteBehavior.SetNull);
+        // Одне джерело alerts.energy на територію, спільне для всіх.
+        builder.HasIndex(s => s.Katottg).IsUnique().HasFilter("katottg IS NOT NULL AND deleted_at IS NULL");
+        builder.HasMany<Location>().WithOne().HasForeignKey(l => l.PowerSourceId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+internal sealed class PowerScheduleDayConfiguration : IEntityTypeConfiguration<PowerScheduleDay>
+{
+    public void Configure(EntityTypeBuilder<PowerScheduleDay> builder)
+    {
+        builder.HasKey(d => new { d.PowerSourceId, d.PowerGroup, d.Initiator, d.Date });
+        builder.HasOne<PowerSource>().WithMany().HasForeignKey(d => d.PowerSourceId);
+        builder.Property(d => d.PowerGroup).HasMaxLength(40);
+        builder.Property(d => d.Initiator).HasMaxLength(100);
+        builder.Property(d => d.Status).HasMaxLength(40);
+        builder.Property(d => d.ContentHash).HasMaxLength(64);
+        builder.Property(d => d.Intervals).HasColumnType("jsonb").IntervalsJson();
+    }
+}
+
+internal sealed class PowerScheduleChangeConfiguration : IEntityTypeConfiguration<PowerScheduleChange>
+{
+    public void Configure(EntityTypeBuilder<PowerScheduleChange> builder)
+    {
+        builder.HasOne<PowerSource>().WithMany().HasForeignKey(c => c.PowerSourceId);
+        builder.Property(c => c.PowerGroup).HasMaxLength(40);
+        builder.Property(c => c.Initiator).HasMaxLength(100);
+        builder.Property(c => c.Status).HasMaxLength(40);
+        builder.Property(c => c.PreviousStatus).HasMaxLength(40);
+        builder.Property(c => c.Added).HasColumnType("jsonb").IntervalsJson();
+        builder.Property(c => c.Removed).HasColumnType("jsonb").IntervalsJson();
+        builder.HasIndex(c => new { c.PowerSourceId, c.CreatedAt });
+    }
+}
+
+internal sealed class PowerSettlementConfiguration : IEntityTypeConfiguration<PowerSettlement>
+{
+    public void Configure(EntityTypeBuilder<PowerSettlement> builder)
+    {
+        builder.HasKey(s => s.Katottg);
+        builder.Property(s => s.Katottg).HasMaxLength(19);
+        builder.Property(s => s.ParentKatottg).HasMaxLength(19);
+        builder.Property(s => s.Name).HasMaxLength(200);
+        builder.Property(s => s.FullName).HasMaxLength(300);
+        builder.Property(s => s.Category).HasMaxLength(10);
+        builder.Property(s => s.AncestorsText).HasMaxLength(500);
+    }
+}
+
+internal sealed class PowerSettlementSearchConfiguration : IEntityTypeConfiguration<PowerSettlementSearch>
+{
+    public void Configure(EntityTypeBuilder<PowerSettlementSearch> builder)
+    {
+        builder.HasKey(s => s.Query);
+        builder.Property(s => s.Query).HasMaxLength(20);
+    }
+}
+
+internal sealed class IntegrationConfiguration : IEntityTypeConfiguration<Integration>
+{
+    public void Configure(EntityTypeBuilder<Integration> builder)
+    {
+        builder.HasKey(i => i.Key);
+        builder.Property(i => i.Key).HasMaxLength(60);
+        builder.Property(i => i.Name).HasMaxLength(100);
+        builder.Property(i => i.Status).HasMaxLength(20);
+        builder.Property(i => i.LastError).HasMaxLength(1000);
+        builder.Property(i => i.Marker).HasMaxLength(100);
+    }
+}
+
+internal sealed class IntegrationUsageConfiguration : IEntityTypeConfiguration<IntegrationUsage>
+{
+    public void Configure(EntityTypeBuilder<IntegrationUsage> builder)
+    {
+        builder.ToTable("integration_usage");
+        builder.HasKey(u => new { u.IntegrationKey, u.BucketStart, u.Granularity });
+        builder.Property(u => u.IntegrationKey).HasMaxLength(60);
+        builder.Property(u => u.Granularity).HasMaxLength(10);
+    }
+}
+
+internal static class IntervalsJsonExtensions
+{
+    public static PropertyBuilder<List<OutageInterval>> IntervalsJson(this PropertyBuilder<List<OutageInterval>> property) => property.HasConversion(
+        v => JsonSerializer.Serialize(v, JsonSerializerOptions.Web),
+        v => JsonSerializer.Deserialize<List<OutageInterval>>(v, JsonSerializerOptions.Web) ?? new List<OutageInterval>(),
+        new ValueComparer<List<OutageInterval>>((a, b) => a!.SequenceEqual(b!), v => v.Aggregate(0, (h, i) => HashCode.Combine(h, i)), v => v.ToList()));
+}

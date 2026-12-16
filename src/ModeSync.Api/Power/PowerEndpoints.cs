@@ -1,0 +1,205 @@
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using ModeSync.Api.Locations;
+using ModeSync.Application;
+using ModeSync.Domain.Locations;
+using ModeSync.Domain.Power;
+using ModeSync.Domain.Tasks;
+using ModeSync.Infrastructure.Persistence;
+using ModeSync.Infrastructure.Power;
+
+namespace ModeSync.Api.Power;
+
+public sealed record SettlementResponse(string Katottg, string Name, string FullName, string? Region);
+
+public sealed record PowerQueueResponse(string Queue, string? Initiator);
+
+public sealed record LocationPowerRequest(string? Katottg, string? Group, string? Initiator);
+
+public sealed record AttributionResponse(string Name, string Url);
+
+public sealed record PowerScheduleResponse(
+    PowerState State,
+    Guid? PowerSourceId,
+    string? SourceName,
+    string? Group,
+    string? Initiator,
+    DateOnly Date,
+    string? Status,
+    IReadOnlyList<OutageInterval> Intervals,
+    IReadOnlyList<bool> KnownMask,
+    DateTimeOffset? SourceUpdatedAt,
+    DateTimeOffset? FetchedAt,
+    AttributionResponse? Attribution);
+
+/// <summary>
+/// Налаштування світла локації: пошук населеного пункту й черги alerts.energy (кеш у БД назавжди, запити з резерву на налаштування)
+/// і графік черги на сьогодні чи завтра.
+/// </summary>
+public static partial class PowerEndpoints
+{
+    public static void MapPowerEndpoints(this RouteGroupBuilder api)
+    {
+        var power = api.MapGroup("/power").WithTags("Power");
+        power.MapGet("/settlements", Search).RequireRateLimiting("power_setup");
+        power.MapGet("/territories/{katottg}/queues", Queues).RequireRateLimiting("power_setup");
+
+        var locations = api.MapGroup("/locations/{id:guid}").WithTags("Power");
+        locations.MapPut("/power", SetLocationPower);
+        locations.MapGet("/power-schedule", Schedule);
+    }
+
+    /// <summary>Спершу кеш пошуків; лише новий рядок іде до alerts.energy.</summary>
+    private static async Task<List<SettlementResponse>> Search(string? q, ModeSyncDbContext db, AlertsEnergyClient client, TimeProvider time, CancellationToken ct)
+    {
+        var query = (q ?? "").Trim().ToLowerInvariant();
+        if (query.Length is < 2 or > 20)
+        {
+            throw LocationAccess.Invalid("q", "length:2..20");
+        }
+
+        var cached = await db.PowerSettlementSearches.AsNoTracking().SingleOrDefaultAsync(s => s.Query == query, ct);
+        if (cached is null)
+        {
+            var response = await client.SearchSettlementsAsync(query, ct);
+            Ensure(response.Outcome);
+            var hits = response.Body ?? [];
+            var known = await db.PowerSettlements.Where(s => hits.Select(h => h.Settlement.Katottg).Contains(s.Katottg)).Select(s => s.Katottg).ToListAsync(ct);
+            foreach (var hit in hits.Where(h => !known.Contains(h.Settlement.Katottg)).DistinctBy(h => h.Settlement.Katottg))
+            {
+                db.PowerSettlements.Add(new PowerSettlement
+                {
+                    Katottg = hit.Settlement.Katottg,
+                    Name = hit.Settlement.Name,
+                    FullName = hit.Settlement.FullName ?? hit.Settlement.Name,
+                    ParentKatottg = hit.Settlement.ParentKatottg,
+                    Category = hit.Settlement.Category,
+                    Level = hit.Settlement.Level,
+                    AncestorsText = hit.Ancestors is { Count: > 0 } a ? string.Join(", ", a.OrderBy(x => x.Level).Select(x => x.FullName ?? x.Name)) : null,
+                });
+            }
+
+            cached = db.PowerSettlementSearches.Add(new PowerSettlementSearch
+            {
+                Query = query,
+                Katottgs = hits.Select(h => h.Settlement.Katottg).Distinct().ToList(),
+                SearchedAt = time.GetUtcNow(),
+            }).Entity;
+            await db.SaveChangesAsync(ct);
+        }
+
+        var settlements = await db.PowerSettlements.AsNoTracking().Where(s => cached.Katottgs.Contains(s.Katottg)).ToListAsync(ct);
+        return cached.Katottgs.Select(k => settlements.Single(s => s.Katottg == k))
+            .Select(s => new SettlementResponse(s.Katottg, s.Name, s.FullName, s.AncestorsText)).ToList();
+    }
+
+    /// <summary>Черги й оператори території: з кешу або одним завантаженням графіка.</summary>
+    private static async Task<List<PowerQueueResponse>> Queues(string katottg, PowerScheduleSync sync, ModeSyncDbContext db, CancellationToken ct)
+    {
+        var source = await EnsureSyncedAsync(Katottg(katottg), sync, ct);
+        var latest = await db.PowerScheduleDays.Where(d => d.PowerSourceId == source.Id).MaxAsync(d => (DateOnly?)d.Date, ct);
+        var queues = await db.PowerScheduleDays.Where(d => d.PowerSourceId == source.Id && d.Date == latest)
+            .Select(d => new { d.PowerGroup, d.Initiator }).Distinct().ToListAsync(ct);
+        return queues.OrderBy(x => x.PowerGroup, StringComparer.Ordinal).ThenBy(x => x.Initiator)
+            .Select(x => new PowerQueueResponse(x.PowerGroup, x.Initiator.Length == 0 ? null : x.Initiator)).ToList();
+    }
+
+    /// <summary>Прив'язати локацію до черги alerts.energy; <c>katottg = null</c> прибирає графік (лишається ручне перемикання).</summary>
+    private static async Task<PowerScheduleResponse> SetLocationPower(
+        Guid id, LocationPowerRequest request, ModeSyncDbContext db, CurrentUser me, PowerScheduleSync sync, TimeProvider time, CancellationToken ct)
+    {
+        var location = (await LocationAccess.RequireAsync(db, me, id, LocationRole.Editor, ct)).Location;
+        if (request.Katottg is null)
+        {
+            (location.PowerSourceId, location.PowerGroup, location.PowerInitiator) = (null, null, null);
+        }
+        else
+        {
+            var source = await EnsureSyncedAsync(Katottg(request.Katottg), sync, ct);
+            var group = LocationAccess.Name(request.Group, 40, "group");
+            var initiators = await db.PowerScheduleDays.Where(d => d.PowerSourceId == source.Id && d.PowerGroup == group)
+                .Select(d => d.Initiator).Distinct().ToListAsync(ct);
+            var initiator = request.Initiator ?? (initiators.Count == 1 ? initiators[0] : null);
+            if (initiators.Count == 0)
+            {
+                throw LocationAccess.Invalid("group", "unknown_queue");
+            }
+
+            if (initiator is null || !initiators.Contains(initiator))
+            {
+                throw LocationAccess.Invalid("initiator", initiators.Count > 1 ? "required_one_of:" + string.Join(',', initiators) : "unknown_initiator");
+            }
+
+            (location.PowerSourceId, location.PowerGroup, location.PowerInitiator) = (source.Id, group, initiator.Length == 0 ? null : initiator);
+        }
+
+        await db.SaveChangesAsync(ct);
+        await sync.TickAsync(ct);
+        return await ScheduleAsync(db, location, LocalTime.Today(time.GetUtcNow(), AlertsEnergyClient.Kyiv), ct);
+    }
+
+    private static async Task<PowerScheduleResponse> Schedule(Guid id, string? date, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    {
+        var location = (await LocationAccess.RequireAsync(db, me, id, LocationRole.Viewer, ct)).Location;
+        var today = LocalTime.Today(time.GetUtcNow(), AlertsEnergyClient.Kyiv);
+        var day = (date ?? "today").ToLowerInvariant() switch
+        {
+            "today" => today,
+            "tomorrow" => today.AddDays(1),
+            var d when DateOnly.TryParseExact(d, "yyyy-MM-dd", out var parsed) => parsed,
+            _ => throw LocationAccess.Invalid("date", "today_tomorrow_or_yyyy_mm_dd"),
+        };
+        return await ScheduleAsync(db, location, day, ct);
+    }
+
+    private static async Task<PowerScheduleResponse> ScheduleAsync(ModeSyncDbContext db, Location location, DateOnly date, CancellationToken ct)
+    {
+        var source = location.PowerSourceId is { } sourceId ? await db.PowerSources.AsNoTracking().SingleOrDefaultAsync(s => s.Id == sourceId, ct) : null;
+        var day = source is null ? null : PowerScheduleSync.DayFor(location, await db.PowerScheduleDays.AsNoTracking()
+            .Where(d => d.PowerSourceId == source.Id && d.PowerGroup == location.PowerGroup && d.Date == date).ToListAsync(ct));
+        return new PowerScheduleResponse(
+            location.CurrentPowerState,
+            source?.Id,
+            source?.Name,
+            location.PowerGroup,
+            location.PowerInitiator,
+            date,
+            day?.Status,
+            day?.Intervals ?? [],
+            day?.KnownMask ?? [],
+            day?.SourceUpdatedAt,
+            day?.FetchedAt,
+            source?.Type == PowerSourceType.AlertsEnergy ? new AttributionResponse(AlertsEnergyClient.Attribution, AlertsEnergyClient.AttributionUrl) : null);
+    }
+
+    /// <summary>Перша прив'язка території завантажує її графік із резерву на налаштування.</summary>
+    private static async Task<PowerSource> EnsureSyncedAsync(string katottg, PowerScheduleSync sync, CancellationToken ct)
+    {
+        var source = await sync.SourceAsync(katottg, ct);
+        if (source.LastSyncedAt is null)
+        {
+            Ensure((await sync.SyncAsync(source, PowerRequestKind.Setup, ct)).Outcome);
+        }
+
+        return source;
+    }
+
+    private static void Ensure(AeOutcome outcome)
+    {
+        switch (outcome)
+        {
+            case AeOutcome.Ok:
+                return;
+            case AeOutcome.OverBudget or AeOutcome.Paused or AeOutcome.RateLimited:
+                throw new AppException(ErrorKind.Unavailable, "power_budget_exhausted");
+            default:
+                throw new AppException(ErrorKind.Unavailable, "power_provider_unavailable");
+        }
+    }
+
+    private static string Katottg(string value) =>
+        KatottgFormat().IsMatch(value) ? value : throw LocationAccess.Invalid("katottg", "katottg_format");
+
+    [GeneratedRegex("^UA[0-9]{17}$")]
+    private static partial Regex KatottgFormat();
+}

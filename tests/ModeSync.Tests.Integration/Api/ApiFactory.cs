@@ -25,6 +25,9 @@ public class ApiFactory(Containers containers, string database = "api") : WebApp
     /// <summary>Додаткові ендпоінти для тестів, що додаються в кінець конвеєра.</summary>
     public Action<IApplicationBuilder>? TestEndpoints { get; init; }
 
+    /// <summary>Підміна сервісів, наприклад фейкових зовнішніх API.</summary>
+    public Action<IServiceCollection>? TestServices { get; init; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Postgres", containers.ConnectionString(database));
@@ -46,6 +49,8 @@ public class ApiFactory(Containers containers, string database = "api") : WebApp
             {
                 services.AddSingleton<IStartupFilter>(new TestPipeline(TestMiddleware, TestEndpoints));
             }
+
+            TestServices?.Invoke(services);
         });
     }
 

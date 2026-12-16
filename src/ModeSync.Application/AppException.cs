@@ -17,6 +17,9 @@ public enum ErrorKind
 
     /// <summary>409: конфлікт версії чи стану.</summary>
     Conflict,
+
+    /// <summary>503: зовнішнє джерело недоступне чи вичерпано його ліміт; варто повторити пізніше.</summary>
+    Unavailable,
 }
 
 /// <summary>Очікувана помилка застосунку з кодом для клієнта (<c>error_code</c>).</summary>

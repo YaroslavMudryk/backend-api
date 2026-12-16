@@ -2507,6 +2507,166 @@
         ]
       }
     },
+    "/power/settlements": {
+      "get": {
+        "tags": [
+          "Power"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SettlementResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/power/territories/{katottg}/queues": {
+      "get": {
+        "tags": [
+          "Power"
+        ],
+        "parameters": [
+          {
+            "name": "katottg",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PowerQueueResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/locations/{id}/power": {
+      "put": {
+        "tags": [
+          "Power"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationPowerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PowerScheduleResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/locations/{id}/power-schedule": {
+      "get": {
+        "tags": [
+          "Power"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PowerScheduleResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/admin/users": {
       "get": {
         "tags": [
@@ -3130,6 +3290,21 @@
               "null",
               "boolean"
             ]
+          }
+        }
+      },
+      "AttributionResponse": {
+        "required": [
+          "name",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
           }
         }
       },
@@ -3904,6 +4079,34 @@
           }
         }
       },
+      "LocationPowerRequest": {
+        "required": [
+          "katottg",
+          "group",
+          "initiator"
+        ],
+        "type": "object",
+        "properties": {
+          "katottg": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "group": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "initiator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "LocationResponse": {
         "required": [
           "id",
@@ -3924,7 +4127,9 @@
           "sort_order",
           "geo_suggest",
           "zones",
-          "time_zone"
+          "time_zone",
+          "power_state",
+          "power_group"
         ],
         "type": "object",
         "properties": {
@@ -4026,6 +4231,15 @@
           },
           "time_zone": {
             "type": "string"
+          },
+          "power_state": {
+            "$ref": "#/components/schemas/PowerState"
+          },
+          "power_group": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -4167,6 +4381,159 @@
             }
           }
         }
+      },
+      "OutageInterval": {
+        "required": [
+          "start",
+          "end",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "end": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OutageKind"
+          }
+        }
+      },
+      "OutageKind": {
+        "enum": [
+          "DEFINITE",
+          "POSSIBLE"
+        ]
+      },
+      "PowerQueueResponse": {
+        "required": [
+          "queue",
+          "initiator"
+        ],
+        "type": "object",
+        "properties": {
+          "queue": {
+            "type": "string"
+          },
+          "initiator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PowerScheduleResponse": {
+        "required": [
+          "state",
+          "power_source_id",
+          "source_name",
+          "group",
+          "initiator",
+          "date",
+          "status",
+          "intervals",
+          "known_mask",
+          "source_updated_at",
+          "fetched_at",
+          "attribution"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/PowerState"
+          },
+          "power_source_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "source_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "group": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "initiator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "intervals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutageInterval"
+            }
+          },
+          "known_mask": {
+            "type": "array",
+            "items": {
+              "type": "boolean"
+            }
+          },
+          "source_updated_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "fetched_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "attribution": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttributionResponse"
+              }
+            ]
+          }
+        }
+      },
+      "PowerState": {
+        "enum": [
+          "ON",
+          "OFF",
+          "UNKNOWN"
+        ]
       },
       "ProfileResponse": {
         "required": [
@@ -4742,6 +5109,32 @@
           "HOME",
           "ALL"
         ]
+      },
+      "SettlementResponse": {
+        "required": [
+          "katottg",
+          "name",
+          "full_name",
+          "region"
+        ],
+        "type": "object",
+        "properties": {
+          "katottg": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "region": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "StepRequest": {
         "type": "object",
@@ -5949,6 +6342,9 @@
     },
     {
       "name": "Member aliases"
+    },
+    {
+      "name": "Power"
     },
     {
       "name": "Task assignees"

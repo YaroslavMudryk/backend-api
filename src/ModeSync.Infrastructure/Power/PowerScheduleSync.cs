@@ -1,0 +1,222 @@
+using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+using ModeSync.Domain.Locations;
+using ModeSync.Domain.Power;
+using ModeSync.Domain.Tasks;
+using ModeSync.Infrastructure.Persistence;
+
+namespace ModeSync.Infrastructure.Power;
+
+/// <summary>
+/// Завантажує графіки територій alerts.energy, нормалізує дні черг і пише <see cref="PowerScheduleChange"/>
+/// лише тоді, коли змінився <see cref="PowerScheduleDay.ContentHash"/>.
+/// </summary>
+public sealed class PowerScheduleSync(ModeSyncDbContext db, AlertsEnergyClient client, TimeProvider time)
+{
+    /// <summary>До 20 черг на територію; більше сторінок не тягнемо.</summary>
+    public const int MaxPages = 2;
+
+    public int Changes { get; private set; }
+
+    /// <summary>Той самий клієнт, що й для синхронізації: його лічильники запитів — метрики задачі.</summary>
+    public AlertsEnergyClient Client => client;
+
+    /// <summary>Нове джерело для території або вже наявне (одне на КАТОТТГ).</summary>
+    public async Task<PowerSource> SourceAsync(string katottg, CancellationToken ct)
+    {
+        var source = await db.PowerSources.SingleOrDefaultAsync(s => s.Katottg == katottg, ct);
+        if (source is null)
+        {
+            var name = await db.PowerSettlements.Where(s => s.Katottg == katottg).Select(s => s.Name).FirstOrDefaultAsync(ct);
+            source = db.PowerSources.Add(new PowerSource { Type = PowerSourceType.AlertsEnergy, Katottg = katottg, Name = $"alerts.energy: {name ?? katottg}" }).Entity;
+            await db.SaveChangesAsync(ct);
+        }
+
+        return source;
+    }
+
+    public async Task<AeResponse<int>> SyncAsync(PowerSource source, PowerRequestKind kind, CancellationToken ct)
+    {
+        var rows = new List<AeShutdownRow>();
+        AeResponse<List<AeShutdownRow>>? failed = null;
+        for (var page = 1; page <= MaxPages; page++)
+        {
+            var response = await client.ShutdownsAsync(source.Katottg!, page, kind, ct);
+            if (response.Outcome != AeOutcome.Ok)
+            {
+                failed = response;
+                break;
+            }
+
+            rows.AddRange(response.Body ?? []);
+            if (!response.HasNext)
+            {
+                break;
+            }
+        }
+
+        var now = time.GetUtcNow();
+        if (rows.Count == 0 && failed is not null)
+        {
+            source.LastError = failed.Error ?? failed.Outcome.ToString();
+            await db.SaveChangesAsync(ct);
+            return new(failed.Outcome, Error: failed.Error);
+        }
+
+        var days = rows.SelectMany(r => Normalize(r, source.Id, now)).ToList();
+        var dates = days.Select(d => d.Date).Distinct().ToList();
+        var existing = (await db.PowerScheduleDays.Where(d => d.PowerSourceId == source.Id && dates.Contains(d.Date)).ToListAsync(ct))
+            .ToDictionary(d => (d.PowerGroup, d.Initiator, d.Date));
+        var changes = 0;
+        foreach (var day in days)
+        {
+            if (!existing.TryGetValue((day.PowerGroup, day.Initiator, day.Date), out var old))
+            {
+                db.PowerScheduleDays.Add(day);
+                continue;
+            }
+
+            old.FetchedAt = now;
+            old.SourceUpdatedAt = day.SourceUpdatedAt;
+            if (old.ContentHash == day.ContentHash)
+            {
+                continue;
+            }
+
+            var (added, removed) = PowerSchedule.Diff(old.Intervals, day.Intervals);
+            db.PowerScheduleChanges.Add(new PowerScheduleChange
+            {
+                PowerSourceId = source.Id,
+                PowerGroup = day.PowerGroup,
+                Initiator = day.Initiator,
+                Date = day.Date,
+                PreviousStatus = old.Status,
+                Status = day.Status,
+                Added = added,
+                Removed = removed,
+                CreatedAt = now,
+            });
+            (old.Status, old.Intervals, old.Hourly, old.KnownMask, old.ContentHash) = (day.Status, day.Intervals, day.Hourly, day.KnownMask, day.ContentHash);
+            changes++;
+        }
+
+        source.LastSyncedAt = now;
+        source.LastSuccessAt = now;
+        source.Status = PowerSourceStatus.Ok;
+        source.LastError = failed?.Error;
+        await db.SaveChangesAsync(ct);
+        Changes += changes;
+        return new(AeOutcome.Ok, changes, Error: failed?.Error);
+    }
+
+    /// <summary>
+    /// Чергові територій, де зміну помітили, а завантажень давно не було: спершу з найбільшою кількістю локацій,
+    /// далі найдавніше оновлені. Зупиняється, щойно бюджет чи пауза не дають продовжити.
+    /// </summary>
+    public async Task<List<string>> SyncDueAsync(CancellationToken ct)
+    {
+        var now = time.GetUtcNow();
+        var notBefore = now - PowerBudgetPlanner.MinResync(LocalTime.TimeOf(now, AlertsEnergyClient.Kyiv));
+        var due = await db.PowerSources
+            .Where(s => s.Type == PowerSourceType.AlertsEnergy && s.SyncRequestedAt != null
+                && (s.LastSyncedAt == null || (s.SyncRequestedAt > s.LastSyncedAt && s.LastSyncedAt <= notBefore)))
+            .Select(s => new { Source = s, Locations = db.Locations.Count(l => l.PowerSourceId == s.Id) })
+            .Where(x => x.Locations > 0)
+            .OrderByDescending(x => x.Locations).ThenBy(x => x.Source.LastSyncedAt)
+            .Select(x => x.Source)
+            .ToListAsync(ct);
+        var problems = new List<string>();
+        foreach (var source in due)
+        {
+            var result = await SyncAsync(source, PowerRequestKind.Sync, ct);
+            if (result.Error is not null)
+            {
+                problems.Add($"{source.Katottg}: {result.Error}");
+            }
+
+            if (result.Outcome is AeOutcome.OverBudget or AeOutcome.Paused or AeOutcome.RateLimited or AeOutcome.NotConfigured)
+            {
+                break;
+            }
+        }
+
+        return problems;
+    }
+
+    /// <summary>Перераховує стан світла локацій за збереженими графіками; повертає кількість змінених.</summary>
+    public async Task<int> TickAsync(CancellationToken ct)
+    {
+        var now = time.GetUtcNow();
+        var kyivNow = TimeZoneInfo.ConvertTime(now, AlertsEnergyClient.Kyiv);
+        var today = DateOnly.FromDateTime(kyivNow.DateTime);
+        var minute = (kyivNow.Hour * 60) + kyivNow.Minute;
+        var locations = await db.Locations.Where(l => l.PowerSourceId != null && l.PowerGroup != null).ToListAsync(ct);
+        var days = await db.PowerScheduleDays.AsNoTracking().Where(d => d.Date == today).ToListAsync(ct);
+        var changed = 0;
+        foreach (var location in locations)
+        {
+            var state = StateOf(location, days);
+            if (location.CurrentPowerState != state.At(minute))
+            {
+                location.CurrentPowerState = state.At(minute);
+                location.PowerStateChangedAt = now;
+                changed++;
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+        return changed;
+    }
+
+    public static PowerScheduleDay? DayFor(Location location, IEnumerable<PowerScheduleDay> days) => days.FirstOrDefault(d =>
+        d.PowerSourceId == location.PowerSourceId && d.PowerGroup == location.PowerGroup && (location.PowerInitiator is null || d.Initiator == location.PowerInitiator));
+
+    private static (Func<int, PowerState> At, PowerScheduleDay? Day) StateOf(Location location, List<PowerScheduleDay> days)
+    {
+        var day = DayFor(location, days);
+        return (minute => PowerSchedule.StateAt(day, minute), day);
+    }
+
+    /// <summary>Рядок черги в дні сьогодні/завтра: точні інтервали, якщо є, інакше з погодинного масиву.</summary>
+    public static IEnumerable<PowerScheduleDay> Normalize(AeShutdownRow row, Guid sourceId, DateTimeOffset now)
+    {
+        var updated = DateTimeOffset.TryParse(row.Updated, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var u) ? u : (DateTimeOffset?)null;
+        foreach (var (date, status, hours, intervals, published) in (ValueTuple<string?, string?, int[]?, List<AeInterval>?, AePublished?>[])[
+            (row.TodayDate, row.TodayStatus, row.Today, row.TodayIntervals, row.TodayPublishedSchedule),
+            (row.TomorrowDate, row.TomorrowStatus, row.Tomorrow, row.TomorrowIntervals, row.TomorrowPublishedSchedule)])
+        {
+            if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+            {
+                continue;
+            }
+
+            var dayStatus = status ?? published?.Status ?? "WaitingForSchedule";
+            var full = hours is { Length: 24 };
+            var hourly = full ? hours! : published?.Hours ?? [];
+            var list = full
+                ? intervals is not null ? Map(intervals) : PowerSchedule.FromHourly(hours!)
+                : published?.Intervals is { } pi ? Map(pi)
+                : [.. PowerSchedule.FromHourly(published?.Hours ?? []), .. PowerSchedule.FromHourly(published?.Possible ?? [], OutageKind.Possible)];
+            var known = full || (published?.Hours is { Length: > 0 } && published.Known is null) || (published is null && dayStatus == "NoShutdowns")
+                ? Enumerable.Repeat(true, 48).ToArray()
+                : published?.Known is { Length: 48 } k ? k.Select(x => x == 1).ToArray() : new bool[48];
+            yield return new PowerScheduleDay
+            {
+                PowerSourceId = sourceId,
+                PowerGroup = row.Queue,
+                Initiator = row.Initiator ?? "",
+                Date = day,
+                Status = dayStatus,
+                Intervals = list,
+                Hourly = hourly,
+                KnownMask = known,
+                ContentHash = PowerSchedule.Hash(dayStatus, list, known),
+                SourceUpdatedAt = updated,
+                FetchedAt = now,
+            };
+        }
+    }
+
+    private static List<OutageInterval> Map(IEnumerable<AeInterval> intervals) =>
+        intervals.Select(i => new OutageInterval(i.Start, i.End, i.Kind == "possible" ? OutageKind.Possible : OutageKind.Definite)).ToList();
+}

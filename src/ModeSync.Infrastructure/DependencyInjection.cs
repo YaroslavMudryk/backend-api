@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ModeSync.Application;
 using ModeSync.Infrastructure.GeoIp;
 using ModeSync.Infrastructure.Persistence;
+using ModeSync.Infrastructure.Power;
 using StackExchange.Redis;
 
 namespace ModeSync.Infrastructure;
@@ -19,6 +20,9 @@ public static class DependencyInjection
         services.AddScoped<IAuditLog, AuditLog>();
         services.Configure<GeoIpOptions>(configuration.GetSection("GeoIp"));
         services.AddSingleton<GeoIpLocator>();
+        services.Configure<AlertsEnergyOptions>(configuration.GetSection("Integrations:AlertsEnergy"));
+        services.AddHttpClient<AlertsEnergyClient>(client => client.Timeout = TimeSpan.FromSeconds(20));
+        services.AddScoped<PowerScheduleSync>();
         services.AddDbContext<ModeSyncDbContext>((sp, options) => options
             .UseNpgsql(configuration.GetConnectionString("Postgres"))
             .UseModeSyncConventions()

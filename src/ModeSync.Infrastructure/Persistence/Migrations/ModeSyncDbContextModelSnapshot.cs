@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0013_TaskAssignees";
+    public override string LastMigrationId => "0014_PowerSchedules";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -85,6 +85,99 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_admin_audit_logs_target_user_id_created_at");
 
                 b.ToTable("admin_audit_logs");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Integrations.Integration", b =>
+            {
+                b.Property<string>("Key")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("key");
+
+                b.Property<int>("ConsecutiveFailures")
+                    .HasColumnType("integer")
+                    .HasColumnName("consecutive_failures");
+
+                b.Property<string>("LastError")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("last_error");
+
+                b.Property<DateTimeOffset?>("LastFailureAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_failure_at");
+
+                b.Property<DateTimeOffset?>("LastSuccessAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_success_at");
+
+                b.Property<string>("Marker")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("marker");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("name");
+
+                b.Property<DateTimeOffset?>("PausedUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("paused_until");
+
+                b.Property<int?>("QuotaRemaining")
+                    .HasColumnType("integer")
+                    .HasColumnName("quota_remaining");
+
+                b.Property<DateTimeOffset?>("QuotaResetsAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("quota_resets_at");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.HasKey("Key")
+                    .HasName("pk_integrations");
+
+                b.ToTable("integrations");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Integrations.IntegrationUsage", b =>
+            {
+                b.Property<string>("IntegrationKey")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("integration_key");
+
+                b.Property<DateTimeOffset>("BucketStart")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("bucket_start");
+
+                b.Property<string>("Granularity")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("granularity");
+
+                b.Property<int>("Errors")
+                    .HasColumnType("integer")
+                    .HasColumnName("errors");
+
+                b.Property<int>("RateLimited")
+                    .HasColumnType("integer")
+                    .HasColumnName("rate_limited");
+
+                b.Property<int>("Requests")
+                    .HasColumnType("integer")
+                    .HasColumnName("requests");
+
+                b.HasKey("IntegrationKey", "BucketStart", "Granularity")
+                    .HasName("pk_integration_usage");
+
+                b.ToTable("integration_usage");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Jobs.JobDailyStat", b =>
@@ -319,6 +412,11 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
+                b.Property<string>("CurrentPowerState")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("current_power_state");
+
                 b.Property<DateTimeOffset?>("DeletedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("deleted_at");
@@ -341,6 +439,22 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(80)
                     .HasColumnType("character varying(80)")
                     .HasColumnName("name");
+
+                b.Property<string>("PowerGroup")
+                    .HasColumnType("text")
+                    .HasColumnName("power_group");
+
+                b.Property<string>("PowerInitiator")
+                    .HasColumnType("text")
+                    .HasColumnName("power_initiator");
+
+                b.Property<Guid?>("PowerSourceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("power_source_id");
+
+                b.Property<DateTimeOffset?>("PowerStateChangedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("power_state_changed_at");
 
                 b.Property<string>("RegionId")
                     .HasMaxLength(40)
@@ -377,6 +491,9 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_locations");
+
+                b.HasIndex("PowerSourceId")
+                    .HasDatabaseName("ix_locations_power_source_id");
 
                 b.ToTable("locations");
             });
@@ -885,6 +1002,297 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_zone_groups_location_id");
 
                 b.ToTable("zone_groups");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Power.PowerScheduleChange", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Added")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("added");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date")
+                    .HasColumnName("date");
+
+                b.Property<string>("Initiator")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("initiator");
+
+                b.Property<string>("PowerGroup")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("power_group");
+
+                b.Property<Guid>("PowerSourceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("power_source_id");
+
+                b.Property<string>("PreviousStatus")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("previous_status");
+
+                b.Property<string>("Removed")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("removed");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("status");
+
+                b.HasKey("Id")
+                    .HasName("pk_power_schedule_changes");
+
+                b.HasIndex("PowerSourceId", "CreatedAt")
+                    .HasDatabaseName("ix_power_schedule_changes_power_source_id_created_at");
+
+                b.ToTable("power_schedule_changes");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Power.PowerScheduleDay", b =>
+            {
+                b.Property<Guid>("PowerSourceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("power_source_id");
+
+                b.Property<string>("PowerGroup")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("power_group");
+
+                b.Property<string>("Initiator")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("initiator");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date")
+                    .HasColumnName("date");
+
+                b.Property<string>("ContentHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("content_hash");
+
+                b.Property<DateTimeOffset>("FetchedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("fetched_at");
+
+                b.PrimitiveCollection<int[]>("Hourly")
+                    .IsRequired()
+                    .HasColumnType("integer[]")
+                    .HasColumnName("hourly");
+
+                b.Property<string>("Intervals")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("intervals");
+
+                b.PrimitiveCollection<bool[]>("KnownMask")
+                    .IsRequired()
+                    .HasColumnType("boolean[]")
+                    .HasColumnName("known_mask");
+
+                b.Property<DateTimeOffset?>("SourceUpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("source_updated_at");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("status");
+
+                b.HasKey("PowerSourceId", "PowerGroup", "Initiator", "Date")
+                    .HasName("pk_power_schedule_days");
+
+                b.ToTable("power_schedule_days");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Power.PowerSettlement", b =>
+            {
+                b.Property<string>("Katottg")
+                    .HasMaxLength(19)
+                    .HasColumnType("character varying(19)")
+                    .HasColumnName("katottg");
+
+                b.Property<string>("AncestorsText")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("ancestors_text");
+
+                b.Property<string>("Category")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("category");
+
+                b.Property<string>("FullName")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("full_name");
+
+                b.Property<int>("Level")
+                    .HasColumnType("integer")
+                    .HasColumnName("level");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("name");
+
+                b.Property<string>("ParentKatottg")
+                    .HasMaxLength(19)
+                    .HasColumnType("character varying(19)")
+                    .HasColumnName("parent_katottg");
+
+                b.HasKey("Katottg")
+                    .HasName("pk_power_settlements");
+
+                b.ToTable("power_settlements");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Power.PowerSettlementSearch", b =>
+            {
+                b.Property<string>("Query")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("query");
+
+                b.PrimitiveCollection<List<string>>("Katottgs")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("katottgs");
+
+                b.Property<DateTimeOffset>("SearchedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("searched_at");
+
+                b.HasKey("Query")
+                    .HasName("pk_power_settlement_searches");
+
+                b.ToTable("power_settlement_searches");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Power.PowerSource", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("CheckUrl")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("check_url");
+
+                b.Property<string>("Config")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("config");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<bool>("IsPublic")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_public");
+
+                b.Property<string>("Katottg")
+                    .HasMaxLength(19)
+                    .HasColumnType("character varying(19)")
+                    .HasColumnName("katottg");
+
+                b.Property<string>("LastError")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("last_error");
+
+                b.Property<DateTimeOffset?>("LastSuccessAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_success_at");
+
+                b.Property<DateTimeOffset?>("LastSyncedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_synced_at");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("name");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<int>("SyncIntervalMinutes")
+                    .HasColumnType("integer")
+                    .HasColumnName("sync_interval_minutes");
+
+                b.Property<DateTimeOffset?>("SyncRequestedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("sync_requested_at");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("type");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_power_sources");
+
+                b.HasIndex("CreatedBy")
+                    .HasDatabaseName("ix_power_sources_created_by");
+
+                b.HasIndex("Katottg")
+                    .IsUnique()
+                    .HasDatabaseName("ix_power_sources_katottg")
+                    .HasFilter("katottg IS NOT NULL AND deleted_at IS NULL");
+
+                b.ToTable("power_sources");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Tasks.TaskActivity", b =>
@@ -2830,6 +3238,15 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_admin_audit_logs_users_target_user_id");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Locations.Location", b =>
+            {
+                b.HasOne("ModeSync.Domain.Power.PowerSource", null)
+                    .WithMany()
+                    .HasForeignKey("PowerSourceId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_locations_power_sources_power_source_id");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Locations.LocationInvite", b =>
             {
                 b.HasOne("ModeSync.Domain.Users.User", null)
@@ -2956,6 +3373,35 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_zone_groups_locations_location_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Power.PowerScheduleChange", b =>
+            {
+                b.HasOne("ModeSync.Domain.Power.PowerSource", null)
+                    .WithMany()
+                    .HasForeignKey("PowerSourceId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_power_schedule_changes_power_sources_power_source_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Power.PowerScheduleDay", b =>
+            {
+                b.HasOne("ModeSync.Domain.Power.PowerSource", null)
+                    .WithMany()
+                    .HasForeignKey("PowerSourceId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_power_schedule_days_power_sources_power_source_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Power.PowerSource", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedBy")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_power_sources_users_created_by");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Tasks.TaskActivity", b =>
