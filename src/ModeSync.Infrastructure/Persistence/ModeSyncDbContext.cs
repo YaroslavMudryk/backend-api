@@ -4,6 +4,7 @@ using ModeSync.Application;
 using ModeSync.Domain;
 using ModeSync.Domain.Admin;
 using ModeSync.Domain.Jobs;
+using ModeSync.Domain.Locations;
 using ModeSync.Domain.Users;
 using Quartz;
 
@@ -41,6 +42,14 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
     public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();
 
     public DbSet<AccountRecoveryLink> AccountRecoveryLinks => Set<AccountRecoveryLink>();
+
+    public DbSet<Location> Locations => Set<Location>();
+
+    public DbSet<Zone> Zones => Set<Zone>();
+
+    public DbSet<ZoneGroup> ZoneGroups => Set<ZoneGroup>();
+
+    public DbSet<LocationMember> LocationMembers => Set<LocationMember>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

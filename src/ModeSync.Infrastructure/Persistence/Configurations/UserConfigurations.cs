@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ModeSync.Domain.Admin;
+using ModeSync.Domain.Locations;
 using ModeSync.Domain.Users;
 
 namespace ModeSync.Infrastructure.Persistence.Configurations;
@@ -29,6 +30,8 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Status).HasMaxLength(20);
         builder.Property(u => u.BlockedReason).HasMaxLength(1000);
         builder.HasOne<User>().WithMany().HasForeignKey(u => u.BlockedBy).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Location>().WithMany().HasForeignKey(u => u.ActiveLocationId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Zone>().WithMany().HasForeignKey(u => u.ActiveZoneId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 

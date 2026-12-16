@@ -81,4 +81,16 @@
   <data name="error.recovery_link_not_found" xml:space="preserve">
     <value>Recovery link not found</value>
   </data>
+  <data name="error.location_not_found" xml:space="preserve">
+    <value>Location not found</value>
+  </data>
+  <data name="error.location_role_required" xml:space="preserve">
+    <value>Your role in this location does not allow this</value>
+  </data>
+  <data name="error.zone_not_found" xml:space="preserve">
+    <value>Room not found</value>
+  </data>
+  <data name="error.zone_group_not_found" xml:space="preserve">
+    <value>Zone group not found</value>
+  </data>
 </root>

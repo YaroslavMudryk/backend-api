@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0008_AccountSecurity";
+    public override string LastMigrationId => "0009_Locations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -298,6 +298,285 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("job_run_log_entries");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Locations.Location", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Address")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("address");
+
+                b.Property<string>("Color")
+                    .HasMaxLength(7)
+                    .HasColumnType("character varying(7)")
+                    .HasColumnName("color");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<double?>("GeoLat")
+                    .HasColumnType("double precision")
+                    .HasColumnName("geo_lat");
+
+                b.Property<double?>("GeoLng")
+                    .HasColumnType("double precision")
+                    .HasColumnName("geo_lng");
+
+                b.Property<string>("Icon")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("icon");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("name");
+
+                b.Property<string>("RegionId")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("region_id");
+
+                b.Property<string>("SettlementName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("settlement_name");
+
+                b.Property<bool>("ShowWeather")
+                    .HasColumnType("boolean")
+                    .HasColumnName("show_weather");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_locations");
+
+                b.ToTable("locations");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Locations.LocationMember", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Color")
+                    .HasMaxLength(7)
+                    .HasColumnType("character varying(7)")
+                    .HasColumnName("color");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<bool>("GeoSuggest")
+                    .HasColumnType("boolean")
+                    .HasColumnName("geo_suggest");
+
+                b.Property<string>("HomeMode")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("home_mode");
+
+                b.Property<string>("Icon")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("icon");
+
+                b.Property<bool>("IsPinned")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_pinned");
+
+                b.Property<DateTimeOffset>("JoinedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("joined_at");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("role");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_location_members");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_location_members_user_id");
+
+                b.HasIndex("LocationId", "UserId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_location_members_location_id_user_id")
+                    .HasFilter("deleted_at IS NULL");
+
+                b.ToTable("location_members");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Locations.Zone", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("Icon")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("icon");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_zones");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_zones_location_id");
+
+                b.ToTable("zones");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Locations.ZoneGroup", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<bool>("IncludesAll")
+                    .HasColumnType("boolean")
+                    .HasColumnName("includes_all");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_zone_groups");
+
+                b.HasIndex("CreatedBy")
+                    .HasDatabaseName("ix_zone_groups_created_by");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_zone_groups_location_id");
+
+                b.ToTable("zone_groups");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Users.AccountRecoveryLink", b =>
             {
                 b.Property<Guid>("Id")
@@ -484,6 +763,14 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<Guid?>("ActiveLocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("active_location_id");
+
+                b.Property<Guid?>("ActiveZoneId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("active_zone_id");
+
                 b.Property<string>("AvatarUrl")
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)")
@@ -636,6 +923,12 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_users");
+
+                b.HasIndex("ActiveLocationId")
+                    .HasDatabaseName("ix_users_active_location_id");
+
+                b.HasIndex("ActiveZoneId")
+                    .HasDatabaseName("ix_users_active_zone_id");
 
                 b.HasIndex("BlockedBy")
                     .HasDatabaseName("ix_users_blocked_by");
@@ -1721,6 +2014,25 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("qrtz_triggers", "quartz");
             });
 
+        modelBuilder.Entity("zone_group_zones", b =>
+            {
+                b.Property<Guid>("zone_group_id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("zone_group_id");
+
+                b.Property<Guid>("zone_id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("zone_id");
+
+                b.HasKey("zone_group_id", "zone_id")
+                    .HasName("pk_zone_group_zones");
+
+                b.HasIndex("zone_id")
+                    .HasDatabaseName("ix_zone_group_zones_zone_id");
+
+                b.ToTable("zone_group_zones");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Admin.AdminAuditLog", b =>
             {
                 b.HasOne("ModeSync.Domain.Users.User", null)
@@ -1735,6 +2047,52 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("TargetUserId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_admin_audit_logs_users_target_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Locations.LocationMember", b =>
+            {
+                b.HasOne("ModeSync.Domain.Locations.Location", "Location")
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_location_members_locations_location_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_location_members_users_user_id");
+
+                b.Navigation("Location");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Locations.Zone", b =>
+            {
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany("Zones")
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_zones_locations_location_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Locations.ZoneGroup", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedBy")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_zone_groups_users_created_by");
+
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_zone_groups_locations_location_id");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Users.AccountRecoveryLink", b =>
@@ -1786,6 +2144,18 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ModeSync.Domain.Users.User", b =>
             {
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("ActiveLocationId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_users_locations_active_location_id");
+
+                b.HasOne("ModeSync.Domain.Locations.Zone", null)
+                    .WithMany()
+                    .HasForeignKey("ActiveZoneId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_users_zones_active_zone_id");
+
                 b.HasOne("ModeSync.Domain.Users.User", null)
                     .WithMany()
                     .HasForeignKey("BlockedBy")
@@ -1863,6 +2233,28 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.NoAction)
                     .IsRequired()
                     .HasConstraintName("fk_qrtz_triggers_qrtz_job_details_sched_name_job_name_job_group");
+            });
+
+        modelBuilder.Entity("zone_group_zones", b =>
+            {
+                b.HasOne("ModeSync.Domain.Locations.ZoneGroup", null)
+                    .WithMany()
+                    .HasForeignKey("zone_group_id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_zone_group_zones_zone_groups_zone_group_id");
+
+                b.HasOne("ModeSync.Domain.Locations.Zone", null)
+                    .WithMany()
+                    .HasForeignKey("zone_id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_zone_group_zones_zones_zone_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Locations.Location", b =>
+            {
+                b.Navigation("Zones");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Users.User", b =>

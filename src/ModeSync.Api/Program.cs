@@ -8,6 +8,7 @@ using ModeSync.Api.Sessions;
 using ModeSync.Api.Errors;
 using ModeSync.Api.Health;
 using ModeSync.Api.Localization;
+using ModeSync.Api.Locations;
 using ModeSync.Api.Logging;
 using ModeSync.Api.RateLimiting;
 using ModeSync.Application;
@@ -126,6 +127,8 @@ public class Program
         api.MapSessionEndpoints();
         api.MapProfileEndpoints();
         api.MapSecurityEventEndpoints();
+        api.MapLocationEndpoints();
+        api.MapZoneEndpoints();
         var admin = api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy);
         admin.MapAdminUsers();
         admin.MapAdminUserSecurity();

@@ -71,6 +71,11 @@ public class User : Entity
     /// <summary>Адмін, який заблокував.</summary>
     public Guid? BlockedBy { get; set; }
 
+    /// <summary>Поточна локація й кімната (контекст «де я зараз»).</summary>
+    public Guid? ActiveLocationId { get; set; }
+
+    public Guid? ActiveZoneId { get; set; }
+
     public List<UserIdentity> Identities { get; } = [];
 
     /// <summary>Блок зі сплилим терміном уже не діє, навіть якщо <c>UnblockAccountsJob</c> ще його не зняв.</summary>

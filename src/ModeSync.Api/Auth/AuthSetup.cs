@@ -96,7 +96,14 @@ public static class AuthSetup
         var sessionId = Guid.Parse(principal.FindFirst(SessionIdClaim)!.Value);
         var db = services.GetRequiredService<ModeSyncDbContext>();
         var session = await db.UserSessions.Where(s => s.Id == sessionId)
-            .Select(s => new { s.RevokedAt, s.LastActiveAt, s.IpUpdatedAt, db.Users.Single(u => u.Id == s.UserId).Language })
+            .Select(s => new
+            {
+                s.RevokedAt,
+                s.LastActiveAt,
+                s.IpUpdatedAt,
+                db.Users.Single(u => u.Id == s.UserId).Language,
+                LocationIds = db.LocationMembers.Where(m => m.UserId == s.UserId).Select(m => m.LocationId).ToList(),
+            })
             .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
         if (session is null || session.RevokedAt is not null)
         {
@@ -128,5 +135,8 @@ public static class AuthSetup
         currentUser.SessionId = sessionId;
         // Мова з БД, а не з токена: зміна в профілі діє з наступного запиту.
         currentUser.Language = session.Language;
+
+        // Фільтр локацій пропускає лише дані локацій, де користувач є учасником.
+        currentUser.LocationIds = session.LocationIds;
     }
 }

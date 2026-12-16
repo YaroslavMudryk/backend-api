@@ -1,7 +1,9 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Api.Auth;
+using ModeSync.Api.Locations;
 using ModeSync.Application;
+using ModeSync.Domain.Locations;
 using ModeSync.Domain.Users;
 using ModeSync.Infrastructure.Persistence;
 
@@ -30,13 +32,15 @@ public sealed record ProfileResponse(
     FxSource FxSource,
     FxRateSide FxRateSide,
     bool NotifyNewSignIn,
+    Guid? ActiveLocationId,
+    Guid? ActiveZoneId,
     DateTimeOffset CreatedAt)
 {
     public static ProfileResponse From(User u) => new(
         u.Id, u.Email, u.DisplayName, u.AvatarUrl, u.SystemRole, u.Language, u.Timezone,
         u.ThemeMode, u.ThemeSchedule, u.ThemeDarkFrom?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), u.ThemeLightFrom?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
         u.CommentSort, u.TimeFormat, u.WeekStart, u.NumberFormat, u.DateFormat,
-        u.DefaultCurrency, u.FavoriteCurrencies, u.FxSource, u.FxRateSide, u.NotifyNewSignIn, u.CreatedAt);
+        u.DefaultCurrency, u.FavoriteCurrencies, u.FxSource, u.FxRateSide, u.NotifyNewSignIn, u.ActiveLocationId, u.ActiveZoneId, u.CreatedAt);
 }
 
 /// <summary>Змінюються лише передані поля. Порожній <c>display_name</c> прибирає ім'я.</summary>
@@ -61,6 +65,9 @@ public sealed record UpdateProfileRequest(
 
 public sealed record ResetSettingsRequest(IReadOnlyList<SettingsGroup>? Groups);
 
+/// <param name="ZoneId">Кімната цієї локації; без неї — уся локація.</param>
+public sealed record ContextSwitchRequest(Guid? LocationId, Guid? ZoneId = null);
+
 public static partial class ProfileEndpoints
 {
     public const int DisplayNameMaxLength = 100;
@@ -71,6 +78,7 @@ public static partial class ProfileEndpoints
         me.MapGet("/", Get);
         me.MapPatch("/", Update);
         me.MapPost("/settings/reset", Reset);
+        api.MapPost("/context/switch", SwitchContext).WithTags("Account");
     }
 
     private static async Task<ProfileResponse> Get(ModeSyncDbContext db, CurrentUser me, CancellationToken ct) =>
@@ -208,6 +216,27 @@ public static partial class ProfileEndpoints
         var user = await db.Users.SingleAsync(u => u.Id == me.UserId, ct);
         UserSettings.Reset(user, groups);
         journal.Record(user.Id, SecurityEventType.SettingsReset, me.SessionId, new { Groups = groups.Distinct() });
+        await db.SaveChangesAsync(ct);
+        return ProfileResponse.From(user);
+    }
+
+    /// <summary>Перемикання активної локації й кімнати («де я зараз»).</summary>
+    private static async Task<ProfileResponse> SwitchContext(ContextSwitchRequest request, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    {
+        if (request.LocationId is not { } locationId)
+        {
+            throw new AppException(ErrorKind.Validation, "validation_failed",
+                errors: new Dictionary<string, string[]> { ["location_id"] = ["required"] });
+        }
+
+        await LocationAccess.RequireAsync(db, me, locationId, LocationRole.Viewer, ct);
+        if (request.ZoneId is { } zoneId && !await db.Zones.AnyAsync(z => z.Id == zoneId && z.LocationId == locationId, ct))
+        {
+            throw new AppException(ErrorKind.NotFound, "zone_not_found");
+        }
+
+        var user = await db.Users.SingleAsync(u => u.Id == me.UserId, ct);
+        (user.ActiveLocationId, user.ActiveZoneId) = (locationId, request.ZoneId);
         await db.SaveChangesAsync(ct);
         return ProfileResponse.From(user);
     }

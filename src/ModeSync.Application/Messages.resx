@@ -81,4 +81,16 @@
   <data name="error.recovery_link_not_found" xml:space="preserve">
     <value>Посилання відновлення не знайдено</value>
   </data>
+  <data name="error.location_not_found" xml:space="preserve">
+    <value>Локацію не знайдено</value>
+  </data>
+  <data name="error.location_role_required" xml:space="preserve">
+    <value>Ваша роль у локації не дозволяє цю дію</value>
+  </data>
+  <data name="error.zone_not_found" xml:space="preserve">
+    <value>Кімнату не знайдено</value>
+  </data>
+  <data name="error.zone_group_not_found" xml:space="preserve">
+    <value>Групу зон не знайдено</value>
+  </data>
 </root>
