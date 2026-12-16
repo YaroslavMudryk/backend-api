@@ -248,6 +248,96 @@
         ]
       }
     },
+    "/me": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/me/settings/reset": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/admin/users": {
       "get": {
         "tags": [
@@ -391,6 +481,18 @@
           null
         ]
       },
+      "CommentSort": {
+        "enum": [
+          "OLDEST_FIRST",
+          "NEWEST_FIRST"
+        ]
+      },
+      "DateFormat": {
+        "enum": [
+          "DMY_DOT",
+          "ISO"
+        ]
+      },
       "DeviceKind": {
         "enum": [
           "PHONE",
@@ -456,6 +558,22 @@
           }
         }
       },
+      "FxRateSide": {
+        "enum": [
+          "OFFICIAL",
+          "BUY",
+          "SELL",
+          "MID"
+        ]
+      },
+      "FxSource": {
+        "enum": [
+          "NBU",
+          "PRIVAT_CASH",
+          "PRIVAT_CARD",
+          "MONO"
+        ]
+      },
       "GoogleSignInRequest": {
         "required": [
           "id_token"
@@ -518,6 +636,131 @@
           }
         }
       },
+      "NumberFormat": {
+        "enum": [
+          "SPACE_COMMA",
+          "COMMA_DOT"
+        ]
+      },
+      "ProfileResponse": {
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "avatar_url",
+          "system_role",
+          "language",
+          "timezone",
+          "theme_mode",
+          "theme_schedule",
+          "theme_dark_from",
+          "theme_light_from",
+          "comment_sort",
+          "time_format",
+          "week_start",
+          "number_format",
+          "date_format",
+          "default_currency",
+          "favorite_currencies",
+          "fx_source",
+          "fx_rate_side",
+          "notify_new_sign_in",
+          "created_at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "avatar_url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "system_role": {
+            "$ref": "#/components/schemas/SystemRole"
+          },
+          "language": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "theme_mode": {
+            "$ref": "#/components/schemas/ThemeMode"
+          },
+          "theme_schedule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ThemeSchedule"
+              }
+            ]
+          },
+          "theme_dark_from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "theme_light_from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "comment_sort": {
+            "$ref": "#/components/schemas/CommentSort"
+          },
+          "time_format": {
+            "$ref": "#/components/schemas/TimeFormat"
+          },
+          "week_start": {
+            "$ref": "#/components/schemas/WeekStart"
+          },
+          "number_format": {
+            "$ref": "#/components/schemas/NumberFormat"
+          },
+          "date_format": {
+            "$ref": "#/components/schemas/DateFormat"
+          },
+          "default_currency": {
+            "type": "string"
+          },
+          "favorite_currencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fx_source": {
+            "$ref": "#/components/schemas/FxSource"
+          },
+          "fx_rate_side": {
+            "$ref": "#/components/schemas/FxRateSide"
+          },
+          "notify_new_sign_in": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "RefreshRequest": {
         "required": [
           "refresh_token"
@@ -543,6 +786,23 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ResetSettingsRequest": {
+        "required": [
+          "groups"
+        ],
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SettingsGroup"
+            }
           }
         }
       },
@@ -627,6 +887,15 @@
           }
         }
       },
+      "SettingsGroup": {
+        "enum": [
+          "NOTIFICATIONS",
+          "APPEARANCE",
+          "FORMATS",
+          "HOME",
+          "ALL"
+        ]
+      },
       "SystemRole": {
         "enum": [
           "USER",
@@ -658,6 +927,27 @@
           }
         }
       },
+      "ThemeMode": {
+        "enum": [
+          "SYSTEM",
+          "LIGHT",
+          "DARK",
+          "SCHEDULE"
+        ]
+      },
+      "ThemeSchedule": {
+        "enum": [
+          "CUSTOM",
+          "SUN",
+          null
+        ]
+      },
+      "TimeFormat": {
+        "enum": [
+          "H24",
+          "H12"
+        ]
+      },
       "TokenPair": {
         "required": [
           "access_token",
@@ -685,6 +975,158 @@
             "default": "Bearer"
           }
         }
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "properties": {
+          "display_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timezone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "theme_mode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ThemeMode"
+              }
+            ]
+          },
+          "theme_schedule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ThemeSchedule"
+              }
+            ]
+          },
+          "theme_dark_from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "theme_light_from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "comment_sort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CommentSort"
+              }
+            ]
+          },
+          "time_format": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TimeFormat"
+              }
+            ]
+          },
+          "week_start": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WeekStart"
+              }
+            ]
+          },
+          "number_format": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NumberFormat"
+              }
+            ]
+          },
+          "date_format": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DateFormat"
+              }
+            ]
+          },
+          "default_currency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "favorite_currencies": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "fx_source": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FxSource"
+              }
+            ]
+          },
+          "fx_rate_side": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FxRateSide"
+              }
+            ]
+          },
+          "notify_new_sign_in": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "WeekStart": {
+        "enum": [
+          "MON",
+          "SUN"
+        ]
       }
     },
     "securitySchemes": {

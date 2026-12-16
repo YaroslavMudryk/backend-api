@@ -1,0 +1,217 @@
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using ModeSync.Api.Auth;
+using ModeSync.Application;
+using ModeSync.Domain.Users;
+using ModeSync.Infrastructure.Persistence;
+
+namespace ModeSync.Api.Profile;
+
+/// <summary>Профіль і налаштування. Часи графіка теми — рядки <c>HH:mm</c>.</summary>
+public sealed record ProfileResponse(
+    Guid Id,
+    string Email,
+    string? DisplayName,
+    string? AvatarUrl,
+    SystemRole SystemRole,
+    string Language,
+    string Timezone,
+    ThemeMode ThemeMode,
+    ThemeSchedule? ThemeSchedule,
+    string? ThemeDarkFrom,
+    string? ThemeLightFrom,
+    CommentSort CommentSort,
+    TimeFormat TimeFormat,
+    WeekStart WeekStart,
+    NumberFormat NumberFormat,
+    DateFormat DateFormat,
+    string DefaultCurrency,
+    IReadOnlyList<string> FavoriteCurrencies,
+    FxSource FxSource,
+    FxRateSide FxRateSide,
+    bool NotifyNewSignIn,
+    DateTimeOffset CreatedAt)
+{
+    public static ProfileResponse From(User u) => new(
+        u.Id, u.Email, u.DisplayName, u.AvatarUrl, u.SystemRole, u.Language, u.Timezone,
+        u.ThemeMode, u.ThemeSchedule, u.ThemeDarkFrom?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), u.ThemeLightFrom?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+        u.CommentSort, u.TimeFormat, u.WeekStart, u.NumberFormat, u.DateFormat,
+        u.DefaultCurrency, u.FavoriteCurrencies, u.FxSource, u.FxRateSide, u.NotifyNewSignIn, u.CreatedAt);
+}
+
+/// <summary>Змінюються лише передані поля. Порожній <c>display_name</c> прибирає ім'я.</summary>
+public sealed record UpdateProfileRequest(
+    string? DisplayName = null,
+    string? Language = null,
+    string? Timezone = null,
+    ThemeMode? ThemeMode = null,
+    ThemeSchedule? ThemeSchedule = null,
+    string? ThemeDarkFrom = null,
+    string? ThemeLightFrom = null,
+    CommentSort? CommentSort = null,
+    TimeFormat? TimeFormat = null,
+    WeekStart? WeekStart = null,
+    NumberFormat? NumberFormat = null,
+    DateFormat? DateFormat = null,
+    string? DefaultCurrency = null,
+    IReadOnlyList<string>? FavoriteCurrencies = null,
+    FxSource? FxSource = null,
+    FxRateSide? FxRateSide = null,
+    bool? NotifyNewSignIn = null);
+
+public sealed record ResetSettingsRequest(IReadOnlyList<SettingsGroup>? Groups);
+
+public static partial class ProfileEndpoints
+{
+    public const int DisplayNameMaxLength = 100;
+
+    public static void MapProfileEndpoints(this RouteGroupBuilder api)
+    {
+        var me = api.MapGroup("/me").WithTags("Account");
+        me.MapGet("/", Get);
+        me.MapPatch("/", Update);
+        me.MapPost("/settings/reset", Reset);
+    }
+
+    private static async Task<ProfileResponse> Get(ModeSyncDbContext db, CurrentUser me, CancellationToken ct) =>
+        ProfileResponse.From(await db.Users.SingleAsync(u => u.Id == me.UserId, ct));
+
+    private static async Task<ProfileResponse> Update(UpdateProfileRequest request, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    {
+        var user = await db.Users.SingleAsync(u => u.Id == me.UserId, ct);
+        var errors = new Dictionary<string, string[]>();
+        void Fail(string field, string error) => errors[field] = [error];
+
+        if (request.DisplayName is not null)
+        {
+            var name = request.DisplayName.Trim();
+            if (name.Length > DisplayNameMaxLength)
+            {
+                Fail("display_name", $"max_length:{DisplayNameMaxLength}");
+            }
+
+            user.DisplayName = name.Length == 0 ? null : name;
+        }
+
+        if (request.Language is not null)
+        {
+            if (!Messages.Languages.Contains(request.Language))
+            {
+                Fail("language", "unsupported");
+            }
+
+            user.Language = request.Language;
+        }
+
+        if (request.Timezone is not null)
+        {
+            if (!TimeZoneInfo.TryFindSystemTimeZoneById(request.Timezone, out var zone) || !zone.HasIanaId)
+            {
+                Fail("timezone", "unknown_iana_timezone");
+            }
+
+            user.Timezone = request.Timezone;
+        }
+
+        if (request.ThemeMode is { } mode)
+        {
+            user.ThemeMode = mode;
+            if (mode != ThemeMode.Schedule)
+            {
+                (user.ThemeSchedule, user.ThemeDarkFrom, user.ThemeLightFrom) = (null, null, null);
+            }
+        }
+
+        user.ThemeSchedule = request.ThemeSchedule ?? user.ThemeSchedule;
+        user.ThemeDarkFrom = Time(request.ThemeDarkFrom, "theme_dark_from") ?? user.ThemeDarkFrom;
+        user.ThemeLightFrom = Time(request.ThemeLightFrom, "theme_light_from") ?? user.ThemeLightFrom;
+        if (user.ThemeSchedule == ThemeSchedule.Sun)
+        {
+            (user.ThemeDarkFrom, user.ThemeLightFrom) = (null, null);
+        }
+
+        if (UserSettings.ValidateTheme(user.ThemeMode, user.ThemeSchedule, user.ThemeDarkFrom, user.ThemeLightFrom) is var (field, error)
+            && !errors.ContainsKey(field))
+        {
+            Fail(field, error);
+        }
+
+        user.CommentSort = request.CommentSort ?? user.CommentSort;
+        user.TimeFormat = request.TimeFormat ?? user.TimeFormat;
+        user.WeekStart = request.WeekStart ?? user.WeekStart;
+        user.NumberFormat = request.NumberFormat ?? user.NumberFormat;
+        user.DateFormat = request.DateFormat ?? user.DateFormat;
+        user.FxSource = request.FxSource ?? user.FxSource;
+        user.FxRateSide = request.FxRateSide ?? user.FxRateSide;
+        user.NotifyNewSignIn = request.NotifyNewSignIn ?? user.NotifyNewSignIn;
+
+        if (request.DefaultCurrency is not null)
+        {
+            if (!CurrencyCode().IsMatch(request.DefaultCurrency))
+            {
+                Fail("default_currency", "iso_4217");
+            }
+
+            user.DefaultCurrency = request.DefaultCurrency;
+        }
+
+        if (request.FavoriteCurrencies is not null)
+        {
+            var codes = request.FavoriteCurrencies.Distinct().ToList();
+            if (codes.Count > UserSettings.MaxFavoriteCurrencies)
+            {
+                Fail("favorite_currencies", $"max_items:{UserSettings.MaxFavoriteCurrencies}");
+            }
+            else if (!codes.All(CurrencyCode().IsMatch))
+            {
+                Fail("favorite_currencies", "iso_4217");
+            }
+
+            user.FavoriteCurrencies = codes;
+        }
+
+        if (errors.Count > 0)
+        {
+            throw new AppException(ErrorKind.Validation, "validation_failed", errors: errors);
+        }
+
+        await db.SaveChangesAsync(ct);
+        return ProfileResponse.From(user);
+
+        TimeOnly? Time(string? value, string name)
+        {
+            if (value is null)
+            {
+                return null;
+            }
+
+            if (!UserSettings.TryParseTime(value, out var time))
+            {
+                Fail(name, "time_hh_mm");
+                return null;
+            }
+
+            return time;
+        }
+    }
+
+    /// <summary>Повертає стандартні значення вибраних груп; справи, витрати та інші дані не зачіпає.</summary>
+    private static async Task<ProfileResponse> Reset(
+        ResetSettingsRequest request, ModeSyncDbContext db, CurrentUser me, SecurityJournal journal, CancellationToken ct)
+    {
+        if (request.Groups is not { Count: > 0 } groups)
+        {
+            throw new AppException(ErrorKind.Validation, "validation_failed",
+                errors: new Dictionary<string, string[]> { ["groups"] = ["required"] });
+        }
+
+        var user = await db.Users.SingleAsync(u => u.Id == me.UserId, ct);
+        UserSettings.Reset(user, groups);
+        journal.Record(user.Id, SecurityEventType.SettingsReset, me.SessionId, new { Groups = groups.Distinct() });
+        await db.SaveChangesAsync(ct);
+        return ProfileResponse.From(user);
+    }
+
+    [GeneratedRegex("^[A-Z]{3}$")]
+    private static partial Regex CurrencyCode();
+}

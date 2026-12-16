@@ -15,6 +15,17 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.AvatarUrl).HasMaxLength(2000);
         builder.Property(u => u.SystemRole).HasMaxLength(20);
         builder.Property(u => u.Language).HasMaxLength(5);
+        builder.Property(u => u.Timezone).HasMaxLength(64);
+        builder.Property(u => u.ThemeMode).HasMaxLength(20);
+        builder.Property(u => u.ThemeSchedule).HasMaxLength(20);
+        builder.Property(u => u.CommentSort).HasMaxLength(20);
+        builder.Property(u => u.TimeFormat).HasMaxLength(10);
+        builder.Property(u => u.WeekStart).HasMaxLength(10);
+        builder.Property(u => u.NumberFormat).HasMaxLength(20);
+        builder.Property(u => u.DateFormat).HasMaxLength(20);
+        builder.Property(u => u.DefaultCurrency).HasMaxLength(3);
+        builder.Property(u => u.FxSource).HasMaxLength(20);
+        builder.Property(u => u.FxRateSide).HasMaxLength(20);
     }
 }
 

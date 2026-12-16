@@ -6,7 +6,7 @@ public enum SystemRole
     Admin,
 }
 
-/// <summary>Акаунт. Способи входу — окремо в <see cref="UserIdentity"/>, налаштування профілю додає задача 1.5.</summary>
+/// <summary>Акаунт і його налаштування (синхронні між пристроями). Способи входу — окремо в <see cref="UserIdentity"/>.</summary>
 public class User : Entity
 {
     /// <summary>Завжди в нижньому регістрі.</summary>
@@ -20,6 +20,40 @@ public class User : Entity
 
     /// <summary><c>uk</c> або <c>en</c>.</summary>
     public string Language { get; set; } = "uk";
+
+    /// <summary>IANA, наприклад <c>Europe/Kyiv</c>.</summary>
+    public string Timezone { get; set; } = UserSettings.DefaultTimezone;
+
+    public ThemeMode ThemeMode { get; set; }
+
+    public ThemeSchedule? ThemeSchedule { get; set; }
+
+    public TimeOnly? ThemeDarkFrom { get; set; }
+
+    public TimeOnly? ThemeLightFrom { get; set; }
+
+    public CommentSort CommentSort { get; set; }
+
+    public TimeFormat TimeFormat { get; set; }
+
+    public WeekStart WeekStart { get; set; }
+
+    public NumberFormat NumberFormat { get; set; }
+
+    public DateFormat DateFormat { get; set; }
+
+    /// <summary>ISO 4217.</summary>
+    public string DefaultCurrency { get; set; } = UserSettings.DefaultCurrency;
+
+    /// <summary>Валюти на екрані курсів.</summary>
+    public List<string> FavoriteCurrencies { get; set; } = [.. UserSettings.DefaultFavoriteCurrencies];
+
+    public FxSource FxSource { get; set; }
+
+    public FxRateSide FxRateSide { get; set; }
+
+    /// <summary>Сповіщати про вхід з нового пристрою.</summary>
+    public bool NotifyNewSignIn { get; set; } = true;
 
     public List<UserIdentity> Identities { get; } = [];
 }

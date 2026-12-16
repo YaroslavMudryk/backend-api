@@ -96,7 +96,7 @@ public static class AuthSetup
         var sessionId = Guid.Parse(principal.FindFirst(SessionIdClaim)!.Value);
         var db = services.GetRequiredService<ModeSyncDbContext>();
         var session = await db.UserSessions.Where(s => s.Id == sessionId)
-            .Select(s => new { s.RevokedAt, s.LastActiveAt, s.IpUpdatedAt })
+            .Select(s => new { s.RevokedAt, s.LastActiveAt, s.IpUpdatedAt, db.Users.Single(u => u.Id == s.UserId).Language })
             .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
         if (session is null || session.RevokedAt is not null)
         {
@@ -126,6 +126,7 @@ public static class AuthSetup
         var currentUser = services.GetRequiredService<CurrentUser>();
         currentUser.UserId = Guid.Parse(principal.FindFirst("sub")!.Value);
         currentUser.SessionId = sessionId;
-        currentUser.Language = principal.FindFirst(LanguageClaim)?.Value;
+        // Мова з БД, а не з токена: зміна в профілі діє з наступного запиту.
+        currentUser.Language = session.Language;
     }
 }

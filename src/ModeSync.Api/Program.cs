@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Api.Admin;
 using ModeSync.Api.Auth;
+using ModeSync.Api.Profile;
 using ModeSync.Api.Sessions;
 using ModeSync.Api.Errors;
 using ModeSync.Api.Health;
@@ -114,6 +115,7 @@ public class Program
         var api = app.MapGroup("").RequireAuthorization();
         api.MapAuthEndpoints();
         api.MapSessionEndpoints();
+        api.MapProfileEndpoints();
         api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy).MapAdminUsers();
 
         await app.RunAsync();
