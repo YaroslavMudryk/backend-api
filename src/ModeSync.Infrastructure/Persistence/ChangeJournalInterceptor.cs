@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using ModeSync.Application;
 using ModeSync.Domain;
 using ModeSync.Domain.Announcements;
+using ModeSync.Domain.Comments;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Sync;
 using ModeSync.Domain.Tasks;
@@ -52,6 +53,7 @@ public sealed partial class ChangeJournalInterceptor(TimeProvider time, CurrentU
         [typeof(TaskItem)] = "task",
         [typeof(Announcement)] = "announcement",
         [typeof(Poll)] = "poll",
+        [typeof(Comment)] = "comment",
     };
 
     /// <summary>Поля, зміна яких — це стан локації (світло, тривога), а не її налаштування.</summary>
@@ -139,6 +141,7 @@ public sealed partial class ChangeJournalInterceptor(TimeProvider time, CurrentU
                 PollOption o => (o.PollId, "updated"),
                 PollVote v => (v.PollId, "voted"),
                 AnnouncementRead r => (r.AnnouncementId, "read"),
+                Reaction r => (r.TargetId, "reacted"),
                 _ => (Guid.Empty, ""),
             })
             .Where(x => x.Item1 != Guid.Empty && !journaled.Contains(x.Item1)).Distinct();
@@ -163,7 +166,8 @@ public sealed partial class ChangeJournalInterceptor(TimeProvider time, CurrentU
         Version = entity.Version,
         Changes = modified.Count == 0 ? null : JsonSerializer.Serialize(
             modified.ToDictionary(p => p.Metadata.GetColumnName(), p => new { old = p.EntityEntry.State == EntityState.Added ? null : p.OriginalValue, @new = p.CurrentValue }), Json),
-        Restricted = entity is TaskItem { Visibility: not TaskVisibility.Shared },
+        // Коментар до справи успадковує її видимість: права перевіряються при доставці.
+        Restricted = entity is TaskItem { Visibility: not TaskVisibility.Shared } or Comment { TargetType: CommentTarget.Task },
         RelatedUserId = entity is LocationMember member ? member.UserId : null,
         UserId = currentUser.UserId,
         OpId = currentUser.OpId,

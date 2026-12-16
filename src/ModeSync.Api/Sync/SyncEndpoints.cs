@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ModeSync.Api.Locations;
+using ModeSync.Api.Stream;
 using ModeSync.Api.Tasks;
 using ModeSync.Application;
 using ModeSync.Domain.Locations;
@@ -327,9 +328,7 @@ public static class SyncEndpoints
             .OrderBy(c => c.Seq).Take(take + 1).ToListAsync(ct);
         var more = page.Count > take;
         page = [.. page.Take(take)];
-        var restricted = page.Where(c => c.Restricted).Select(c => c.EntityId).Distinct().ToList();
-        var visible = restricted.Count == 0 ? []
-            : (await db.Tasks.IgnoreQueryFilters().Where(t => restricted.Contains(t.Id)).Where(TaskEndpoints.VisibleTo(userId)).Select(t => t.Id).ToListAsync(ct)).ToHashSet();
+        var visible = await RestrictedChanges.VisibleAsync(db, userId, page.Where(c => c.Restricted).Select(c => (c.EntityType, c.EntityId)), ct);
         var next = page.Count > 0 ? page[^1].Seq : Math.Max(cursor, await db.EntityChanges.MaxAsync(c => (long?)c.Seq, ct) ?? 0);
         return new([.. page.Where(c => !c.Restricted || visible.Contains(c.EntityId)).Select(ChangeMessage.From)], next, more, false);
     }

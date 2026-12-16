@@ -198,4 +198,13 @@
   <data name="error.poll_has_no_winner" xml:space="preserve">
     <value>Голосування ще не закрите або немає переможця</value>
   </data>
+  <data name="error.comment_not_found" xml:space="preserve">
+    <value>Коментар не знайдено</value>
+  </data>
+  <data name="error.comment_author_only" xml:space="preserve">
+    <value>Змінити коментар може лише автор</value>
+  </data>
+  <data name="error.comment_edit_window_passed" xml:space="preserve">
+    <value>Коментар можна змінити лише протягом 15 хвилин</value>
+  </data>
 </root>

@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Threading.Channels;
 using Microsoft.EntityFrameworkCore;
-using ModeSync.Api.Tasks;
 using ModeSync.Infrastructure.Persistence;
 using StackExchange.Redis;
 
@@ -133,14 +132,9 @@ public sealed class StreamHub(IConnectionMultiplexer redis, IServiceScopeFactory
     /// <summary>Права на запис з обмеженою видимістю — на момент доставки (зокрема для видаленого).</summary>
     public async Task<bool> VisibleAsync(Guid userId, ChangeMessage change, CancellationToken ct)
     {
-        if (change.EntityType != "task")
-        {
-            return false;
-        }
-
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ModeSyncDbContext>();
-        return await db.Tasks.IgnoreQueryFilters().Where(t => t.Id == change.EntityId).Where(TaskEndpoints.VisibleTo(userId)).AnyAsync(ct);
+        return (await RestrictedChanges.VisibleAsync(db, userId, [(change.EntityType, change.EntityId)], ct)).Contains(change.EntityId);
     }
 
     private async Task<HashSet<Guid>> LocationsAsync(Guid userId, CancellationToken ct)

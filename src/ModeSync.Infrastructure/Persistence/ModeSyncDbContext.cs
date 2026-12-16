@@ -4,6 +4,7 @@ using ModeSync.Application;
 using ModeSync.Domain;
 using ModeSync.Domain.Admin;
 using ModeSync.Domain.Announcements;
+using ModeSync.Domain.Comments;
 using ModeSync.Domain.Alerts;
 using ModeSync.Domain.Integrations;
 using ModeSync.Domain.Jobs;
@@ -94,6 +95,10 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
     public DbSet<EntityChange> EntityChanges => Set<EntityChange>();
 
     public DbSet<Announcement> Announcements => Set<Announcement>();
+
+    public DbSet<Comment> Comments => Set<Comment>();
+
+    public DbSet<Reaction> Reactions => Set<Reaction>();
 
     public DbSet<AnnouncementRead> AnnouncementReads => Set<AnnouncementRead>();
 

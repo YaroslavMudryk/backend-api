@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Api.Admin;
 using ModeSync.Api.Announcements;
+using ModeSync.Api.Comments;
 using ModeSync.Api.Alerts;
 using ModeSync.Api.Auth;
 using ModeSync.Api.Dev;
@@ -159,6 +160,7 @@ public class Program
         api.MapSyncEndpoints();
         api.MapAnnouncementEndpoints();
         api.MapPollEndpoints();
+        api.MapCommentEndpoints();
         var admin = api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy);
         admin.MapAdminUsers();
         admin.MapAdminUserSecurity();

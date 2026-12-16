@@ -198,4 +198,13 @@
   <data name="error.poll_has_no_winner" xml:space="preserve">
     <value>The poll is not closed or has no winner</value>
   </data>
+  <data name="error.comment_not_found" xml:space="preserve">
+    <value>Comment not found</value>
+  </data>
+  <data name="error.comment_author_only" xml:space="preserve">
+    <value>Only the author can edit a comment</value>
+  </data>
+  <data name="error.comment_edit_window_passed" xml:space="preserve">
+    <value>A comment can be edited only within 15 minutes</value>
+  </data>
 </root>
