@@ -174,4 +174,7 @@
   <data name="error.weather_unavailable" xml:space="preserve">
     <value>Погода зараз недоступна, спробуйте пізніше</value>
   </data>
+  <data name="error.integration_not_found" xml:space="preserve">
+    <value>Інтеграцію не знайдено</value>
+  </data>
 </root>

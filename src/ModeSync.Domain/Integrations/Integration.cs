@@ -56,6 +56,9 @@ public class Integration
 
     public DateTimeOffset? LastRequestAt { get; set; }
 
+    /// <summary>Коли адмінам востаннє повідомили про збій (не частіше разу на <see cref="IntegrationHealth.AlertEvery"/>).</summary>
+    public DateTimeOffset? AdminAlertedAt { get; set; }
+
     /// <summary>Останнє, що бачили в джерелі, щоб помітити зміну (для alerts.energy — <c>last-updated</c>).</summary>
     public string? Marker { get; set; }
 }
@@ -67,6 +70,12 @@ public static class IntegrationHealth
 
     public const int FailingAfter = 10;
 
+    public static readonly TimeSpan AlertEvery = TimeSpan.FromMinutes(30);
+
+    /// <summary>Повідомити адмінів: стан погіршився, і про цю проблему не повідомляли останні 30 хв.</summary>
+    public static bool ShouldAlertAdmins(IntegrationStatus before, IntegrationStatus after, DateTimeOffset? alertedAt, DateTimeOffset now) =>
+        after > before && after is IntegrationStatus.Degraded or IntegrationStatus.Failing && (alertedAt is null || now - alertedAt >= AlertEvery);
+
     public static IntegrationStatus AfterFailure(IntegrationStatus current, int consecutiveFailures) =>
         current == IntegrationStatus.Disabled ? current
         : consecutiveFailures >= FailingAfter ? IntegrationStatus.Failing
@@ -75,6 +84,25 @@ public static class IntegrationHealth
 
     public static IntegrationStatus AfterSuccess(IntegrationStatus current) =>
         current == IntegrationStatus.Disabled ? current : IntegrationStatus.Ok;
+}
+
+/// <summary>
+/// Повідомлення адмінам про збій інтеграції. Доставку push і email читатиме модуль сповіщень;
+/// користувачі бачать лише позначку «дані застаріли».
+/// </summary>
+public class IntegrationIncident
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    public required string IntegrationKey { get; set; }
+
+    public IntegrationStatus Status { get; set; }
+
+    public string? Error { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset? DeliveredAt { get; set; }
 }
 
 /// <summary>Лічильники запитів за вікно; кожен запит рахується до відправлення, тож помилки й повтори теж.</summary>

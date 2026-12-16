@@ -151,6 +151,17 @@ internal sealed class WeatherSnapshotConfiguration : IEntityTypeConfiguration<We
     }
 }
 
+internal sealed class IntegrationIncidentConfiguration : IEntityTypeConfiguration<IntegrationIncident>
+{
+    public void Configure(EntityTypeBuilder<IntegrationIncident> builder)
+    {
+        builder.Property(i => i.IntegrationKey).HasMaxLength(40);
+        builder.Property(i => i.Status).HasMaxLength(20);
+        builder.Property(i => i.Error).HasMaxLength(1000);
+        builder.HasIndex(i => i.CreatedAt);
+    }
+}
+
 internal static class IntervalsJsonExtensions
 {
     public static PropertyBuilder<List<OutageInterval>> IntervalsJson(this PropertyBuilder<List<OutageInterval>> property) => property.HasConversion(

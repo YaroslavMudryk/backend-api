@@ -3602,10 +3602,234 @@
           }
         ]
       }
+    },
+    "/admin/integrations": {
+      "get": {
+        "tags": [
+          "Admin: integrations"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminIntegrationResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/integrations/incidents": {
+      "get": {
+        "tags": [
+          "Admin: integrations"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminIncidentResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/integrations/{key}": {
+      "patch": {
+        "tags": [
+          "Admin: integrations"
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationEnabledRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminIntegrationResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "AdminIncidentResponse": {
+        "required": [
+          "id",
+          "integration_key",
+          "status",
+          "error",
+          "created_at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "integration_key": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IntegrationStatus"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminIntegrationResponse": {
+        "required": [
+          "key",
+          "name",
+          "status",
+          "consecutive_failures",
+          "last_success_at",
+          "last_failure_at",
+          "last_error",
+          "quota_remaining",
+          "quota_resets_at",
+          "paused_until",
+          "min_interval_seconds",
+          "usage"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IntegrationStatus"
+          },
+          "consecutive_failures": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "last_success_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "last_failure_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "last_error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quota_remaining": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "quota_resets_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "paused_until": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "min_interval_seconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "usage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageWindow"
+            }
+          }
+        }
+      },
       "AdminResetSettingsRequest": {
         "required": [
           "groups",
@@ -4341,6 +4565,28 @@
             "format": "date-time"
           }
         }
+      },
+      "IntegrationEnabledRequest": {
+        "required": [
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "IntegrationStatus": {
+        "enum": [
+          "OK",
+          "DEGRADED",
+          "FAILING",
+          "DISABLED"
+        ]
       },
       "InviteLinkKind": {
         "enum": [
@@ -7057,6 +7303,56 @@
           }
         }
       },
+      "UsageGranularity": {
+        "enum": [
+          "MINUTE",
+          "HOUR",
+          "DAY"
+        ]
+      },
+      "UsageWindow": {
+        "required": [
+          "granularity",
+          "bucket_start",
+          "requests",
+          "errors",
+          "rate_limited"
+        ],
+        "type": "object",
+        "properties": {
+          "granularity": {
+            "$ref": "#/components/schemas/UsageGranularity"
+          },
+          "bucket_start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requests": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "errors": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "rate_limited": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "UserSearchResult": {
         "required": [
           "id",
@@ -7303,6 +7599,9 @@
   "tags": [
     {
       "name": "Account"
+    },
+    {
+      "name": "Admin: integrations"
     },
     {
       "name": "Admin: users"

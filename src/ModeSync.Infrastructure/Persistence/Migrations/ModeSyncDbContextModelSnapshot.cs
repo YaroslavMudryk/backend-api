@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0017_RatesAndWeather";
+    public override string LastMigrationId => "0018_IntegrationIncidents";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -156,6 +156,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(60)")
                     .HasColumnName("key");
 
+                b.Property<DateTimeOffset?>("AdminAlertedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("admin_alerted_at");
+
                 b.Property<int>("ConsecutiveFailures")
                     .HasColumnType("integer")
                     .HasColumnName("consecutive_failures");
@@ -214,6 +218,47 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_integrations");
 
                 b.ToTable("integrations");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Integrations.IntegrationIncident", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeliveredAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("delivered_at");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("error");
+
+                b.Property<string>("IntegrationKey")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("integration_key");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.HasKey("Id")
+                    .HasName("pk_integration_incidents");
+
+                b.HasIndex("CreatedAt")
+                    .HasDatabaseName("ix_integration_incidents_created_at");
+
+                b.ToTable("integration_incidents");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Integrations.IntegrationUsage", b =>

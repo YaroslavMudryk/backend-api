@@ -89,6 +89,8 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
 
     public DbSet<Integration> Integrations => Set<Integration>();
 
+    public DbSet<IntegrationIncident> IntegrationIncidents => Set<IntegrationIncident>();
+
     public DbSet<AirAlertRegion> AirAlertRegions => Set<AirAlertRegion>();
 
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();

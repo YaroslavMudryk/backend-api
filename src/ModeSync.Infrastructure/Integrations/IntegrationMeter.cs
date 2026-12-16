@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using ModeSync.Domain.Integrations;
 using ModeSync.Infrastructure.Persistence;
 
@@ -8,7 +9,7 @@ namespace ModeSync.Infrastructure.Integrations;
 /// Облік запитів до зовнішніх джерел у <c>integration_usage</c> і стан у <c>integrations</c>.
 /// Запит рахується до відправлення: так ліміт не перевищують ні помилки, ні повтори, ні кілька вузлів одночасно.
 /// </summary>
-public sealed class IntegrationMeter(ModeSyncDbContext db)
+public sealed partial class IntegrationMeter(ModeSyncDbContext db, ILogger<IntegrationMeter> logger)
 {
     /// <summary>Стан інтеграції; рядок створюється при першому зверненні.</summary>
     public async Task<Integration> StateAsync(string key, string name, CancellationToken ct)
@@ -28,13 +29,18 @@ public sealed class IntegrationMeter(ModeSyncDbContext db)
         var seconds = (int)minInterval.TotalSeconds;
         var notBefore = now - minInterval;
         return await db.Integrations
-            .Where(i => i.Key == key && (i.LastRequestAt == null || i.LastRequestAt <= notBefore))
+            .Where(i => i.Key == key && i.Status != IntegrationStatus.Disabled && (i.LastRequestAt == null || i.LastRequestAt <= notBefore))
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.LastRequestAt, now).SetProperty(i => i.MinIntervalSeconds, seconds), ct) > 0;
     }
 
-    /// <summary>Атомарно додає запит у вікно, якщо там менше за <paramref name="cap"/>.</summary>
+    /// <summary>Атомарно додає запит у вікно, якщо там менше за <paramref name="cap"/>; вимкнена адміном інтеграція не робить запитів.</summary>
     public async Task<bool> TryCountAsync(string key, UsageGranularity granularity, DateTimeOffset bucket, int cap, CancellationToken ct)
     {
+        if (await db.Integrations.AnyAsync(i => i.Key == key && i.Status == IntegrationStatus.Disabled, ct))
+        {
+            return false;
+        }
+
         var name = granularity.ToString();
         var counted = await db.Database.SqlQuery<int>($"""
             INSERT INTO integration_usage (integration_key, bucket_start, granularity, requests, errors, rate_limited)
@@ -74,9 +80,24 @@ public sealed class IntegrationMeter(ModeSyncDbContext db)
             .SetProperty(i => i.PausedUntil, i => pausedUntil ?? i.PausedUntil), ct);
         var state = await db.Integrations.AsNoTracking().SingleAsync(i => i.Key == key, ct);
         var status = IntegrationHealth.AfterFailure(state.Status, state.ConsecutiveFailures);
-        if (status != state.Status)
+        if (status == state.Status)
         {
-            await db.Integrations.Where(i => i.Key == key).ExecuteUpdateAsync(s => s.SetProperty(i => i.Status, status), ct);
+            return;
+        }
+
+        await db.Integrations.Where(i => i.Key == key).ExecuteUpdateAsync(s => s.SetProperty(i => i.Status, status), ct);
+        // Умова в UPDATE — щоб два вузли не повідомили про ту саму проблему двічі.
+        var notBefore = now - IntegrationHealth.AlertEvery;
+        if (IntegrationHealth.ShouldAlertAdmins(state.Status, status, state.AdminAlertedAt, now)
+            && await db.Integrations.Where(i => i.Key == key && (i.AdminAlertedAt == null || i.AdminAlertedAt <= notBefore))
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.AdminAlertedAt, now), ct) > 0)
+        {
+            db.IntegrationIncidents.Add(new IntegrationIncident { IntegrationKey = key, Status = status, Error = message, CreatedAt = now });
+            await db.SaveChangesAsync(ct);
+            IntegrationDown(logger, key, status, message);
         }
     }
+
+    [LoggerMessage(LogLevel.Error, "Integration {IntegrationKey} is {IntegrationStatus}: {IntegrationError}")]
+    private static partial void IntegrationDown(ILogger logger, string integrationKey, IntegrationStatus integrationStatus, string integrationError);
 }

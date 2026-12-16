@@ -150,6 +150,7 @@ public class Program
         var admin = api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy);
         admin.MapAdminUsers();
         admin.MapAdminUserSecurity();
+        admin.MapAdminIntegrations();
 
         await app.RunAsync();
     }

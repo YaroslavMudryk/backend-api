@@ -174,4 +174,7 @@
   <data name="error.weather_unavailable" xml:space="preserve">
     <value>Weather is unavailable right now, try again later</value>
   </data>
+  <data name="error.integration_not_found" xml:space="preserve">
+    <value>Integration not found</value>
+  </data>
 </root>
