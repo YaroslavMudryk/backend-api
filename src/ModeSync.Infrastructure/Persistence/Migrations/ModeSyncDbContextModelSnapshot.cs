@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0039_HomeLayout";
+    public override string LastMigrationId => "0040_ShoppingItemLink";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4135,6 +4135,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("IsRecurring")
                     .HasColumnType("boolean")
                     .HasColumnName("is_recurring");
+
+                b.Property<Guid?>("LinkedItemId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("linked_item_id");
 
                 b.Property<Guid>("ListId")
                     .HasColumnType("uuid")

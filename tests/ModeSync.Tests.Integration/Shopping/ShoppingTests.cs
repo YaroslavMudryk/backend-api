@@ -91,6 +91,39 @@ public sealed class ShoppingTests(Containers containers) : IDisposable
 
     public void Dispose() => api.Dispose();
 
+    [Fact]
+    public async Task Moved_item_leaves_the_first_list_and_a_copy_shares_the_bought_mark()
+    {
+        var home = await Household.CreateAsync(api);
+        var (member, _) = await home.MemberAsync(LocationRole.Member);
+        var week = await ListAsync(home, new { title = "Тиждень" });
+        var market = await ListAsync(home, new { title = "Ринок" });
+        var items = await (await member.PostAsJsonAsync($"/shopping-lists/{week}/items", new { items = new object[] { new { name = "Картопля" }, new { name = "Яйця" } } }, Ct))
+            .Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var (potato, eggs) = (items[0].GetProperty("id").GetGuid(), items[1].GetProperty("id").GetGuid());
+
+        var moved = await member.PostAsJsonAsync($"/shopping-items/{potato}/move", new { mode = "MOVE", list_id = market }, Ct);
+        var copied = await (await member.PostAsJsonAsync($"/shopping-items/{eggs}/move", new { mode = "COPY", list_id = market }, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+
+        Assert.Equal(HttpStatusCode.OK, moved.StatusCode);
+        Assert.Equal(["Яйця"], await NamesAsync(member, week));
+        Assert.Equal(["Картопля", "Яйця"], await NamesAsync(member, market));
+
+        // «Куплено» на копії ставить «куплено» й оригіналу.
+        await member.PatchAsJsonAsync($"/shopping-items/{copied.GetProperty("id").GetGuid()}", new { is_bought = true }, Ct);
+        var original = (await member.GetFromJsonAsync<JsonElement>($"/shopping-lists/{week}", Ct)).GetProperty("items")[0];
+        Assert.True(original.GetProperty("is_bought").GetBoolean());
+
+        // Новий список у тій самій локації може створити лише Редактор.
+        Assert.Equal(HttpStatusCode.Forbidden, (await member.PostAsJsonAsync($"/shopping-items/{eggs}/move", new { mode = "COPY", new_list_title = "Аптека" }, Ct)).StatusCode);
+        var fresh = await (await home.Owner.PostAsJsonAsync($"/shopping-items/{eggs}/move", new { mode = "MOVE", new_list_title = "Аптека" }, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal(["Яйця"], await NamesAsync(member, fresh.GetProperty("list_id").GetGuid()));
+        Assert.Empty(await NamesAsync(member, week));
+    }
+
+    private static async Task<List<string?>> NamesAsync(HttpClient client, Guid list) =>
+        [.. (await client.GetFromJsonAsync<JsonElement>($"/shopping-lists/{list}", Ct)).GetProperty("items").EnumerateArray().Select(i => i.GetProperty("name").GetString()).Order()];
+
     private static async Task<Guid> ListAsync(Household home, object body, HttpClient? client = null)
     {
         var response = await (client ?? home.Owner).PostAsJsonAsync($"/locations/{home.Location}/shopping-lists", body, Ct);

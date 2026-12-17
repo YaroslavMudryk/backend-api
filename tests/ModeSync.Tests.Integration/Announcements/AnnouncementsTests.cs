@@ -84,6 +84,19 @@ public sealed class AnnouncementsTests(Containers containers) : IDisposable
         Assert.Equal(HttpStatusCode.Conflict, (await member.PutAsJsonAsync($"/polls/{id}/vote", new { option_ids = new[] { borsch } }, Ct)).StatusCode);
         var task = await (await home.Owner.PostAsJsonAsync($"/polls/{id}/apply", new { target = "TASK" }, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
         Assert.Equal("Вареники", task.GetProperty("title").GetString());
+
+        // Той самий результат — подією, покупкою або запланованим рецептом.
+        var at = DateTimeOffset.UtcNow.AddDays(3);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await home.Owner.PostAsJsonAsync($"/polls/{id}/apply", new { target = "EVENT" }, Ct)).StatusCode);
+        var ev = await (await home.Owner.PostAsJsonAsync($"/polls/{id}/apply", new { target = "EVENT", starts_at = at }, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal(("Вареники", home.Location), (ev.GetProperty("title").GetString(), ev.GetProperty("location_id").GetGuid()));
+        var item = await (await home.Owner.PostAsJsonAsync($"/polls/{id}/apply", new { target = "SHOPPING" }, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var list = await home.Owner.GetFromJsonAsync<JsonElement>($"/shopping-lists/{item.GetProperty("list_id").GetGuid()}", Ct);
+        Assert.Equal(("Що готуємо в неділю?", "Вареники"), (list.GetProperty("title").GetString(), list.GetProperty("items")[0].GetProperty("name").GetString()));
+        var recipe = await (await home.Owner.PostAsJsonAsync($"/locations/{home.Location}/recipes", new { title = "Вареники з картоплею", servings = 4 }, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var planned = await (await home.Owner.PostAsJsonAsync($"/polls/{id}/apply", new { target = "RECIPE", starts_at = at, recipe_id = recipe.GetProperty("id").GetGuid() }, Ct))
+            .Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal(recipe.GetProperty("id").GetGuid(), planned.GetProperty("recipe_id").GetGuid());
     }
 
     public void Dispose() => api.Dispose();

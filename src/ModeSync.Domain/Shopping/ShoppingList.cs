@@ -32,6 +32,12 @@ public enum ShoppingListStatus
     Archived,
 }
 
+public enum ShoppingMoveMode
+{
+    Move,
+    Copy,
+}
+
 public enum ShoppingPriority
 {
     Urgent,
@@ -125,6 +131,9 @@ public class ShoppingItem : Entity, ILocationScoped
     public bool IsRecurring { get; set; }
 
     public Guid? SourceRecipeId { get; set; }
+
+    /// <summary>Копія цієї позиції в іншому списку: «куплено» в одній ставить «куплено» й у другій.</summary>
+    public Guid? LinkedItemId { get; set; }
 
     public bool IsBought { get; set; }
 

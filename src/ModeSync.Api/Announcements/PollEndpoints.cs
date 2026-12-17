@@ -1,9 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using ModeSync.Api.Calendar;
 using ModeSync.Api.Locations;
+using ModeSync.Api.Shopping;
 using ModeSync.Api.Tasks;
 using ModeSync.Application;
 using ModeSync.Domain.Announcements;
 using ModeSync.Domain.Locations;
+using ModeSync.Domain.Shopping;
 using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
 
@@ -23,7 +26,11 @@ public sealed record PollOptionRequest(string? Text);
 
 public sealed record VoteRequest(IReadOnlyList<Guid>? OptionIds);
 
-public sealed record PollApplyRequest(string? Target);
+/// <summary>
+/// Куди перетворити переможний варіант: <c>TASK</c> (типово), <c>EVENT</c> (потрібен <c>starts_at</c>),
+/// <c>SHOPPING</c> (у <c>list_id</c> або новий список з назвою питання), <c>RECIPE</c> (<c>recipe_id</c> і <c>starts_at</c> — подія з рецептом).
+/// </summary>
+public sealed record PollApplyRequest(string? Target = null, DateTimeOffset? StartsAt = null, Guid? ListId = null, Guid? RecipeId = null);
 
 public sealed record PollOptionResponse(Guid Id, string Text, Guid AddedBy, int SortOrder, int? Votes, IReadOnlyList<Guid>? Voters);
 
@@ -172,7 +179,7 @@ public static class PollEndpoints
         return From(poll, me.UserId!.Value);
     }
 
-    /// <summary>Переможний варіант — справою в локації (події, покупки й рецепти з'являться з їхніми модулями).</summary>
+    /// <summary>Переможний варіант стає справою, подією, покупкою або запланованим рецептом у локації голосування.</summary>
     private static async Task<IResult> ApplyResult(Guid id, PollApplyRequest request, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
     {
         var (poll, _) = await LoadAsync(db, me, id, LocationRole.Member, ct);
@@ -181,14 +188,45 @@ public static class PollEndpoints
             throw new AppException(ErrorKind.Conflict, "poll_has_no_winner");
         }
 
-        if (request.Target is not ("TASK" or null))
-        {
-            throw LocationAccess.Invalid("target", "unknown_value");
-        }
-
         var text = poll.Options.Single(o => o.Id == winner).Text;
-        var task = await TaskEndpoints.CreateAsync(new TaskRequest(LocationId: poll.LocationId, Title: text, Description: poll.Question), null, db, me, time, ct);
-        return Results.Created($"/tasks/{task.Id}", TaskResponse.From(task, time.GetUtcNow()));
+        switch (request.Target ?? "TASK")
+        {
+            case "TASK":
+                var task = await TaskEndpoints.CreateAsync(new TaskRequest(LocationId: poll.LocationId, Title: text, Description: poll.Question), null, db, me, time, ct);
+                return Results.Created($"/tasks/{task.Id}", TaskResponse.From(task, time.GetUtcNow()));
+            case "EVENT" or "RECIPE":
+                var startsAt = request.StartsAt ?? throw LocationAccess.Invalid("starts_at", "required");
+                Guid? recipe = null;
+                if (request.Target == "RECIPE")
+                {
+                    recipe = request.RecipeId is { } r && await db.Recipes.AnyAsync(x => x.Id == r && x.LocationId == poll.LocationId, ct)
+                        ? r : throw LocationAccess.Invalid("recipe_id", request.RecipeId is null ? "required" : "not_found");
+                }
+
+                return await CalendarEndpoints.Create(new EventRequest(Title: text, Description: poll.Question, StartsAt: startsAt, LocationId: poll.LocationId, RecipeId: recipe), db, me, ct);
+            case "SHOPPING":
+                ShoppingList list;
+                if (request.ListId is { } listId)
+                {
+                    (list, _) = await ShoppingEndpoints.LoadAsync(db, me, listId, LocationRole.Member, ct);
+                    if (list.LocationId != poll.LocationId)
+                    {
+                        throw LocationAccess.Invalid("list_id", "other_location");
+                    }
+                }
+                else
+                {
+                    await LocationAccess.RequireAsync(db, me, poll.LocationId, LocationRole.Editor, ct);
+                    list = new ShoppingList { LocationId = poll.LocationId, CreatedBy = me.UserId!.Value, Title = poll.Question[..Math.Min(poll.Question.Length, ShoppingList.TitleMaxLength)] };
+                    db.ShoppingLists.Add(list);
+                }
+
+                var item = ShoppingEndpoints.Add(db, list, [new ShoppingItemRequest(Name: text)], me.UserId!.Value, time.GetUtcNow()).Single();
+                await db.SaveChangesAsync(ct);
+                return Results.Created($"/shopping-lists/{list.Id}", ShoppingItemResponse.From(item));
+            default:
+                throw LocationAccess.Invalid("target", "unknown_value");
+        }
     }
 
     private static async Task<IResult> Delete(Guid id, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)

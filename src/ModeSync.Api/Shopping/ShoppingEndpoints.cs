@@ -55,6 +55,9 @@ public sealed record ShoppingItemResponse(
 }
 
 /// <summary>Орієнтовна сума (за невідміченими), куплено / залишилось, фактично витрачено, залишок бюджету.</summary>
+/// <summary>Куди перенести: наявний список (<c>list_id</c>) або новий у тій самій локації (<c>new_list_title</c>).</summary>
+public sealed record MoveItemRequest(ShoppingMoveMode Mode = ShoppingMoveMode.Move, Guid? ListId = null, string? NewListTitle = null);
+
 public sealed record ShoppingSummary(int Total, int Bought, int Left, decimal Estimated, decimal Spent, decimal? BudgetLeft);
 
 public sealed record ShoppingListResponse(
@@ -108,6 +111,7 @@ public static partial class ShoppingEndpoints
         group.MapPatch("/shopping-items/{id:guid}", UpdateItem);
         group.MapDelete("/shopping-items/{id:guid}", DeleteItem);
         group.MapPost("/shopping-items/{id:guid}/purchase", Purchase);
+        group.MapPost("/shopping-items/{id:guid}/move", Move);
         group.MapPost("/shopping-lists/{id:guid}/complete", Complete);
     }
 
@@ -228,6 +232,13 @@ public static partial class ShoppingEndpoints
             try
             {
                 await db.SaveChangesAsync(ct);
+                if (wasBought != item.IsBought && item.LinkedItemId is { } linkedId
+                    && await db.ShoppingItems.SingleOrDefaultAsync(i => i.Id == linkedId, ct) is { } linked && linked.IsBought != item.IsBought)
+                {
+                    (linked.IsBought, linked.BoughtBy, linked.BoughtAt) = (item.IsBought, item.BoughtBy, item.BoughtAt);
+                    await db.SaveChangesAsync(ct);
+                }
+
                 if (!wasBought && item.IsBought)
                 {
                     await BoughtAsync(db, item, me.UserId.Value, time.GetUtcNow(), ct);
@@ -240,6 +251,61 @@ public static partial class ShoppingEndpoints
                 db.ChangeTracker.Clear();
             }
         }
+    }
+
+    /// <summary>Перенести позицію в інший список або скопіювати її туди (копія й оригінал пов'язані відміткою «куплено»).</summary>
+    private static async Task<ShoppingItemResponse> Move(Guid id, MoveItemRequest request, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    {
+        var item = await db.ShoppingItems.SingleOrDefaultAsync(i => i.Id == id, ct) ?? throw new AppException(ErrorKind.NotFound, "shopping_item_not_found");
+        var (source, member) = await LoadAsync(db, me, item.ListId, LocationRole.Member, ct);
+        if (request.Mode == ShoppingMoveMode.Move && item.AddedBy != me.UserId && member.Role < LocationRole.Editor)
+        {
+            throw new AppException(ErrorKind.Forbidden, "location_role_required");
+        }
+
+        ShoppingList target;
+        if (request.ListId is { } listId)
+        {
+            target = listId == source.Id ? throw LocationAccess.Invalid("list_id", "same_list") : (await LoadAsync(db, me, listId, LocationRole.Member, ct)).List;
+        }
+        else if (!string.IsNullOrWhiteSpace(request.NewListTitle))
+        {
+            if (source.Visibility != ShoppingListVisibility.Private && member.Role < LocationRole.Editor)
+            {
+                throw new AppException(ErrorKind.Forbidden, "location_role_required");
+            }
+
+            target = new ShoppingList
+            {
+                LocationId = source.LocationId, CreatedBy = me.UserId!.Value, Title = request.NewListTitle.Trim()[..Math.Min(request.NewListTitle.Trim().Length, ShoppingList.TitleMaxLength)],
+                Currency = source.Currency, Visibility = source.Visibility,
+            };
+            db.ShoppingLists.Add(target);
+        }
+        else
+        {
+            throw LocationAccess.Invalid("list_id", "required");
+        }
+
+        var order = target.Items.Count == 0 ? 0 : target.Items.Max(i => i.SortOrder) + 1;
+        if (request.Mode == ShoppingMoveMode.Move)
+        {
+            (item.ListId, item.LocationId, item.SortOrder) = (target.Id, target.LocationId, order);
+            await db.SaveChangesAsync(ct);
+            return ShoppingItemResponse.From(item);
+        }
+
+        var copy = new ShoppingItem
+        {
+            ListId = target.Id, LocationId = target.LocationId, AddedBy = me.UserId!.Value, Name = item.Name, Quantity = item.Quantity, Unit = item.Unit,
+            StoreSection = item.StoreSection, EstimatedPrice = item.EstimatedPrice, Priority = item.Priority, Note = item.Note, Url = item.Url,
+            IsRecurring = item.IsRecurring, SourceRecipeId = item.SourceRecipeId, IsBought = item.IsBought, BoughtBy = item.BoughtBy, BoughtAt = item.BoughtAt,
+            SortOrder = order, LinkedItemId = item.Id,
+        };
+        db.ShoppingItems.Add(copy);
+        item.LinkedItemId = copy.Id;
+        await db.SaveChangesAsync(ct);
+        return ShoppingItemResponse.From(copy);
     }
 
     internal static async Task<IResult> DeleteItem(Guid id, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)

@@ -178,7 +178,7 @@ public static class CalendarEndpoints
         return await ResponsesAsync(db, me, events, ct);
     }
 
-    private static async Task<IResult> Create(EventRequest request, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    internal static async Task<IResult> Create(EventRequest request, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
     {
         var userId = me.UserId!.Value;
         if (request.LocationId is { } location)

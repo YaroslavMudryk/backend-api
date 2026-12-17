@@ -5301,6 +5301,51 @@
         ]
       }
     },
+    "/shopping-items/{id}/move": {
+      "post": {
+        "tags": [
+          "Shopping"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingItemResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/shopping-lists/{id}/complete": {
       "post": {
         "tags": [
@@ -15160,6 +15205,27 @@
           }
         }
       },
+      "MoveItemRequest": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/ShoppingMoveMode"
+          },
+          "list_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "new_list_title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "MySettingsRequest": {
         "type": "object",
         "properties": {
@@ -15780,9 +15846,6 @@
         }
       },
       "PollApplyRequest": {
-        "required": [
-          "target"
-        ],
         "type": "object",
         "properties": {
           "target": {
@@ -15790,6 +15853,27 @@
               "null",
               "string"
             ]
+          },
+          "starts_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "list_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "recipe_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -18492,6 +18576,13 @@
           "SHARED",
           "PRIVATE"
         ]
+      },
+      "ShoppingMoveMode": {
+        "enum": [
+          "MOVE",
+          "COPY"
+        ],
+        "default": "MOVE"
       },
       "ShoppingPriority": {
         "enum": [
