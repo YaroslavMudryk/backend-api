@@ -29,7 +29,8 @@ public interface IPushSender
     Task<(PushResult Result, string? Error)> SendAsync(PushMessage message, CancellationToken ct);
 }
 
-public sealed record EmailMessage(string To, string Subject, string Html, string Text);
+/// <param name="UnsubscribeUrl">Посилання відписки (RFC 8058): іде в заголовки List-Unsubscribe.</param>
+public sealed record EmailMessage(string To, string Subject, string Html, string Text, string? UnsubscribeUrl = null);
 
 public interface IEmailSender
 {
@@ -194,6 +195,12 @@ public sealed class SmtpEmailSender(IOptions<SmtpOptions> options) : IEmailSende
 
         using var mail = new MailMessage { From = new MailAddress(o.From), Subject = m.Subject, Body = m.Html, IsBodyHtml = true };
         mail.To.Add(m.To);
+        if (m.UnsubscribeUrl is not null)
+        {
+            mail.Headers.Add("List-Unsubscribe", $"<{m.UnsubscribeUrl}>");
+            mail.Headers.Add("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+        }
+
         mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(m.Text, Encoding.UTF8, "text/plain"));
         await client.SendMailAsync(mail, ct);
     }

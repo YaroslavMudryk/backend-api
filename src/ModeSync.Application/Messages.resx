@@ -567,4 +567,19 @@
   <data name="notify.role_owner" xml:space="preserve">
     <value>Тепер ви власник</value>
   </data>
+  <data name="email.unsubscribe" xml:space="preserve">
+    <value>Відписатися від цих листів</value>
+  </data>
+  <data name="unsubscribe.title" xml:space="preserve">
+    <value>Відписатися від листів ModeSync</value>
+  </data>
+  <data name="unsubscribe.done" xml:space="preserve">
+    <value>Ви відписалися від листів «{0}». Повернути їх можна в налаштуваннях сповіщень.</value>
+  </data>
+  <data name="unsubscribe.invalid" xml:space="preserve">
+    <value>Посилання недійсне або ці листи обов'язкові.</value>
+  </data>
+  <data name="unsubscribe.button" xml:space="preserve">
+    <value>Відписатися</value>
+  </data>
 </root>

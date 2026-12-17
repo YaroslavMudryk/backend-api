@@ -41,6 +41,8 @@ services:
       ConnectionStrings__Redis: redis:6379
       Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
       Auth__Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env}
+      # Публічна адреса API для посилань відписки в листах.
+      App__ApiUrl: https://api.${DOMAIN:?set DOMAIN in .env}
       Auth__Google__ClientIds__0: ${GOOGLE_CLIENT_ID:-}
       Auth__Google__ClientIds__1: ${GOOGLE_ANDROID_CLIENT_ID:-}
       Auth__Google__ClientIds__2: ${GOOGLE_IOS_CLIENT_ID:-}

@@ -567,4 +567,19 @@
   <data name="notify.role_owner" xml:space="preserve">
     <value>You are now the owner</value>
   </data>
+  <data name="email.unsubscribe" xml:space="preserve">
+    <value>Unsubscribe from these emails</value>
+  </data>
+  <data name="unsubscribe.title" xml:space="preserve">
+    <value>Unsubscribe from ModeSync emails</value>
+  </data>
+  <data name="unsubscribe.done" xml:space="preserve">
+    <value>You will no longer get “{0}” emails. You can turn them back on in notification settings.</value>
+  </data>
+  <data name="unsubscribe.invalid" xml:space="preserve">
+    <value>The link is not valid, or these emails cannot be turned off.</value>
+  </data>
+  <data name="unsubscribe.button" xml:space="preserve">
+    <value>Unsubscribe</value>
+  </data>
 </root>

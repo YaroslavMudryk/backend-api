@@ -14,17 +14,19 @@ public static class EmailTemplates
 {
     public static string IntroKey(string typeKey) => $"email.intro.{typeKey}";
 
-    public static EmailMessage Render(string to, string typeKey, string language, string title, string? body)
+    public static EmailMessage Render(string to, string typeKey, string language, string title, string? body, string? unsubscribeUrl = null)
     {
         var intro = Messages.Text(IntroKey(typeKey), language) is var text && text != IntroKey(typeKey) ? text : Messages.Text("email.intro.default", language);
         var footer = Messages.Text("email.footer", language);
+        var unsubscribe = Messages.Text("email.unsubscribe", language);
         static string e(string value) => WebUtility.HtmlEncode(value);
         var html = $"""
             <!DOCTYPE html><html lang="{e(language)}"><body style="font-family:sans-serif;color:#111">
             <p style="color:#555">{e(intro)}</p><h2>{e(title)}</h2>{(body is null ? "" : $"<p>{e(body).Replace("\n", "<br>", StringComparison.Ordinal)}</p>")}
-            <hr><p style="color:#888;font-size:12px">{e(footer)}</p></body></html>
+            <hr><p style="color:#888;font-size:12px">{e(footer)}{(unsubscribeUrl is null ? "" : $" <a href=\"{e(unsubscribeUrl)}\">{e(unsubscribe)}</a>")}</p></body></html>
             """;
-        return new(to, title, html, $"{intro}\n\n{title}\n{body}\n\n--\n{footer}");
+        var link = unsubscribeUrl is null ? "" : $"\n{unsubscribe}: {unsubscribeUrl}";
+        return new(to, title, html, $"{intro}\n\n{title}\n{body}\n\n--\n{footer}{link}", unsubscribeUrl);
     }
 }
 
@@ -40,7 +42,7 @@ public static class DeliverySender
     /// <summary>Скільки доставка «зайнята» вузлом, що її надсилає; якщо він упав — інший візьме її після цього.</summary>
     public static readonly TimeSpan Lease = TimeSpan.FromMinutes(2);
 
-    public static async Task<int> RunAsync(ModeSyncDbContext db, IPushSender push, IEmailSender email, IConnectionMultiplexer redis, DateTimeOffset now, CancellationToken ct)
+    public static async Task<int> RunAsync(ModeSyncDbContext db, IPushSender push, IEmailSender email, IConnectionMultiplexer redis, DateTimeOffset now, CancellationToken ct, Func<Guid, string, string>? unsubscribeUrl = null)
     {
         var due = await db.NotificationDeliveries.AsNoTracking()
             .Where(d => d.Status == DeliveryStatus.Pending && (d.ScheduledFor == null || d.ScheduledFor <= now)).OrderBy(d => d.Id).Take(500).ToListAsync(ct);
@@ -80,7 +82,7 @@ public static class DeliverySender
                     NotificationChannels.InApp => await InAppAsync(redis, d, n, title, body),
                     NotificationChannels.Push => await PushAsync(db, push, d, n, type, title, body, ct),
                     _ when !email.Configured => (DeliveryStatus.Skipped, "email_not_configured"),
-                    _ => await EmailAsync(email, EmailTemplates.Render(user.Email, n.TypeKey, user.Language, title, body), ct),
+                    _ => await EmailAsync(email, EmailTemplates.Render(user.Email, n.TypeKey, user.Language, title, body, unsubscribeUrl?.Invoke(d.UserId, n.TypeKey)), ct),
                 };
             }
             catch (Exception e) when (e is HttpRequestException or System.Net.Mail.SmtpException or RedisException or IOException or TaskCanceledException && !ct.IsCancellationRequested)

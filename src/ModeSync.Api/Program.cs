@@ -199,6 +199,7 @@ public class Program
         api.MapImportEndpoints();
         api.MapCalendarEndpoints();
         api.MapNotificationEndpoints();
+        app.MapUnsubscribeEndpoints();
         api.MapBannerEndpoints();
         api.MapGoogleCalendarEndpoints();
         var admin = api.MapGroup("/admin").RequireAuthorization(AdminAccess.Policy);

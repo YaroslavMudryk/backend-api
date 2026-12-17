@@ -21,6 +21,32 @@ public sealed class NotificationTests(Containers containers) : IDisposable
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task Unsubscribe_link_turns_off_email_for_that_type_without_signing_in()
+    {
+        var (_, userId) = await Household.UserAsync(api, "unsub");
+        var secret = api.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["Auth:Jwt:SigningKey"]!;
+        var token = UnsubscribeToken.Create(secret, userId, "poll.created");
+        var mail = EmailTemplates.Render("a@b.c", "poll.created", "uk", "Голосування", null, $"https://api.example/unsubscribe/{token}");
+        Assert.Contains(token, mail.Html, StringComparison.Ordinal);
+        var anonymous = api.CreateClient();
+
+        var page = await anonymous.GetAsync($"/unsubscribe/{token}", Ct);
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("<form method=\"post\">", await page.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        Assert.Null(await WithDbAsync(db => db.NotificationPreferences.SingleOrDefaultAsync(p => p.UserId == userId && p.TypeKey == "poll.created", Ct)));
+
+        var done = await anonymous.PostAsync($"/unsubscribe/{token}", null, Ct);
+        Assert.Equal(HttpStatusCode.OK, done.StatusCode);
+        var pref = await WithDbAsync(db => db.NotificationPreferences.SingleAsync(p => p.UserId == userId && p.TypeKey == "poll.created", Ct));
+        Assert.DoesNotContain(NotificationChannels.Email, pref.Channels!);
+        Assert.NotEmpty(pref.Channels!);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await anonymous.PostAsync($"/unsubscribe/{token[..^2]}xx", null, Ct)).StatusCode);
+        var mandatory = UnsubscribeToken.Create(secret, userId, NotificationCatalog.NewSignIn);
+        Assert.Equal(HttpStatusCode.BadRequest, (await anonymous.PostAsync($"/unsubscribe/{mandatory}", null, Ct)).StatusCode);
+    }
+
+    [Fact]
     public async Task Mandatory_type_cannot_be_turned_off()
     {
         var (me, _) = await Household.UserAsync(api, "mandatory");
