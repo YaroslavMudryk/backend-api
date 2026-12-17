@@ -109,6 +109,31 @@ public sealed class RatesAndWeatherTests(Containers containers)
         return response;
     }
 
+    [Fact]
+    public async Task Geocoder_finds_settlements_with_coordinates_and_caches_the_answer()
+    {
+        var calls = 0;
+        using var handler = new Handler(request =>
+        {
+            calls++;
+            Assert.Equal("geocoding-api.open-meteo.com", request.RequestUri!.Host);
+            return Json("""{"results":[{"name":"Бровари","admin1":"Київська область","country":"Україна","latitude":50.51,"longitude":30.79,"timezone":"Europe/Kyiv"}]}""");
+        });
+        await using var node = await JobNode.StartAsync(containers, Db("geocode"), services: s => s.AddHttpClient<WeatherService>().ConfigurePrimaryHttpMessageHandler(() => handler));
+        var name = "Бровари" + Guid.NewGuid().ToString("N")[..4];
+
+        await using var scope = node.Services.CreateAsyncScope();
+        var weather = scope.ServiceProvider.GetRequiredService<WeatherService>();
+        var first = await weather.GeocodeAsync(name, "uk", Ct);
+        var second = await weather.GeocodeAsync(name.ToUpperInvariant(), "uk", Ct);
+
+        Assert.Equal(1, calls);
+        var place = Assert.Single(second);
+        Assert.Equal(("Бровари", "Київська область", 50.51, 30.79, "Europe/Kyiv"), (place.Name, place.Region, place.Lat, place.Lng, place.TimeZone));
+        Assert.Equal(first, second);
+        Assert.Empty(await weather.GeocodeAsync("Б", "uk", Ct));
+    }
+
     private static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
     private static async Task<WeatherResult?> WeatherAsync(JobNode node, double lat, double lng)

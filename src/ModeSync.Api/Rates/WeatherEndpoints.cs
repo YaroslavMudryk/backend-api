@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using ModeSync.Api.Locations;
 using ModeSync.Application;
 using ModeSync.Domain.Locations;
@@ -11,8 +12,18 @@ public sealed record WeatherResponse(string GeoKey, DateTimeOffset FetchedAt, bo
 
 public static class WeatherEndpoints
 {
-    public static void MapWeatherEndpoints(this RouteGroupBuilder api) =>
+    public static void MapWeatherEndpoints(this RouteGroupBuilder api)
+    {
         api.MapGet("/locations/{id:guid}/weather", Get).WithTags("Weather");
+        api.MapGet("/geocode", Geocode).WithTags("Weather").RequireRateLimiting("geocode");
+    }
+
+    /// <summary>Пошук населеного пункту для координат погоди й часового поясу локації.</summary>
+    private static async Task<List<GeoPlace>> Geocode(string? q, CurrentUser me, ModeSyncDbContext db, WeatherService weather, CancellationToken ct)
+    {
+        var language = await db.Users.Where(u => u.Id == me.UserId).Select(u => u.Language).SingleAsync(ct);
+        return await weather.GeocodeAsync(q ?? "", language, ct);
+    }
 
     /// <summary>Поточна погода, 24 години й 7 днів за координатами локації.</summary>
     private static async Task<WeatherResponse> Get(Guid id, ModeSyncDbContext db, CurrentUser me, WeatherService weather, CancellationToken ct)

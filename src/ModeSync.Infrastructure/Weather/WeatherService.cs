@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Domain.Integrations;
 using ModeSync.Domain.Weather;
@@ -9,6 +10,9 @@ using StackExchange.Redis;
 namespace ModeSync.Infrastructure.Weather;
 
 public sealed record WeatherResult(string GeoKey, string Forecast, DateTimeOffset FetchedAt, bool Stale);
+
+/// <summary>Населений пункт з геокодера Open-Meteo: назва, область, координати й часовий пояс.</summary>
+public sealed record GeoPlace(string Name, string? Region, string? Country, double Lat, double Lng, string? TimeZone);
 
 /// <summary>
 /// Погода з Open-Meteo на запит: кеш у Redis на 30 хв за округленими координатами, останній знімок у PostgreSQL —
@@ -24,6 +28,9 @@ public sealed class WeatherService(HttpClient http, IConnectionMultiplexer redis
     public const string Attribution = "Open-Meteo";
 
     public const string AttributionUrl = "https://open-meteo.com";
+
+    /// <summary>Геокодер — окремий хост Open-Meteo; у тестах підміняється обробником HTTP.</summary>
+    public const string GeocodingUrl = "https://geocoding-api.open-meteo.com/";
 
     private const string Query =
         "&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,wind_speed_10m,precipitation" +
@@ -72,6 +79,54 @@ public sealed class WeatherService(HttpClient http, IConnectionMultiplexer redis
 
         var last = await db.WeatherSnapshots.AsNoTracking().SingleOrDefaultAsync(s => s.GeoKey == key, ct);
         return last is null ? null : new(key, last.Forecast, last.FetchedAt, Stale: true);
+    }
+
+    /// <summary>
+    /// Пошук населеного пункту за назвою (Open-Meteo Geocoding, мова інтерфейсу). Відповідь кешується в Redis на тиждень;
+    /// запити рахуються в той самий денний ліміт Open-Meteo.
+    /// </summary>
+    public async Task<List<GeoPlace>> GeocodeAsync(string query, string language, CancellationToken ct)
+    {
+        var q = query.Trim();
+        if (q.Length < 2)
+        {
+            return [];
+        }
+
+        var cache = $"geocode:{language}:{q.ToLowerInvariant()}";
+        if (await TryAsync(() => redis.GetDatabase().StringGetAsync(cache)) is { HasValue: true } hit)
+        {
+            return JsonSerializer.Deserialize<List<GeoPlace>>(hit.ToString()) ?? [];
+        }
+
+        var now = time.GetUtcNow();
+        var day = new DateTimeOffset(now.Year, now.Month, now.Day, 0, 0, 0, TimeSpan.Zero);
+        await meter.StateAsync(Integration.OpenMeteo, "Open-Meteo", ct);
+        if (!await meter.TryCountAsync(Integration.OpenMeteo, UsageGranularity.Day, day, DailyCap, ct))
+        {
+            return [];
+        }
+
+        try
+        {
+            var url = $"{GeocodingUrl}v1/search?name={Uri.EscapeDataString(q)}&count=8&language={Uri.EscapeDataString(language)}&format=json";
+            using var json = JsonDocument.Parse(await http.GetStringAsync(new Uri(url), ct));
+            var places = json.RootElement.TryGetProperty("results", out var results)
+                ? results.EnumerateArray().Select(r => new GeoPlace(
+                    r.GetProperty("name").GetString()!, Str(r, "admin1"), Str(r, "country"),
+                    r.GetProperty("latitude").GetDouble(), r.GetProperty("longitude").GetDouble(), Str(r, "timezone"))).ToList()
+                : [];
+            await meter.SucceededAsync(Integration.OpenMeteo, now, ct: ct);
+            await TryAsync(() => redis.GetDatabase().StringSetAsync(cache, JsonSerializer.Serialize(places), TimeSpan.FromDays(7)));
+            return places;
+        }
+        catch (Exception e) when (e is HttpRequestException || (e is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            await meter.FailedAsync(Integration.OpenMeteo, UsageGranularity.Day, day, now, e.Message, rateLimited: false, null, ct);
+            return [];
+        }
+
+        static string? Str(JsonElement e, string name) => e.TryGetProperty(name, out var v) ? v.GetString() : null;
     }
 
     /// <summary>Лише з кешу чи останнього знімка, без запиту до джерела: для головного екрана, щоб він не чекав на Open-Meteo.</summary>
