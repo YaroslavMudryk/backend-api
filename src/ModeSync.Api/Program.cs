@@ -19,6 +19,7 @@ using ModeSync.Api.Shopping;
 using ModeSync.Api.Stream;
 using ModeSync.Api.Sync;
 using ModeSync.Api.Sessions;
+using ModeSync.Api.Search;
 using ModeSync.Api.Tasks;
 using ModeSync.Api.Users;
 using ModeSync.Api.Errors;
@@ -178,6 +179,7 @@ public class Program
         api.MapInviteEndpoints();
         api.MapAliasEndpoints();
         api.MapTaskEndpoints();
+        api.MapSearchEndpoints();
         api.MapAssignmentEndpoints();
         api.MapUserSearchEndpoints();
         api.MapPowerEndpoints();

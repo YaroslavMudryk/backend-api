@@ -95,7 +95,7 @@ public static class CalendarEndpoints
         group.MapPatch("/me/reminder-defaults", UpdateDefaults);
     }
 
-    private static Expression<Func<CalendarEvent, bool>> VisibleTo(CurrentUser me) =>
+    internal static Expression<Func<CalendarEvent, bool>> VisibleTo(CurrentUser me) =>
         e => e.UserId == me.UserId || (e.LocationId != null && me.LocationIds.Contains(e.LocationId.Value));
 
     internal static async Task<List<CalendarItem>> View(
