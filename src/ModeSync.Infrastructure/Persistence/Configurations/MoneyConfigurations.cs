@@ -25,6 +25,8 @@ internal sealed class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
         builder.Ignore(e => e.Payer);
         builder.HasIndex(e => new { e.UserId, e.SpentAt });
         builder.HasIndex(e => new { e.LocationId, e.SpentAt });
+        builder.HasOne<Expense>().WithMany().HasForeignKey(e => e.TemplateId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasIndex(e => new { e.TemplateId, e.SpentAt }).IsUnique().HasFilter("template_id IS NOT NULL");
     }
 }
 

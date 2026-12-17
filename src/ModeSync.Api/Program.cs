@@ -25,6 +25,7 @@ using ModeSync.Api.Errors;
 using ModeSync.Api.Health;
 using ModeSync.Api.Localization;
 using ModeSync.Api.Home;
+using ModeSync.Api.DataImport;
 using ModeSync.Api.Locations;
 using ModeSync.Api.Logging;
 using ModeSync.Api.RateLimiting;
@@ -63,7 +64,7 @@ public class Program
         builder.Services.AddApiHealthChecks();
         builder.Services.AddApiRateLimiting(builder.Configuration);
         builder.Services.AddInfrastructure(builder.Configuration);
-        builder.Services.AddJobs(builder.Configuration);
+        builder.Services.AddJobs(builder.Configuration, q => ModeSync.Jobs.DependencyInjection.Schedule<RecurringExpenseJob>(q, "0 15 * * * ?"));
         builder.Services.AddApiAuth(builder.Configuration, builder.Environment);
         builder.Services.Configure<StreamOptions>(builder.Configuration.GetSection("Stream"));
         builder.Services.AddSingleton<StreamHub>();
@@ -195,6 +196,7 @@ public class Program
         api.MapRecipeEndpoints();
         api.MapExpenseEndpoints();
         api.MapDebtEndpoints();
+        api.MapImportEndpoints();
         api.MapCalendarEndpoints();
         api.MapNotificationEndpoints();
         api.MapBannerEndpoints();

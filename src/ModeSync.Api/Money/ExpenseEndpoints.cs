@@ -30,7 +30,7 @@ public sealed record ExpenseShareResponse(Guid UserId, decimal Amount, Guid? Deb
 public sealed record ExpenseResponse(
     Guid Id, Guid UserId, Guid PaidBy, Guid? LocationId, Guid CategoryId, decimal Amount, string Currency, DateOnly SpentAt, string? Description,
     IReadOnlyList<string> Tags, string? RecurrenceRule, Guid? ShoppingListId, SplitMode SplitMode, IReadOnlyList<ExpenseShareResponse> Shares,
-    DateTimeOffset CreatedAt, long Version);
+    DateTimeOffset CreatedAt, long Version, Guid? TemplateId);
 
 public sealed record ReportGroup(string Key, string? Label, decimal Total, int Count);
 
@@ -96,9 +96,10 @@ public static partial class ExpenseEndpoints
         return await ResponsesAsync(db, expenses, ct);
     }
 
-    internal static async Task<Expense> CreateAsync(ExpenseRequest request, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    internal static async Task<Expense> CreateAsync(
+        ExpenseRequest request, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct, Guid? templateId = null)
     {
-        var expense = new Expense { UserId = me.UserId!.Value, Currency = "UAH", CategoryId = ExpenseCategoryDefaults.Other };
+        var expense = new Expense { UserId = me.UserId!.Value, Currency = "UAH", CategoryId = ExpenseCategoryDefaults.Other, TemplateId = templateId };
         await ApplyAsync(db, me, expense, request, create: true, time, ct);
         db.Expenses.Add(expense);
         var debts = AddedDebts(db);
@@ -247,7 +248,7 @@ public static partial class ExpenseEndpoints
         return expense;
     }
 
-    private static async Task ApplyAsync(ModeSyncDbContext db, CurrentUser me, Expense e, ExpenseRequest r, bool create, TimeProvider time, CancellationToken ct)
+    internal static async Task ApplyAsync(ModeSyncDbContext db, CurrentUser me, Expense e, ExpenseRequest r, bool create, TimeProvider time, CancellationToken ct)
     {
         var userId = me.UserId!.Value;
         if (create || r.Amount is not null)
@@ -279,7 +280,11 @@ public static partial class ExpenseEndpoints
         }
 
         e.Description = r.Description is null ? e.Description : LocationAccess.Optional(r.Description, Expense.DescriptionMaxLength, "description");
-        e.RecurrenceRule = r.RecurrenceRule is null ? e.RecurrenceRule : LocationAccess.Optional(r.RecurrenceRule, 200, "recurrence_rule");
+        if (r.RecurrenceRule is not null)
+        {
+            e.RecurrenceRule = r.RecurrenceRule.Length == 0 ? null
+                : Recurrence.Parse(r.RecurrenceRule, out var error) is { } rule ? rule.ToRRule() : throw LocationAccess.Invalid("recurrence_rule", error ?? "unsupported");
+        }
         if (r.CategoryId is { } category)
         {
             e.CategoryId = await CategoryVisibleAsync(db, me, category, ct) ? category : throw LocationAccess.Invalid("category_id", "not_found");
@@ -337,7 +342,7 @@ public static partial class ExpenseEndpoints
         return [.. expenses.Select(e => new ExpenseResponse(
             e.Id, e.UserId, e.Payer, e.LocationId, e.CategoryId, e.Amount, e.Currency, e.SpentAt, e.Description,
             [.. tags.Where(t => t.ExpenseId == e.Id).Select(t => t.Name).Order()], e.RecurrenceRule, e.ShoppingListId, e.SplitMode,
-            [.. shares.Where(s => s.ExpenseId == e.Id).Select(s => new ExpenseShareResponse(s.UserId, s.Amount, s.DebtId))], e.CreatedAt, e.Version))];
+            [.. shares.Where(s => s.ExpenseId == e.Id).Select(s => new ExpenseShareResponse(s.UserId, s.Amount, s.DebtId))], e.CreatedAt, e.Version, e.TemplateId))];
     }
 
     private static async Task<List<CategoryResponse>> Categories(ModeSyncDbContext db, CurrentUser me, CancellationToken ct) =>

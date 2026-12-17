@@ -84,6 +84,23 @@ public sealed class DebtTests(Containers containers) : IDisposable
     }
 
     [Fact]
+    public async Task Debts_in_two_currencies_are_netted_at_the_rate_the_person_confirmed()
+    {
+        var (me, _) = await Household.UserAsync(api, "fx");
+        var contact = (await Json(await me.PostAsJsonAsync("/contacts", new { name = "Андрій" }, Ct))).GetProperty("id").GetGuid();
+        var mine = await Json(await me.PostAsJsonAsync("/debts", new { contact_id = contact, direction = "I_OWE", amount = 4000, currency = "UAH" }, Ct));
+        await Json(await me.PostAsJsonAsync("/debts", new { contact_id = contact, direction = "OWES_ME", amount = 50, currency = "EUR" }, Ct));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await me.PostAsJsonAsync("/debts/net", new { contact_id = contact, currency = "UAH", their_currency = "EUR" }, Ct)).StatusCode);
+        var netted = await Json(await me.PostAsJsonAsync("/debts/net", new { contact_id = contact, currency = "UAH", their_currency = "EUR", rate = 45 }, Ct));
+
+        Assert.Equal([("EUR", "SETTLED", 0m), ("UAH", "PARTIALLY_PAID", 1750m)], netted.EnumerateArray()
+            .Select(d => (d.GetProperty("currency").GetString(), d.GetProperty("status").GetString(), d.GetProperty("remaining_amount").GetDecimal())).OrderBy(x => x.Item1));
+        var history = await me.GetFromJsonAsync<JsonElement>($"/debts/{mine.GetProperty("id").GetGuid()}", Ct);
+        Assert.Contains(history.GetProperty("history").EnumerateArray(), e => e.GetProperty("note").GetString() == "1 EUR = 45 UAH");
+    }
+
+    [Fact]
     public async Task Buying_one_item_split_between_two_records_an_expense_and_one_debt()
     {
         var home = await Household.CreateAsync(api);

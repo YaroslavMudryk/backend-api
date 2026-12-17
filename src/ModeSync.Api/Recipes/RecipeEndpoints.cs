@@ -160,7 +160,7 @@ public static class RecipeEndpoints
         return recipe;
     }
 
-    private static async Task ApplyAsync(ModeSyncDbContext db, Recipe recipe, RecipeRequest r, bool create, CancellationToken ct)
+    internal static async Task ApplyAsync(ModeSyncDbContext db, Recipe recipe, RecipeRequest r, bool create, CancellationToken ct)
     {
         if (create || r.Title is not null)
         {

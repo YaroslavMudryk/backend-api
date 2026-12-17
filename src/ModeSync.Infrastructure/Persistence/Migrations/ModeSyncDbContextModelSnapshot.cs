@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0041_EventScopeAndConditions";
+    public override string LastMigrationId => "0042_RecurringExpenses";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2217,6 +2217,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20)")
                     .HasColumnName("split_mode");
 
+                b.Property<Guid?>("TemplateId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("template_id");
+
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("updated_at");
@@ -2248,6 +2252,11 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("LocationId", "SpentAt")
                     .HasDatabaseName("ix_expenses_location_id_spent_at");
+
+                b.HasIndex("TemplateId", "SpentAt")
+                    .IsUnique()
+                    .HasDatabaseName("ix_expenses_template_id_spent_at")
+                    .HasFilter("template_id IS NOT NULL");
 
                 b.HasIndex("UserId", "SpentAt")
                     .HasDatabaseName("ix_expenses_user_id_spent_at");
@@ -7129,6 +7138,12 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("ShoppingListId")
                     .OnDelete(DeleteBehavior.SetNull)
                     .HasConstraintName("fk_expenses_shopping_lists_shopping_list_id");
+
+                b.HasOne("ModeSync.Domain.Money.Expense", null)
+                    .WithMany()
+                    .HasForeignKey("TemplateId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_expenses_expenses_template_id");
 
                 b.HasOne("ModeSync.Domain.Users.User", null)
                     .WithMany()

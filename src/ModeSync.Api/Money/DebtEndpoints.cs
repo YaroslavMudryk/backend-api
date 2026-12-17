@@ -26,7 +26,10 @@ public sealed record DebtRequest(
 
 public sealed record PaymentRequest(decimal? Amount, string? Note = null, DateTimeOffset? PaidAt = null);
 
-public sealed record NetRequest(Guid? ContactId, string? Currency);
+/// <param name="Currency">Валюта моїх боргів (і їхніх, якщо <paramref name="TheirCurrency"/> не задано).</param>
+/// <param name="TheirCurrency">Валюта боргів контакту переді мною, якщо інша.</param>
+/// <param name="Rate">Скільки <paramref name="Currency"/> за 1 <paramref name="TheirCurrency"/>; людина підтверджує його в клієнті.</param>
+public sealed record NetRequest(Guid? ContactId, string? Currency, string? TheirCurrency = null, decimal? Rate = null);
 
 public sealed record PaymentResponse(Guid Id, decimal Amount, DateTimeOffset PaidAt, string? Note, Guid RecordedBy, PaymentConfirmation ConfirmationStatus, DateTimeOffset? ConfirmedAt);
 
@@ -116,6 +119,15 @@ public static class DebtEndpoints
 
     private static async Task<IResult> CreateContact(ContactRequest request, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
     {
+        var contact = await ContactAsync(request, db, me, ct);
+        db.Contacts.Add(contact);
+        await db.SaveChangesAsync(ct);
+        return Results.Created($"/contacts/{contact.Id}", FromContact(contact, [], contact.UserId));
+    }
+
+    /// <summary>Новий контакт із перевіреними полями (ще не доданий у контекст).</summary>
+    internal static async Task<Contact> ContactAsync(ContactRequest request, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    {
         var contact = new Contact
         {
             UserId = me.UserId!.Value,
@@ -131,9 +143,7 @@ public static class DebtEndpoints
             contact.LinkedUserId = shared && linked != me.UserId ? linked : throw LocationAccess.Invalid("linked_user_id", "not_a_member");
         }
 
-        db.Contacts.Add(contact);
-        await db.SaveChangesAsync(ct);
-        return Results.Created($"/contacts/{contact.Id}", FromContact(contact, [], contact.UserId));
+        return contact;
     }
 
     private static async Task<List<DebtResponse>> ContactDebts(Guid id, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
@@ -312,26 +322,32 @@ public static class DebtEndpoints
         var contact = await db.Contacts.AsNoTracking().SingleOrDefaultAsync(c => c.Id == request.ContactId && c.UserId == userId, ct)
             ?? throw new AppException(ErrorKind.NotFound, "contact_not_found");
         var currency = ShoppingEndpoints.Currency(request.Currency ?? "UAH");
+        var theirCurrency = request.TheirCurrency is null ? currency : ShoppingEndpoints.Currency(request.TheirCurrency);
+        var rate = theirCurrency == currency ? 1m : request.Rate is > 0 and var r ? r : throw LocationAccess.Invalid("rate", "required_for_two_currencies");
         var views = (await VisibleAsync(db, userId, open: true, ct, tracked: true))
-            .Where(d => d.Debt.Currency == currency && (d.Debt.ContactId == contact.Id || (contact.LinkedUserId is { } l && Counterparty(d, userId).UserId == l)))
+            .Where(d => (d.Debt.Currency == currency || d.Debt.Currency == theirCurrency)
+                && (d.Debt.ContactId == contact.Id || (contact.LinkedUserId is { } l && Counterparty(d, userId).UserId == l)))
             .OrderBy(d => d.Debt.BorrowedAt).ToList();
-        var mine = views.Where(d => DirectionFor(d.Debt, userId) == DebtDirection.IOwe).Select(d => d.Debt).ToList();
-        var theirs = views.Where(d => DirectionFor(d.Debt, userId) == DebtDirection.OwesMe).Select(d => d.Debt).ToList();
-        var amount = Math.Min(mine.Sum(d => d.RemainingAmount), theirs.Sum(d => d.RemainingAmount));
-        if (amount <= 0)
+        var mine = views.Where(d => d.Debt.Currency == currency && DirectionFor(d.Debt, userId) == DebtDirection.IOwe).Select(d => d.Debt).ToList();
+        var theirs = views.Where(d => d.Debt.Currency == theirCurrency && DirectionFor(d.Debt, userId) == DebtDirection.OwesMe).Select(d => d.Debt).ToList();
+        // Сума в моїй валюті й та сама сума в їхній за курсом, до копійки й не більше залишку з кожного боку.
+        var amount = Math.Min(mine.Sum(d => d.RemainingAmount), decimal.Round(theirs.Sum(d => d.RemainingAmount) * rate, 2));
+        var theirAmount = Math.Min(theirs.Sum(d => d.RemainingAmount), decimal.Round(amount / rate, 2));
+        if (amount <= 0 || theirAmount <= 0)
         {
             throw new AppException(ErrorKind.Conflict, "nothing_to_net");
         }
 
         var now = time.GetUtcNow();
-        foreach (var side in (List<Debt>[])[mine, theirs])
+        var note = rate == 1m ? null : $"1 {theirCurrency} = {rate.ToString(System.Globalization.CultureInfo.InvariantCulture)} {currency}";
+        foreach (var (side, total) in (ValueTuple<List<Debt>, decimal>[])[(mine, amount), (theirs, theirAmount)])
         {
-            var left = amount;
+            var left = total;
             foreach (var debt in side.Where(d => d.RemainingAmount > 0))
             {
                 var part = Math.Min(left, debt.RemainingAmount);
                 AddPayment(debt, part, userId, PaymentConfirmation.NotRequired, "netting", now);
-                debt.Events.Add(new DebtEvent { DebtId = debt.Id, Kind = DebtEventKind.Netted, Amount = part, UserId = userId, At = now });
+                debt.Events.Add(new DebtEvent { DebtId = debt.Id, Kind = DebtEventKind.Netted, Amount = part, UserId = userId, At = now, Note = note });
                 debt.Recalculate(now);
                 left -= part;
                 if (left == 0)

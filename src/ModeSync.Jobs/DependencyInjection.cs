@@ -71,7 +71,7 @@ public static class DependencyInjection
 
     private static readonly TimeZoneInfo Kyiv = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
 
-    private static void Schedule<T>(IQuartzBuilder q, string cron)
+    public static void Schedule<T>(IQuartzBuilder q, string cron)
         where T : TrackedJob => Schedule<T>(q, TimeZoneInfo.Utc, cron);
 
     /// <summary>Одна задача, кілька cron-тригерів у вказаному часовому поясі.</summary>

@@ -27,6 +27,9 @@ public class Expense : Entity
 
     public string? RecurrenceRule { get; set; }
 
+    /// <summary>Регулярна витрата, з якої створено цю (наступне повторення).</summary>
+    public Guid? TemplateId { get; set; }
+
     public Guid? ShoppingListId { get; set; }
 
     public SplitMode SplitMode { get; set; }
