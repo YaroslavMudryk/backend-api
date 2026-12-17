@@ -62,6 +62,12 @@ public class Location : Entity
     /// <summary>До коли діє ручний стан світла; поки діє, графік його не перемикає.</summary>
     public DateTimeOffset? PowerStateManualUntil { get; set; }
 
+    /// <summary>
+    /// Джерело графіка не відповідає понад <c>30 хв</c>: локація на ручному режимі («Графік недоступний — оновлюйте вручну»),
+    /// поки джерело не оживе.
+    /// </summary>
+    public bool PowerScheduleUnavailable { get; set; }
+
     /// <summary>Тривога в регіоні <see cref="RegionId"/> (UID alerts.in.ua); оновлюється за ≤15 с.</summary>
     public AlertState CurrentAlertState { get; set; }
 

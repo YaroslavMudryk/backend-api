@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0042_RecurringExpenses";
+    public override string LastMigrationId => "0043_PowerScheduleFallback";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1332,6 +1332,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("PowerInitiator")
                     .HasColumnType("text")
                     .HasColumnName("power_initiator");
+
+                b.Property<bool>("PowerScheduleUnavailable")
+                    .HasColumnType("boolean")
+                    .HasColumnName("power_schedule_unavailable");
 
                 b.Property<Guid?>("PowerSourceId")
                     .HasColumnType("uuid")

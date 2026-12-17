@@ -3315,6 +3315,39 @@
         "tags": [
           "Alerts"
         ],
+        "parameters": [
+          {
+            "name": "parent_uid",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uid",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -10490,10 +10523,21 @@
           }
         }
       },
+      "AlertRegionKind": {
+        "enum": [
+          "OBLAST",
+          "CITY",
+          "RAION",
+          "HROMADA"
+        ]
+      },
       "AlertRegionResponse": {
         "required": [
           "uid",
-          "name"
+          "name",
+          "kind",
+          "parent_uid",
+          "path"
         ],
         "type": "object",
         "properties": {
@@ -10506,6 +10550,21 @@
             "format": "int32"
           },
           "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AlertRegionKind"
+          },
+          "parent_uid": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "path": {
             "type": "string"
           }
         }
@@ -15317,6 +15376,10 @@
           },
           "alert_state": {
             "$ref": "#/components/schemas/AlertState"
+          },
+          "power_schedule_unavailable": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

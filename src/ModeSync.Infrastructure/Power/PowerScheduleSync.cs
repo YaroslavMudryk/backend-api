@@ -158,6 +158,13 @@ public sealed class PowerScheduleSync(ModeSyncDbContext db, AlertsEnergyClient c
     }
 
     /// <summary>Перераховує стан світла локацій за збереженими графіками; повертає кількість змінених.</summary>
+    /// <summary>Скільки джерело може не відповідати, поки його локації не перейдуть на ручний режим.</summary>
+    public static readonly TimeSpan FallbackAfter = TimeSpan.FromMinutes(30);
+
+    /// <summary>
+    /// Перемикає стан світла локацій за графіками. Локація, чиє джерело з помилкою довше за <see cref="FallbackAfter"/>,
+    /// переходить на ручний режим (<see cref="Location.PowerScheduleUnavailable"/>) і повертається, щойно джерело відповість.
+    /// </summary>
     public async Task<int> TickAsync(CancellationToken ct)
     {
         var now = time.GetUtcNow();
@@ -166,10 +173,18 @@ public sealed class PowerScheduleSync(ModeSyncDbContext db, AlertsEnergyClient c
         var minute = (kyivNow.Hour * 60) + kyivNow.Minute;
         var locations = await db.Locations.Where(l => l.PowerSourceId != null && l.PowerGroup != null).ToListAsync(ct);
         var days = await db.PowerScheduleDays.AsNoTracking().Where(d => d.Date == today).ToListAsync(ct);
+        var downSince = now - FallbackAfter;
+        var down = await db.PowerSources.AsNoTracking()
+            .Where(s => s.LastError != null && (s.LastSuccessAt ?? s.CreatedAt) < downSince)
+            .Select(s => s.Id)
+            .ToListAsync(ct);
+        await db.Locations.Where(l => l.PowerScheduleUnavailable && (l.PowerSourceId == null || l.PowerGroup == null))
+            .ExecuteUpdateAsync(u => u.SetProperty(l => l.PowerScheduleUnavailable, false), ct);
         var changed = new List<(Location Location, PowerState Previous)>();
         foreach (var location in locations)
         {
-            if (location.PowerStateManualUntil > now)
+            location.PowerScheduleUnavailable = down.Contains(location.PowerSourceId!.Value);
+            if (location.PowerScheduleUnavailable || location.PowerStateManualUntil > now)
             {
                 continue;
             }

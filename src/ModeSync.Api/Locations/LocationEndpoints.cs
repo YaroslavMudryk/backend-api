@@ -35,7 +35,8 @@ public sealed record LocationResponse(
     string TimeZone,
     PowerState PowerState,
     string? PowerGroup,
-    AlertState AlertState)
+    AlertState AlertState,
+    bool PowerScheduleUnavailable = false)
 {
     public static LocationResponse From(LocationMember m, IEnumerable<Zone> zones) => new(
         m.Location.Id, m.Location.Name, m.Location.Address, m.Location.RegionId, m.Location.GeoLat, m.Location.GeoLng,
@@ -45,7 +46,8 @@ public sealed record LocationResponse(
         m.Location.TimeZone,
         m.Location.CurrentPowerState,
         m.Location.PowerGroup,
-        m.Location.CurrentAlertState);
+        m.Location.CurrentAlertState,
+        m.Location.PowerScheduleUnavailable);
 }
 
 public sealed record CreateLocationRequest(

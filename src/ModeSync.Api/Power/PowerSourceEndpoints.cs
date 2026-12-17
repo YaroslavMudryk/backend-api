@@ -145,7 +145,7 @@ public static class PowerSourceEndpoints
             throw LocationAccess.Invalid("until", "must_be_in_future");
         }
 
-        if (location.PowerSourceId is not null && request.Until is null)
+        if (location.PowerSourceId is not null && !location.PowerScheduleUnavailable && request.Until is null)
         {
             throw LocationAccess.Invalid("until", "required_with_schedule");
         }

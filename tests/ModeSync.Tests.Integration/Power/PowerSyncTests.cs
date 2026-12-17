@@ -75,6 +75,23 @@ public sealed class PowerSyncTests(Containers containers) : IDisposable
     }
 
     [Fact]
+    public async Task Forbidden_answer_warns_admins_that_the_plan_is_needed_once_a_day()
+    {
+        await using var node = await StartAsync();
+        await using var scope = node.Services.CreateAsyncScope();
+        var client = scope.ServiceProvider.GetRequiredService<AlertsEnergyClient>();
+
+        fake.Next403 = true;
+        Assert.Equal(AeOutcome.Failed, (await client.LastUpdatedAsync(Ct)).Outcome);
+        fake.Next403 = true;
+        await client.LastUpdatedAsync(Ct);
+
+        var incident = Assert.Single(await node.DbAsync(db => db.IntegrationIncidents.ToListAsync(Ct)));
+        Assert.Equal(ModeSync.Domain.Integrations.Integration.AlertsEnergy, incident.IntegrationKey);
+        Assert.StartsWith(AlertsEnergyClient.PlanRequired, incident.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Budget_is_never_exceeded_and_keeps_setup_reserve()
     {
         await using var node = await StartAsync(new() { ["Integrations:AlertsEnergy:DailyLimit"] = "5", ["Integrations:AlertsEnergy:SetupReserve"] = "2" });

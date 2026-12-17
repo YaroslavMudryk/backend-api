@@ -51,6 +51,65 @@ public sealed class CustomSourceTests(Containers containers)
     }
 
     [Fact]
+    public async Task Source_down_for_half_an_hour_switches_location_to_manual_and_back()
+    {
+        using var api = new ApiFactory(containers, "power_fallback");
+        var client = api.CreateClient();
+        var subject = Guid.NewGuid().ToString("N");
+        client = client.As(await FakeGoogle.SignInAsync(client, subject, $"{subject}@example.com"));
+        var id = (await (await client.PostAsJsonAsync("/locations", new { name = "Дача" }, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
+        var source = (await (await client.PostAsJsonAsync("/power-sources", new { type = "MANUAL_SCHEDULE", name = "Графік" }, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct))
+            .GetProperty("id").GetGuid();
+        await client.PutAsJsonAsync($"/locations/{id}/power", new { power_source_id = source }, Ct);
+        await client.PostAsJsonAsync($"/locations/{id}/power-schedule", new { intervals = new[] { new { start = "00:00", end = "24:00" } } }, Ct);
+        Assert.Equal("OFF", await StateAsync(client, id));
+
+        // Помилка лише 10 хв — ще за графіком.
+        await SourceAsync(api, source, "HTTP 500", DateTimeOffset.UtcNow.AddMinutes(-10));
+        await TickAsync(api);
+        Assert.False(await UnavailableAsync(client, id));
+
+        await SourceAsync(api, source, "HTTP 500", DateTimeOffset.UtcNow.AddMinutes(-31));
+        await TickAsync(api);
+        Assert.True(await UnavailableAsync(client, id));
+        Assert.Equal(HttpStatusCode.OK, (await client.PatchAsJsonAsync($"/locations/{id}/state", new { power_state = "ON" }, Ct)).StatusCode);
+        await TickAsync(api);
+        Assert.Equal("ON", await StateAsync(client, id));
+
+        // Джерело ожило — знову за графіком.
+        await SourceAsync(api, source, null, DateTimeOffset.UtcNow);
+        await TickAsync(api);
+        Assert.False(await UnavailableAsync(client, id));
+        Assert.Equal("OFF", await StateAsync(client, id));
+    }
+
+    [Fact]
+    public async Task Alert_regions_cover_oblasts_raions_and_hromadas()
+    {
+        using var api = new ApiFactory(containers, "alert_regions");
+        var client = api.CreateClient();
+        var subject = Guid.NewGuid().ToString("N");
+        client = client.As(await FakeGoogle.SignInAsync(client, subject, $"{subject}@example.com"));
+
+        var top = await client.GetFromJsonAsync<JsonElement[]>("/alerts/regions", Ct);
+        Assert.Equal(27, top!.Length);
+        var raions = await client.GetFromJsonAsync<JsonElement[]>("/alerts/regions?parent_uid=8", Ct);
+        Assert.Equal(["Володимирський район", "Камінь-Каширський район", "Ковельський район", "Луцький район"], raions!.Select(r => r.GetProperty("name").GetString()));
+        var found = await client.GetFromJsonAsync<JsonElement[]>("/alerts/regions?q=Луцька", Ct);
+        Assert.Contains(found!, r => r.GetProperty("kind").GetString() == "HROMADA"
+            && r.GetProperty("path").GetString()!.EndsWith("Луцький район, Волинська область", StringComparison.Ordinal));
+        Assert.Equal(1622, AlertsCount());
+    }
+
+    private static int AlertsCount() => ModeSync.Api.Alerts.AlertEndpoints.All.Count;
+
+    private static Task SourceAsync(ApiFactory api, Guid id, string? error, DateTimeOffset lastSuccess) => DbAsync(api, db =>
+        db.PowerSources.Where(s => s.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.LastError, error).SetProperty(x => x.LastSuccessAt, lastSuccess), Ct));
+
+    private static async Task<bool> UnavailableAsync(HttpClient client, Guid id) =>
+        (await client.GetFromJsonAsync<JsonElement>($"/locations/{id}", Ct)).GetProperty("power_schedule_unavailable").GetBoolean();
+
+    [Fact]
     public async Task Broken_page_does_not_stop_other_sources_and_shows_in_job_log()
     {
         using var pages = new PageHandler(request => request.RequestUri!.Host == "good.example"

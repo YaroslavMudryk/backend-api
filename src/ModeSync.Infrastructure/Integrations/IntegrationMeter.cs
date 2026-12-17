@@ -82,6 +82,19 @@ public sealed partial class IntegrationMeter(ModeSyncDbContext db, TimeProvider 
             .SetProperty(i => i.QuotaResetsAt, i => quotaResetsAt ?? i.QuotaResetsAt), ct);
     }
 
+    /// <summary>Ключ не має потрібного тарифу: попередження адмінам не частіше разу на добу.</summary>
+    public async Task PlanRequiredAsync(string key, string title, string error, DateTimeOffset now, CancellationToken ct)
+    {
+        var since = now - TimeSpan.FromDays(1);
+        if (await db.IntegrationIncidents.AnyAsync(i => i.IntegrationKey == key && i.Error != null && i.Error.StartsWith(title) && i.CreatedAt > since, ct))
+        {
+            return;
+        }
+
+        db.IntegrationIncidents.Add(new IntegrationIncident { IntegrationKey = key, Status = IntegrationStatus.Degraded, Error = $"{title}. {error}", CreatedAt = now });
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task FailedAsync(
         string key, UsageGranularity granularity, DateTimeOffset bucket, DateTimeOffset now, string error, bool rateLimited, DateTimeOffset? pausedUntil, CancellationToken ct)
     {

@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Dev\sign-in.html" LogicalName="dev-sign-in.html" />
+    <EmbeddedResource Include="Alerts\alert-regions.json" LogicalName="alert-regions.json" />
   </ItemGroup>
 
   <ItemGroup>

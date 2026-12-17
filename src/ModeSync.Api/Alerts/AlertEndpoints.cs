@@ -1,30 +1,76 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Mvc;
+using ModeSync.Api.Locations;
 using ModeSync.Infrastructure.Alerts;
 
 namespace ModeSync.Api.Alerts;
 
-public sealed record AlertRegionResponse(int Uid, string Name);
+public enum AlertRegionKind
+{
+    Oblast,
+    City,
+    Raion,
+    Hromada,
+}
+
+/// <param name="Path">Назва з батьківськими рівнями: «Луцька громада, Луцький район, Волинська область».</param>
+public sealed record AlertRegionResponse(int Uid, string Name, AlertRegionKind Kind, int? ParentUid, string Path);
 
 public sealed record AlertStatusResponse(bool Stale, DateTimeOffset? LastSuccessAt, string Disclaimer);
 
 /// <summary>Довідник регіонів тривог і свіжість даних. Стан тривоги кожної локації — у її картці.</summary>
 public static class AlertEndpoints
 {
-    /// <summary>UID областей і міст з особливим статусом з документації alerts.in.ua.</summary>
-    public static readonly IReadOnlyList<AlertRegionResponse> Oblasts =
-    [
-        new(29, "Автономна Республіка Крим"), new(4, "Вінницька область"), new(8, "Волинська область"), new(9, "Дніпропетровська область"),
-        new(28, "Донецька область"), new(10, "Житомирська область"), new(11, "Закарпатська область"), new(12, "Запорізька область"),
-        new(13, "Івано-Франківська область"), new(14, "Київська область"), new(15, "Кіровоградська область"), new(16, "Луганська область"),
-        new(27, "Львівська область"), new(17, "Миколаївська область"), new(18, "Одеська область"), new(19, "Полтавська область"),
-        new(5, "Рівненська область"), new(20, "Сумська область"), new(21, "Тернопільська область"), new(22, "Харківська область"),
-        new(23, "Херсонська область"), new(3, "Хмельницька область"), new(24, "Черкаська область"), new(26, "Чернівецька область"),
-        new(25, "Чернігівська область"), new(31, "м. Київ"), new(30, "м. Севастополь"),
-    ];
+    private sealed record Row(int Uid, string Name, AlertRegionKind Kind, int? ParentUid);
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper) },
+    };
+
+    /// <summary>
+    /// Усі UID alerts.in.ua: області, міста з особливим статусом, райони й громади (1622 записи) з таблиці
+    /// «Повний список локацій» у документації devs.alerts.in.ua. Батько громади — район, району — область.
+    /// </summary>
+    public static readonly IReadOnlyList<AlertRegionResponse> All = Load();
+
+    public static IReadOnlyList<AlertRegionResponse> Oblasts => [.. All.Where(r => r.ParentUid is null)];
+
+    private static List<AlertRegionResponse> Load()
+    {
+        using var stream = typeof(AlertEndpoints).Assembly.GetManifestResourceStream("alert-regions.json")!;
+        var rows = JsonSerializer.Deserialize<List<Row>>(stream, Json)!;
+        var byUid = rows.ToDictionary(r => r.Uid);
+        string PathOf(Row r) => r.ParentUid is { } p && byUid.TryGetValue(p, out var parent) ? $"{r.Name}, {PathOf(parent)}" : r.Name;
+        return [.. rows.Select(r => new AlertRegionResponse(r.Uid, r.Name, r.Kind, r.ParentUid, PathOf(r)))];
+    }
+
+    /// <summary>Без параметрів — області; <c>parent_uid</c> — райони області чи громади району; <c>q</c> (від 2 символів) — пошук на всіх рівнях; <c>uid</c> — один запис.</summary>
+    private static IEnumerable<AlertRegionResponse> Regions(
+        [FromQuery(Name = "parent_uid")] int? parentUid, string? q, int? uid)
+    {
+        if (uid is { } id)
+        {
+            return All.Where(r => r.Uid == id);
+        }
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var term = q.Trim();
+            return term.Length < 2
+                ? throw LocationAccess.Invalid("q", "too_short")
+                : All.Where(r => r.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase)).OrderBy(r => r.Kind).ThenBy(r => r.Name, StringComparer.CurrentCulture).Take(30);
+        }
+
+        return All.Where(r => r.ParentUid == parentUid).OrderBy(r => r.Name, StringComparer.CurrentCulture);
+    }
 
     public static void MapAlertEndpoints(this RouteGroupBuilder api)
     {
         var alerts = api.MapGroup("/alerts").WithTags("Alerts");
-        alerts.MapGet("/regions", () => Oblasts);
+        alerts.MapGet("/regions", Regions);
         alerts.MapGet("/status", Status);
     }
 

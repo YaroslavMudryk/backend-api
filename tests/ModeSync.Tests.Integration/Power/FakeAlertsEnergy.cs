@@ -31,6 +31,9 @@ public sealed class FakeAlertsEnergy : HttpMessageHandler
     /// <summary>Якщо задано — наступна відповідь буде <c>429</c> з цим кодом.</summary>
     public string? Next429 { get; set; }
 
+    /// <summary>Наступна відповідь — 403 (функція поза тарифом ключа).</summary>
+    public bool Next403 { get; set; }
+
     public int CallsTo(string path) => Calls.Where(c => c.Key.EndsWith(path, StringComparison.Ordinal)).Sum(c => c.Value);
 
     public void Register(IServiceCollection services) => services.AddHttpClient<AlertsEnergyClient>().ConfigurePrimaryHttpMessageHandler(() => this);
@@ -51,6 +54,12 @@ public sealed class FakeAlertsEnergy : HttpMessageHandler
         var path = request.RequestUri!.AbsolutePath.Replace("/api/v1/", "", StringComparison.Ordinal);
         Calls.AddOrUpdate(path, 1, (_, n) => n + 1);
         Authorization.Add(request.Headers.Authorization?.ToString());
+        if (Next403)
+        {
+            Next403 = false;
+            return Task.FromResult(Json(HttpStatusCode.Forbidden, """{"statusCode":403,"message":"Forbidden"}"""));
+        }
+
         if (Next429 is { } code)
         {
             Next429 = null;

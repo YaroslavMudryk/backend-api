@@ -65,7 +65,7 @@ public sealed partial class ChangeJournalInterceptor(TimeProvider time, CurrentU
     /// <summary>Поля, зміна яких — це стан локації (світло, тривога), а не її налаштування.</summary>
     private static readonly HashSet<string> StateFields =
     [
-        nameof(Location.CurrentPowerState), nameof(Location.PowerStateChangedAt), nameof(Location.PowerStateManualUntil),
+        nameof(Location.CurrentPowerState), nameof(Location.PowerStateChangedAt), nameof(Location.PowerStateManualUntil), nameof(Location.PowerScheduleUnavailable),
         nameof(Location.CurrentAlertState), nameof(Location.AlertStateChangedAt),
     ];
 

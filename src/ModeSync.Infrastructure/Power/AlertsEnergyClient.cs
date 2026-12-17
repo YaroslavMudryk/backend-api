@@ -149,6 +149,15 @@ public sealed partial class AlertsEnergyClient(HttpClient http, IOptions<AlertsE
                 return new(AeOutcome.RateLimited, Error: $"429 {quota?.Code}, retry after {until:O}");
             }
 
+            if (response.StatusCode == HttpStatusCode.Forbidden)
+            {
+                // 403 — функція не входить у тариф ключа (графіки потребують «Професійного»).
+                var error = $"plan_required: HTTP 403 for {path.Split('?')[0]}";
+                await meter.PlanRequiredAsync(Integration.AlertsEnergy, PlanRequired, error, now, ct);
+                await FailAsync(now, error, rateLimited: false, pausedUntil: null, ct);
+                return new(AeOutcome.Failed, Error: error);
+            }
+
             if (!response.IsSuccessStatusCode)
             {
                 var error = $"HTTP {(int)response.StatusCode} for {path.Split('?')[0]}";
@@ -162,6 +171,8 @@ public sealed partial class AlertsEnergyClient(HttpClient http, IOptions<AlertsE
             return new(AeOutcome.Ok, body, hasNext);
         }
     }
+
+    public const string PlanRequired = "Потрібен тариф Професійний alerts.energy";
 
     private Task FailAsync(DateTimeOffset now, string error, bool rateLimited, DateTimeOffset? pausedUntil, CancellationToken ct) =>
         meter.FailedAsync(Integration.AlertsEnergy, UsageGranularity.Day, DayStart(now), now, error, rateLimited, pausedUntil, ct);
