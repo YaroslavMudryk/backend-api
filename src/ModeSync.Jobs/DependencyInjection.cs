@@ -51,6 +51,7 @@ public static class DependencyInjection
             Schedule<ReminderDispatchJob>(q, "0 * * * * ?");
             Schedule<NotificationDigestJob>(q, "30 * * * * ?");
             Schedule<DeliverySendJob>(q, "0/10 * * * * ?");
+            Schedule<SyncPushJob>(q, "5 * * * * ?");
             Schedule<GoogleCalendarSyncJob>(q, "20 * * * * ?");
             Schedule<AdminAlertsJob>(q, "40 * * * * ?");
             Schedule<DataExportJob>(q, "20 * * * * ?");

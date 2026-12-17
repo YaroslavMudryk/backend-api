@@ -39,6 +39,7 @@ public static class TaskEndpoints
         tasks.MapDelete("/{id:guid}", Delete);
         tasks.MapPatch("/{id:guid}/complete", Complete);
         tasks.MapPatch("/{id:guid}/uncomplete", Uncomplete);
+        tasks.MapPatch("/{id:guid}/snooze", Snooze);
         tasks.MapPatch("/{id:guid}/zones/{zoneId:guid}/complete", CompleteZone);
         tasks.MapGet("/{id:guid}/activity", Activity);
         tasks.MapPost("/{id:guid}/steps", AddStep);
@@ -275,6 +276,28 @@ public static class TaskEndpoints
         Log(db, task, me, TaskAction.Reopened, time);
         await db.SaveChangesAsync(ct);
         return TaskResponse.From(task, time.GetUtcNow());
+    }
+
+    /// <summary>Відкласти: переносить термін на <c>until</c> (наприклад, на завтра); справа зникає з «Сьогодні» до нового терміну.</summary>
+    private static async Task<TaskResponse> Snooze(Guid id, SnoozeTaskRequest request, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    {
+        var (task, _) = await LoadAsync(db, me, id, LocationRole.Member, write: false, ct);
+        var now = time.GetUtcNow();
+        if (request.Until is not { } until || until <= now)
+        {
+            throw LocationAccess.Invalid("until", "must_be_in_future");
+        }
+
+        if (task.Status == TaskState.Done)
+        {
+            throw new AppException(ErrorKind.Conflict, "task_already_done");
+        }
+
+        var details = JsonSerializer.Serialize(new { from = task.DueAt, until }, JsonSerializerOptions.Web);
+        (task.DueAt, task.DueStart, task.DuePreset) = (until, null, DuePreset.Custom);
+        Log(db, task, me, TaskAction.Snoozed, time, details: details);
+        await db.SaveChangesAsync(ct);
+        return TaskResponse.From(task, now);
     }
 
     /// <summary>Виконання в одній кімнаті; коли відмічено всі — справа виконана.</summary>

@@ -134,6 +134,8 @@ public class Program
         app.UseImpersonationGuard();
         app.UseRateLimiter();
         app.UseAuthorization();
+        // Повтори з офлайн-черги (Idempotency-Key) не дублюють зміни.
+        app.UseIdempotency();
 
         if (app.Environment.IsDevelopment())
         {

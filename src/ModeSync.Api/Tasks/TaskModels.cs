@@ -35,6 +35,9 @@ public sealed record TaskRequest(
     IReadOnlyList<string>? Steps = null);
 
 /// <summary>Одним рядком: решта з поточного контексту (активна локація й кімната).</summary>
+/// <param name="Until">Новий термін; має бути в майбутньому.</param>
+public sealed record SnoozeTaskRequest(DateTimeOffset? Until);
+
 public sealed record QuickTaskRequest(string? Title, DuePreset DuePreset = DuePreset.None, Guid? LocationId = null);
 
 public sealed record StepRequest(string? Title = null, bool? IsDone = null, int? SortOrder = null);

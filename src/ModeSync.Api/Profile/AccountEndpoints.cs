@@ -134,6 +134,19 @@ public static class AccountEndpoints
         await db.Reminders.IgnoreQueryFilters().Where(r => r.UserId == userId).ExecuteDeleteAsync(ct);
         await db.Events.IgnoreQueryFilters().Where(e => e.UserId == userId && e.LocationId == null).ExecuteDeleteAsync(ct);
         await db.Tasks.IgnoreQueryFilters().Where(t => t.CreatedBy == userId && t.Visibility == TaskVisibility.Private).ExecuteDeleteAsync(ct);
+        // Особисті гроші: борги з людьми без акаунта, витрати поза локаціями, власні бюджети, мітки й категорії.
+        // Борг із зареєстрованою людиною лишається — це і її запис; разом із ним лишається контакт.
+        await db.Debts.IgnoreQueryFilters()
+            .Where(d => d.UserId == userId && !db.Contacts.Any(c => c.Id == d.ContactId && c.LinkedUserId != null && c.LinkedUserId != userId))
+            .ExecuteDeleteAsync(ct);
+        await db.Contacts.IgnoreQueryFilters().Where(c => c.UserId == userId && !db.Debts.IgnoreQueryFilters().Any(d => d.ContactId == c.Id)).ExecuteDeleteAsync(ct);
+        await db.Expenses.IgnoreQueryFilters().Where(e => e.UserId == userId && e.LocationId == null).ExecuteDeleteAsync(ct);
+        await db.ExpenseBudgets.Where(b => b.UserId == userId && b.LocationId == null).ExecuteDeleteAsync(ct);
+        await db.Tags.Where(t => t.UserId == userId && t.LocationId == null).ExecuteDeleteAsync(ct);
+        await db.ExpenseCategories
+            .Where(c => c.UserId == userId && c.LocationId == null
+                && !db.Expenses.IgnoreQueryFilters().Any(e => e.CategoryId == c.Id) && !db.ExpenseCategories.Any(child => child.ParentId == c.Id))
+            .ExecuteDeleteAsync(ct);
         await db.DataExports.Where(e => e.UserId == userId).ExecuteDeleteAsync(ct);
         await db.UserIdentities.Where(i => i.UserId == userId).ExecuteDeleteAsync(ct);
         await db.AccountRecoveryLinks.Where(l => l.UserId == userId && l.UsedAt == null).ExecuteDeleteAsync(ct);

@@ -6,7 +6,9 @@ using Microsoft.Extensions.DependencyInjection;
 using ModeSync.Domain.Notifications;
 using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
+using ModeSync.Jobs;
 using ModeSync.Tests.Integration.Api;
+using Quartz;
 using StackExchange.Redis;
 
 namespace ModeSync.Tests.Integration.Notifications;
@@ -86,6 +88,31 @@ public sealed class DeliveryTests : IDisposable
         Assert.Contains("lang=\"en\"", mail.Html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Change_in_a_location_wakes_members_phones_with_a_silent_push_but_not_the_browser()
+    {
+        var home = await Household.CreateAsync(api);
+        var (bob, _) = await home.MemberAsync(Domain.Locations.LocationRole.Member, "bob");
+        var (stranger, _) = await Household.UserAsync(api, "stranger");
+        await bob.PutAsJsonAsync("/me/sessions/current/push-token", new { platform = "ANDROID", token = "bob-phone" }, Ct);
+        await home.Owner.PutAsJsonAsync("/me/sessions/current/push-token", new { platform = "WEB", token = "owner-web" }, Ct);
+        await stranger.PutAsJsonAsync("/me/sessions/current/push-token", new { platform = "IOS", token = "stranger-phone" }, Ct);
+        (await home.Owner.PostAsJsonAsync("/tasks", new { location_id = home.Location, title = "Полити квіти" }, Ct)).EnsureSuccessStatusCode();
+        await WithDbAsync(db => db.EntityChanges.Where(c => c.LocationId == home.Location)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.CreatedAt, DateTimeOffset.UtcNow.AddTicks(-(DateTimeOffset.UtcNow.Ticks % TimeSpan.TicksPerMinute)).AddSeconds(-30)), Ct));
+
+        var scheduler = await api.Services.GetRequiredService<ISchedulerFactory>().GetScheduler(Ct);
+        await scheduler.TriggerJob(new JobKey(nameof(SyncPushJob)), Ct);
+        for (var i = 0; i < 100 && !push.Silent.Contains("bob-phone: "); i++)
+        {
+            await Task.Delay(100, Ct);
+        }
+
+        Assert.Contains("bob-phone: ", push.Silent);
+        Assert.DoesNotContain("owner-web: ", push.Silent);
+        Assert.DoesNotContain("stranger-phone: ", push.Silent);
+    }
+
     private Task SendAsync(ModeSyncDbContext db) =>
         DeliverySender.RunAsync(db, push, email, api.Services.GetRequiredService<IConnectionMultiplexer>(), DateTimeOffset.UtcNow.AddSeconds(1), Ct);
 
@@ -103,6 +130,9 @@ public sealed class DeliveryTests : IDisposable
     {
         public ConcurrentBag<string> Sent { get; } = [];
 
+        /// <summary>Тихі data-push (<see cref="SyncPushJob"/>): окремо, щоб не заважати перевіркам звичайних.</summary>
+        public ConcurrentBag<string> Silent { get; } = [];
+
         public HashSet<string> Invalid { get; } = [];
 
         public Task<(PushResult Result, string? Error)> SendAsync(PushMessage message, CancellationToken ct)
@@ -112,7 +142,7 @@ public sealed class DeliveryTests : IDisposable
                 return Task.FromResult<(PushResult, string?)>((PushResult.InvalidToken, "fcm 404"));
             }
 
-            Sent.Add($"{message.Token}: {message.Title}");
+            (message.Title is null ? Silent : Sent).Add($"{message.Token}: {message.Title}");
             return Task.FromResult<(PushResult, string?)>((PushResult.Sent, null));
         }
     }

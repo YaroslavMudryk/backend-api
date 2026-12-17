@@ -87,6 +87,13 @@ public sealed class AccountTests(Containers containers) : IDisposable
         var solo = (await (await me.PostAsJsonAsync("/locations", new { name = "Дача", template = "EMPTY" }, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
         await TaskAsync(me, home.Location, "Винести сміття");
         await TaskAsync(me, home.Location, "Мій секрет", "PRIVATE");
+        (await me.PostAsJsonAsync("/expenses", new { amount = 80, currency = "UAH", description = "Кава наодинці" }, Ct)).EnsureSuccessStatusCode();
+        (await me.PostAsJsonAsync("/expenses", new
+        {
+            amount = 100, currency = "UAH", location_id = home.Location, split_mode = "EQUAL_SELECTED", user_ids = (Guid[])[home.OwnerId, earlyId], description = "Спільна вечеря",
+        }, Ct)).EnsureSuccessStatusCode();
+        var neighbour = (await (await me.PostAsJsonAsync("/contacts", new { name = "Сусід Петро" }, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
+        (await me.PostAsJsonAsync("/debts", new { contact_id = neighbour, direction = "OWES_ME", amount = 500, currency = "UAH" }, Ct)).EnsureSuccessStatusCode();
 
         var preview = await me.GetFromJsonAsync<JsonElement>("/me/deletion-preview", Ct);
         Assert.Equal(earlyId, preview.GetProperty("transferred")[0].GetProperty("new_owner_id").GetGuid());
@@ -113,6 +120,10 @@ public sealed class AccountTests(Containers containers) : IDisposable
         Assert.Equal((UserStatus.Deleted, null), (user.Status, user.DisplayName));
         Assert.DoesNotContain("@example.com", user.Email, StringComparison.Ordinal);
         Assert.False(await home.DbAsync(db => db.UserIdentities.AnyAsync(i => i.UserId == home.OwnerId, Ct)));
+        Assert.False(await home.DbAsync(db => db.Expenses.IgnoreQueryFilters().AnyAsync(e => e.Description == "Кава наодинці", Ct)));
+        Assert.True(await home.DbAsync(db => db.Expenses.IgnoreQueryFilters().AnyAsync(e => e.Description == "Спільна вечеря", Ct)));
+        Assert.False(await home.DbAsync(db => db.Contacts.IgnoreQueryFilters().AnyAsync(c => c.Id == neighbour, Ct)));
+        Assert.Single((await early.GetFromJsonAsync<JsonElement>("/debts", Ct)).EnumerateArray());
         Assert.Contains((await early.GetFromJsonAsync<JsonElement>("/notifications", Ct)).EnumerateArray(), n => n.GetProperty("type_key").GetString() == "sharing.ownership_received");
     }
 

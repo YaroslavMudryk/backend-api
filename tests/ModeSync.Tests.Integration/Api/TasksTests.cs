@@ -17,6 +17,25 @@ public sealed class TasksTests(Containers containers) : IDisposable
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task Snoozed_task_leaves_today_until_the_new_due_date()
+    {
+        var (owner, location) = await OwnerWithLocationAsync();
+        var viewer = await MemberAsync(location.Id, LocationRole.Viewer);
+        var task = await CreateAsync(owner, new { location_id = location.Id, title = "Помити вікна", due_preset = "TODAY" });
+        var id = Id(task);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await owner.PatchAsJsonAsync($"/tasks/{id}/snooze", new { until = DateTimeOffset.UtcNow.AddHours(-1) }, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await viewer.PatchAsJsonAsync($"/tasks/{id}/snooze", new { until = DateTimeOffset.UtcNow.AddDays(2) }, Ct)).StatusCode);
+        var later = DateTimeOffset.UtcNow.AddDays(2);
+        var snoozed = await (await owner.PatchAsJsonAsync($"/tasks/{id}/snooze", new { until = later }, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+
+        Assert.Equal(later.ToUnixTimeSeconds(), snoozed.GetProperty("due_at").GetDateTimeOffset().ToUnixTimeSeconds());
+        Assert.Equal("TODO", snoozed.GetProperty("status").GetString());
+        Assert.DoesNotContain("Помити вікна", Titles(await owner.GetFromJsonAsync<JsonElement>($"/tasks/today?location_id={location.Id}", Ct)));
+        Assert.Contains((await owner.GetFromJsonAsync<JsonElement>($"/tasks/{id}/activity", Ct)).EnumerateArray(), a => a.GetProperty("action").GetString() == "SNOOZED");
+    }
+
+    [Fact]
     public async Task Private_task_is_invisible_to_other_members()
     {
         var (owner, location) = await OwnerWithLocationAsync();
