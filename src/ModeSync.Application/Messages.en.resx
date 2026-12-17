@@ -420,4 +420,13 @@
   <data name="error.job_run_running" xml:space="preserve">
     <value>The run is still in progress</value>
   </data>
+  <data name="error.impersonation_read_only" xml:space="preserve">
+    <value>View mode is read-only</value>
+  </data>
+  <data name="error.impersonation_self" xml:space="preserve">
+    <value>You cannot view as yourself</value>
+  </data>
+  <data name="error.impersonation_not_found" xml:space="preserve">
+    <value>View session not found</value>
+  </data>
 </root>

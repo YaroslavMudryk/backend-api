@@ -122,6 +122,8 @@ public class Program
         // Мова береться з профілю, тож після автентифікації; ліміти — після обох: рахуються на користувача і 429 мовою запиту.
         app.UseAuthentication();
         app.UseRequestLocalization();
+        // Перегляд як користувач: заборона змін ще до лімітів запитів, щоб жоден запис не дійшов далі.
+        app.UseImpersonationGuard();
         app.UseRateLimiter();
         app.UseAuthorization();
 
@@ -182,6 +184,7 @@ public class Program
         admin.MapAdminIntegrations();
         admin.MapAdminSystem();
         admin.MapAdminJobs();
+        admin.MapAdminImpersonation();
         admin.MapAdminNotifications();
         admin.MapAdminBanners();
 

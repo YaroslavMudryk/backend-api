@@ -22,5 +22,8 @@ public sealed class CurrentUser
 
     public Guid? DeviceId { get; set; }
 
+    /// <summary>Запит іде з токена «Перегляд як користувач»: лише читання, без слідів у даних користувача.</summary>
+    public Guid? ImpersonationId { get; set; }
+
     public DateTimeOffset? ClientTs { get; set; }
 }

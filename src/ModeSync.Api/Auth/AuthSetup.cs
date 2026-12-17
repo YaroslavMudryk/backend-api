@@ -44,6 +44,11 @@ public static class AuthSetup
 
     public const string LanguageClaim = "lang";
 
+    /// <summary>Адмін, що переглядає (RFC 8693 <c>act</c>).</summary>
+    public const string ActorClaim = "act";
+
+    public const string ImpersonationClaim = "imp";
+
     public static IServiceCollection AddApiAuth(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         var options = configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions();
@@ -103,6 +108,12 @@ public static class AuthSetup
     {
         var services = context.HttpContext.RequestServices;
         var principal = context.Principal!;
+        if (principal.FindFirst(ImpersonationClaim) is { } imp)
+        {
+            await Admin.Impersonation.ValidateAsync(context, Guid.Parse(imp.Value));
+            return;
+        }
+
         var sessionId = Guid.Parse(principal.FindFirst(SessionIdClaim)!.Value);
         var db = services.GetRequiredService<ModeSyncDbContext>();
         var session = await db.UserSessions.Where(s => s.Id == sessionId)

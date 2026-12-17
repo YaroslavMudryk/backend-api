@@ -420,4 +420,13 @@
   <data name="error.job_run_running" xml:space="preserve">
     <value>Запуск ще виконується</value>
   </data>
+  <data name="error.impersonation_read_only" xml:space="preserve">
+    <value>Режим перегляду: лише читання</value>
+  </data>
+  <data name="error.impersonation_self" xml:space="preserve">
+    <value>Не можна переглядати себе</value>
+  </data>
+  <data name="error.impersonation_not_found" xml:space="preserve">
+    <value>Сесію перегляду не знайдено</value>
+  </data>
 </root>

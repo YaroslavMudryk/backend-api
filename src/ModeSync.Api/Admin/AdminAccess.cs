@@ -28,7 +28,7 @@ public static class AdminAccess
     {
         protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, AdminRequirement requirement)
         {
-            if (currentUser.UserId is { } id && await db.Users.AnyAsync(u => u.Id == id && u.SystemRole == SystemRole.Admin))
+            if (currentUser.UserId is { } id && currentUser.ImpersonationId is null && await db.Users.AnyAsync(u => u.Id == id && u.SystemRole == SystemRole.Admin))
             {
                 context.Succeed(requirement);
             }

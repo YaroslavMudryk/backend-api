@@ -45,6 +45,8 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
 
     public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
 
+    public DbSet<AdminImpersonation> AdminImpersonations => Set<AdminImpersonation>();
+
     public DbSet<User> Users => Set<User>();
 
     public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();

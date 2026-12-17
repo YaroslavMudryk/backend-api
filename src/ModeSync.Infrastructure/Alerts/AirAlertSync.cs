@@ -130,6 +130,9 @@ public sealed class AirAlertSync(HttpClient http, IOptions<AlertsInUaOptions> op
     /// </summary>
     private async Task<int> SettleAsync(string? statuses, DateTimeOffset now, CancellationToken ct)
     {
+        // Опитування з задачі й «Перевірити зараз» в адмінці можуть збігтися: по одному, щоб не продублювати регіон і подію.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtext('air_alert_settle'))", ct);
         var watched = await WatchedAsync(ct);
         var regions = await db.AirAlertRegions.Where(r => watched.Contains(r.Uid)).ToDictionaryAsync(r => r.Uid, ct);
         var events = 0;
@@ -157,6 +160,7 @@ public sealed class AirAlertSync(HttpClient http, IOptions<AlertsInUaOptions> op
         }
 
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         await NotifyAsync(fired, now, ct);
         return events;
     }

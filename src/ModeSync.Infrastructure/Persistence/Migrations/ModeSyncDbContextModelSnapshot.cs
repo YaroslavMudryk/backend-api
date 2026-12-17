@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0033_AdminAlerts";
+    public override string LastMigrationId => "0034_AdminImpersonations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -84,6 +84,58 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_admin_audit_logs_target_user_id_created_at");
 
                 b.ToTable("admin_audit_logs");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Admin.AdminImpersonation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AdminId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("admin_id");
+
+                b.Property<DateTimeOffset?>("EndedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("ended_at");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("reason");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
+
+                b.Property<Guid>("TargetUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("target_user_id");
+
+                b.PrimitiveCollection<List<string>>("ViewedSections")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("viewed_sections");
+
+                b.HasKey("Id")
+                    .HasName("pk_admin_impersonations");
+
+                b.HasIndex("AdminId")
+                    .HasDatabaseName("ix_admin_impersonations_admin_id");
+
+                b.HasIndex("StartedAt")
+                    .HasDatabaseName("ix_admin_impersonations_started_at");
+
+                b.HasIndex("TargetUserId", "StartedAt")
+                    .HasDatabaseName("ix_admin_impersonations_target_user_id_started_at");
+
+                b.ToTable("admin_impersonations");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Alerts.AirAlertEvent", b =>
@@ -6443,6 +6495,23 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("TargetUserId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_admin_audit_logs_users_target_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Admin.AdminImpersonation", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("AdminId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_admin_impersonations_users_admin_id");
+
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("TargetUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_admin_impersonations_users_target_user_id");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Announcements.Announcement", b =>
