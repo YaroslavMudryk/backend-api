@@ -43,6 +43,7 @@ public static class DependencyInjection
             Schedule<TaskRecurrenceJob>(q, "0 0/5 * * * ?");
             Schedule<PowerScheduleSyncJob>(q, "0 2/5 * * * ?");
             Schedule<PowerStateTickJob>(q, "0 * * * * ?");
+            Schedule<PowerOffSoonJob>(q, "0 0/5 * * * ?");
             Schedule<CustomPowerSourceSyncJob>(q, "0 1/5 * * * ?");
             Schedule<AirAlertSyncJob>(q, "0 * * * * ?");
             Schedule<FxRatesSyncJob>(q, "0 3/15 * * * ?");

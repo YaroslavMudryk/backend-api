@@ -117,6 +117,24 @@ public static class PowerSchedule
         return half < day.KnownMask.Length && day.KnownMask[half] ? PowerState.On : PowerState.Unknown;
     }
 
+    /// <summary>
+    /// Найближча зміна світла за графіком після хвилини <paramref name="minute"/> сьогодні (до кінця завтра):
+    /// хвилини від початку сьогоднішнього дня (можуть бути ≥ 1440 — це завтра) і новий стан. <c>null</c> — невідомо.
+    /// </summary>
+    public static (int Minute, PowerState State)? NextChange(PowerScheduleDay? today, PowerScheduleDay? tomorrow, PowerState current, int minute)
+    {
+        for (var m = minute + 1; m < 2 * 1440 && today is not null; m++)
+        {
+            var state = StateAt(m < 1440 ? today : tomorrow, m % 1440);
+            if (state != PowerState.Unknown && state != current)
+            {
+                return (m, state);
+            }
+        }
+
+        return null;
+    }
+
     private static IEnumerable<OutageInterval> Sorted(IEnumerable<OutageInterval> intervals) =>
         intervals.OrderBy(i => i.Start).ThenBy(i => i.End).ThenBy(i => i.Kind);
 }

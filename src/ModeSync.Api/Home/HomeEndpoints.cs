@@ -194,15 +194,10 @@ public static class HomeEndpoints
             var local = TimeZoneInfo.ConvertTime(now, zone);
             var start = local.Hour * 60 + local.Minute;
             var (nextAt, nextState) = ((DateTimeOffset?)null, (PowerState?)null);
-            var current = l.CurrentPowerState;
-            for (var minute = start + 1; minute < 2 * 1440 && nextAt is null && todayDay is not null; minute++)
+            if (PowerSchedule.NextChange(todayDay, tomorrowDay, l.CurrentPowerState, start) is var (minute, state))
             {
-                var state = PowerSchedule.StateAt(minute < 1440 ? todayDay : tomorrowDay, minute % 1440);
-                if (state != PowerState.Unknown && state != current)
-                {
-                    var date = minute < 1440 ? today : today.AddDays(1);
-                    (nextAt, nextState) = (LocalTime.ToUtc(date, TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(minute % 1440)), zone), state);
-                }
+                nextAt = LocalTime.ToUtc(today.AddDays(minute / 1440), TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(minute % 1440)), zone);
+                nextState = state;
             }
 
             result[l.Id] = new(todayDay, tomorrowDay, nextAt, nextState);

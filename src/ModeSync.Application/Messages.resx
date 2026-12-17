@@ -291,6 +291,12 @@
   <data name="notify.pause_summary" xml:space="preserve">
     <value>Поки ви були на паузі: {0} сповіщень</value>
   </data>
+  <data name="notify.power_off_soon" xml:space="preserve">
+    <value>Світло вимкнуть о {0}</value>
+  </data>
+  <data name="notify.fx_changed" xml:space="preserve">
+    <value>{0}: {1} % за добу, тепер {2} ₴</value>
+  </data>
   <data name="notify.alert_started" xml:space="preserve">
     <value>Повітряна тривога</value>
   </data>

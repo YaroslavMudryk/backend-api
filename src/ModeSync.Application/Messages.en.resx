@@ -291,6 +291,12 @@
   <data name="notify.pause_summary" xml:space="preserve">
     <value>While you were paused: {0} notifications</value>
   </data>
+  <data name="notify.power_off_soon" xml:space="preserve">
+    <value>Power goes off at {0}</value>
+  </data>
+  <data name="notify.fx_changed" xml:space="preserve">
+    <value>{0}: {1}% in a day, now {2} UAH</value>
+  </data>
   <data name="notify.alert_started" xml:space="preserve">
     <value>Air raid alert</value>
   </data>

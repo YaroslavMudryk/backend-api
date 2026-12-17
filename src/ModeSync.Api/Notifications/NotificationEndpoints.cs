@@ -19,7 +19,9 @@ public sealed record UnreadCount(int Total, IReadOnlyDictionary<NotificationGrou
 
 /// <param name="SetByAdmin">Встановив адміністратор: клієнт показує «встановлено адміністратором».</param>
 /// <param name="Locked">Адмін заблокував зміну: користувач бачить, але не змінює.</param>
-public sealed record TypeState(string Key, IReadOnlyList<string> Channels, DeliveryMode Delivery, NotificationPolicy Policy, bool Locked, bool Enabled, bool SetByAdmin = false);
+/// <param name="Threshold">Лише для типів з порогом: <c>power.off_soon</c> — хвилин до відключення, <c>fx.changed</c> — відсоток зміни курсу.</param>
+public sealed record TypeState(
+    string Key, IReadOnlyList<string> Channels, DeliveryMode Delivery, NotificationPolicy Policy, bool Locked, bool Enabled, bool SetByAdmin = false, decimal? Threshold = null);
 
 /// <param name="State"><c>ON</c>, <c>OFF</c> або <c>PARTIAL</c> — увімкнені не всі типи групи.</param>
 public sealed record GroupState(NotificationGroup Group, string State, IReadOnlyList<TypeState> Types);
@@ -33,9 +35,10 @@ public sealed record NotificationSettingsRequest(
     string? QuietHoursStart = null, string? QuietHoursEnd = null, string? DailyDigestTime = null, bool? PauseAllowAlerts = null, Guid? DefaultPresetId = null);
 
 /// <summary>Налаштування для типу або групи, загальне або для локації. Порожній <c>channels</c> вимикає.</summary>
+/// <param name="Threshold">Поріг типу (<c>power.off_soon</c>: 5–240 хв, <c>fx.changed</c>: 0.1–20 %); лише разом із <c>type_key</c>.</param>
 public sealed record PreferenceRequest(
     string? TypeKey = null, NotificationGroup? Group = null, Guid? LocationId = null, IReadOnlyList<string>? Channels = null, DeliveryMode? Delivery = null,
-    DateTimeOffset? MutedUntil = null);
+    DateTimeOffset? MutedUntil = null, decimal? Threshold = null);
 
 public enum PauseMode
 {
@@ -312,6 +315,12 @@ public static partial class NotificationEndpoints
             await LocationAccess.RequireAsync(db, me, location, Domain.Locations.LocationRole.Viewer, ct);
         }
 
+        if (r.Threshold is { } threshold
+            && (r.TypeKey is null || !NotificationThresholds.Types.TryGetValue(r.TypeKey, out var range) || threshold < range.Min || threshold > range.Max))
+        {
+            throw LocationAccess.Invalid("threshold", "out_of_range");
+        }
+
         var group = r.TypeKey is null ? r.Group : null;
         var pref = await db.NotificationPreferences.SingleOrDefaultAsync(p => p.UserId == userId && p.LocationId == r.LocationId && p.TypeKey == r.TypeKey && p.Group == group, ct);
         if (pref?.LockedByAdmin == true)
@@ -328,6 +337,7 @@ public static partial class NotificationEndpoints
         pref.Channels = r.Channels is null ? pref.Channels : Channels(r.Channels);
         pref.Delivery = r.Delivery ?? pref.Delivery;
         pref.MutedUntil = r.MutedUntil ?? pref.MutedUntil;
+        pref.Threshold = r.Threshold ?? pref.Threshold;
         pref.UpdatedAt = time.GetUtcNow();
         var s = (await Notifier.SettingsAsync(db, [userId], ct))[userId];
         s.PresetModified = s.AppliedPresetId is not null;
@@ -526,7 +536,8 @@ public static partial class NotificationEndpoints
         {
             var states = g.Select(t => new TypeState(
                 t.Key, [.. NotificationChannels.All.Where(c => Notifier.Resolve(prefs, t, c, []).Enabled)], Notifier.Resolve(prefs, t, NotificationChannels.Push, []).Delivery,
-                t.Policy, prefs.Any(p => p.TypeKey == t.Key && p.LockedByAdmin), enabled(t), prefs.Any(p => p.TypeKey == t.Key && p.SetByAdmin))).ToList();
+                t.Policy, prefs.Any(p => p.TypeKey == t.Key && p.LockedByAdmin), enabled(t), prefs.Any(p => p.TypeKey == t.Key && p.SetByAdmin),
+                NotificationThresholds.Types.ContainsKey(t.Key) ? NotificationThresholds.For(prefs, t.Key) : null)).ToList();
             var on = states.Count(s => s.Enabled);
             return new GroupState(g.Key, on == states.Count ? "ON" : on == 0 ? "OFF" : "PARTIAL", states);
         })];

@@ -102,6 +102,9 @@ public class NotificationPreference
 
     public DateTimeOffset? MutedUntil { get; set; }
 
+    /// <summary>Поріг типу (див. <see cref="NotificationThresholds"/>): хвилини до відключення або відсоток зміни курсу.</summary>
+    public decimal? Threshold { get; set; }
+
     /// <summary>Встановив адміністратор.</summary>
     public bool SetByAdmin { get; set; }
 
@@ -305,5 +308,29 @@ public static class NotificationRules
         var date = LocalTime.DateOf(after, zone);
         var at = LocalTime.ToUtc(date, time, zone);
         return at > after ? at : LocalTime.ToUtc(date.AddDays(1), time, zone);
+    }
+}
+
+/// <summary>Пороги сповіщень: «за скільки хвилин до відключення» і «на скільки відсотків змінився курс».</summary>
+public static class NotificationThresholds
+{
+    public const string PowerOffSoon = "power.off_soon";
+
+    public const string FxChanged = "fx.changed";
+
+    /// <summary>Типи з порогом: значення за замовчуванням і межі.</summary>
+    public static readonly IReadOnlyDictionary<string, (decimal Default, decimal Min, decimal Max)> Types = new Dictionary<string, (decimal, decimal, decimal)>
+    {
+        [PowerOffSoon] = (30, 5, 240),
+        [FxChanged] = (1, 0.1m, 20),
+    };
+
+    /// <summary>Поріг людини: спершу для локації, далі загальний, далі за замовчуванням.</summary>
+    public static decimal For(IEnumerable<NotificationPreference> prefs, string typeKey, Guid? locationId = null)
+    {
+        var mine = prefs.Where(p => p.TypeKey == typeKey && p.Threshold is not null).ToList();
+        return (locationId is null ? null : mine.FirstOrDefault(p => p.LocationId == locationId)?.Threshold)
+            ?? mine.FirstOrDefault(p => p.LocationId is null)?.Threshold
+            ?? Types[typeKey].Default;
     }
 }
