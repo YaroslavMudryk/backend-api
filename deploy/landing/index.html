@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ModeSync — справи, світло й тривоги родини в одному місці</title>
+    <meta name="description" content="Спільні справи, покупки, гроші, календар, відключення світла й повітряні тривоги для родини та друзів. Працює офлайн." />
+    <link rel="stylesheet" href="/site.css" />
+  </head>
+  <body>
+    <header class="wrap top">
+      <strong class="logo">ModeSync</strong>
+      <nav><a href="/privacy">Конфіденційність</a></nav>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <h1>Справи, світло й тривоги родини — в одному місці</h1>
+        <p class="lead">
+          Квартира, дача, батьки: кожна локація зі своїми справами, покупками й графіком відключень. Хто що зробив, що купити, коли зникне світло —
+          видно всім, навіть без мережі.
+        </p>
+        <p class="actions">
+          <a class="button" id="open-web" href="#">Відкрити у браузері</a>
+          <span class="soon">Android і iOS — незабаром</span>
+        </p>
+      </section>
+
+      <section class="grid">
+        <article>
+          <h2>Справи по черзі</h2>
+          <p>Разові й повторювані, з кімнатами й підпунктами. Хто наступний — вирішить черга або «циганський барабан».</p>
+        </article>
+        <article>
+          <h2>Світло й тривоги</h2>
+          <p>Графік відключень для вашої черги, «світло зникне за 30 хв», повітряна тривога для регіону — гучно, навіть у тихому режимі.</p>
+        </article>
+        <article>
+          <h2>Покупки й гроші</h2>
+          <p>Спільні списки, витрати з розподілом між учасниками, борги з нагадуваннями, курси НБУ й банків.</p>
+        </article>
+        <article>
+          <h2>Календар і оголошення</h2>
+          <p>Події локації, голосування, важливі оголошення з позначкою «прочитали». Синхронізація з Google Calendar — за бажанням.</p>
+        </article>
+        <article>
+          <h2>Офлайн</h2>
+          <p>Відмітити справу чи покупку можна без мережі: зміни підуть самі, щойно зв'язок повернеться.</p>
+        </article>
+        <article>
+          <h2>Ваші дані — ваші</h2>
+          <p>Експорт у JSON / CSV, видалення акаунта будь-коли, власний сервер без реклами. Деталі — у <a href="/privacy">політиці</a>.</p>
+        </article>
+      </section>
+    </main>
+
+    <footer class="wrap foot">
+      <p>
+        Джерела даних:
+        <a href="https://alerts.energy">Alerts Energy</a> (графіки відключень) ·
+        <a href="https://alerts.in.ua">alerts.in.ua</a> (повітряні тривоги) ·
+        <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0) ·
+        <a href="https://db-ip.com">IP Geolocation by DB-IP</a> (CC BY 4.0) · курси НБУ, ПриватБанку й monobank.
+      </p>
+      <p>ModeSync — некомерційний проєкт. <a href="/privacy">Політика конфіденційності</a></p>
+    </footer>
+
+    <script>
+      document.getElementById('open-web').href = 'https://web.' + location.host
+    </script>
+  </body>
+</html>

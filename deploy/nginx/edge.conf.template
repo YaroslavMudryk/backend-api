@@ -1,5 +1,6 @@
 # Край сервера за Cloudflare: HTTPS (Origin Certificate, режим Full strict), справжній IP з CF-Connecting-IP,
-# 300 запитів на хвилину з IP (резерв до правила Cloudflare). ${DOMAIN} — веб і /api, api.${DOMAIN} — API для мобільного.
+# 300 запитів на хвилину з IP (резерв до правила Cloudflare).
+# ${DOMAIN} — лендинг і політика конфіденційності, web.${DOMAIN} — веб-застосунок і /api, api.${DOMAIN} — API для мобільного.
 
 include /etc/nginx/cloudflare.conf;
 real_ip_header CF-Connecting-IP;
@@ -28,6 +29,21 @@ server {
     listen 443 ssl;
     http2 on;
     server_name ${DOMAIN};
+    ssl_certificate     /etc/nginx/certs/origin.pem;
+    ssl_certificate_key /etc/nginx/certs/origin.key;
+    access_log /var/log/modesync/access.log monitor;
+    limit_req zone=per_ip burst=100 nodelay;
+    root /usr/share/nginx/landing;
+
+    location / {
+        try_files $uri $uri.html $uri/ =404;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name web.${DOMAIN};
     ssl_certificate     /etc/nginx/certs/origin.pem;
     ssl_certificate_key /etc/nginx/certs/origin.key;
     access_log /var/log/modesync/access.log monitor;

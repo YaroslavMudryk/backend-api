@@ -87,6 +87,7 @@ services:
     volumes:
       - ./nginx/edge.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./nginx/cloudflare.conf:/etc/nginx/cloudflare.conf:ro
+      - ./landing:/usr/share/nginx/landing:ro
       - ./certs:/etc/nginx/certs:ro
       - ./logs:/var/log/modesync
     depends_on: [api, web]

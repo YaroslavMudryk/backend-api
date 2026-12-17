@@ -4,7 +4,8 @@
 
 ```
 Cloudflare (DNS, HTTPS, 300 запитів/хв з IP)
-   └─ сервер :443 nginx (edge) ── modesync.app        → web (статика) і /api → api
+   └─ сервер :443 nginx (edge) ── modesync.app        → лендинг і політика (landing/)
+                               ├─ web.modesync.app    → web (статика) і /api → api
                                └─ api.modesync.app    → api (мобільний застосунок)
       api ── postgres, redis (лише внутрішня мережа Docker)
 ```
@@ -14,6 +15,7 @@ Cloudflare (DNS, HTTPS, 300 запитів/хв з IP)
 | `docker-compose.yml` | сервіси продакшну; версія образів — з `release.env`, який пише `deploy.sh` |
 | `.env.example` | усі секрети й налаштування; на сервері — `.env` (не в git) |
 | `nginx/` | HTTPS, справжній IP клієнта з Cloudflare, ліміт 300/хв, SSE без буферизації |
+| `landing/` | лендинг, політика конфіденційності, атрибуції джерел даних |
 | `deploy.sh` | розгорнути версію: копія БД → нові образи → перевірка `/health/ready` → автовідкат, якщо не піднялось |
 | `rollback.sh` | повернути попередню версію |
 | `backup.sh`, `restore-check.sh`, `restore.sh` | копія БД, перевірка відновлення на тимчасовому PostgreSQL, відновлення робочої БД |
@@ -41,7 +43,7 @@ cp .env.example .env && chmod 600 .env
 ## 3. Cloudflare і HTTPS
 
 1. Додай домен у Cloudflare, переведи NS.
-2. DNS: записи `A` для `@` і `api` на IP сервера, обидва з помаранчевою хмаркою (Proxied).
+2. DNS: записи `A` для `@`, `web` і `api` на IP сервера, обидва з помаранчевою хмаркою (Proxied).
 3. SSL/TLS → Overview: режим **Full (strict)**. Edge Certificates: Always Use HTTPS, мінімум TLS 1.2.
 4. SSL/TLS → Origin Server → Create Certificate (для `домен` і `*.домен`, 15 років). Збережи сертифікат як `certs/origin.pem`, ключ як `certs/origin.key` (`chmod 600 certs/origin.key`).
 5. Security → WAF → Rate limiting rules: «Requests from the same IP», 300 запитів за 1 хвилину, дія Block на 1 хвилину. nginx тримає той самий ліміт як запасний (відповідь 429).
@@ -88,8 +90,19 @@ crontab -e   # встав рядки з crontab.example, підстав свій
 
 Повний стек з цього каталогу піднято в Docker на Windows (самопідписаний сертифікат, `DOMAIN=localhost`):
 
-- веб, `/api/health` і `api.localhost/health/ready` відповідають по HTTPS, HTTP переадресовується на HTTPS;
+- лендинг, веб, `/api/health` і `api.localhost/health/ready` відповідають по HTTPS, HTTP переадресовується на HTTPS;
 - `backup.sh` → `restore-check.sh`: копія відновилась у тимчасовий PostgreSQL, остання міграція на місці;
 - `deploy.sh 1.0.1` за 9 с, `rollback.sh` за 8 с;
 - зламаний реліз (контейнер не стартує) — `deploy.sh` за 2 хв визнав невдачу, надіслав алерт і сам відкотився;
 - `monitor.sh`: алерт при зупиненому API, при 25 відповідях 502 і «відновлено» після старту.
+
+## 8. Чек-лист перед релізом
+
+- [ ] CI зелений у всіх трьох репозиторіях; теги `vX.Y.Z` поставлено в backend-api і frontend-ui, образи зібрано (Actions → Release).
+- [ ] Нові міграції сумісні з попередньою версією (лише додають); `openapi.json` оновлено.
+- [ ] Свіжа резервна копія є (`ls -t backups | head`), останній `restore-check.sh` у `logs/backup.log` — успішний.
+- [ ] Моніторинг працює: `crontab -l`, зовнішній uptime-монітор зелений, тестовий алерт доходить.
+- [ ] `./deploy.sh X.Y.Z` → `logs/deploy.log` «ok»; при проблемі — `./rollback.sh`.
+- [ ] Вхід через Google у вебі, на Android і (якщо опубліковано) на iOS; push і тривога доходять на телефон.
+- [ ] Політика конфіденційності (`landing/privacy.html`) відповідає тому, що робить реліз; дата й адреса для звернень заповнені.
+- [ ] Нотатки до релізу — у `CHANGELOG.md` кожного репозиторію.
