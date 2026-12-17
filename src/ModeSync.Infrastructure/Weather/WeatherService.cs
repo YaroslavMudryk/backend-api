@@ -27,7 +27,7 @@ public sealed class WeatherService(HttpClient http, IConnectionMultiplexer redis
 
     private const string Query =
         "&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,wind_speed_10m,precipitation" +
-        "&hourly=temperature_2m,weather_code,precipitation_probability&forecast_hours=24" +
+        "&hourly=temperature_2m,weather_code,precipitation_probability,wind_gusts_10m&forecast_hours=24" +
         "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto";
 
     public async Task<WeatherResult?> GetAsync(double lat, double lng, CancellationToken ct)

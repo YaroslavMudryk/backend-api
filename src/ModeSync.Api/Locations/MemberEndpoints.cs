@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Application;
 using ModeSync.Domain.Locations;
+using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Api.Locations;
@@ -41,7 +42,7 @@ public static class MemberEndpoints
     }
 
     /// <summary>Лише власник; роль <c>OWNER</c> видається тільки передачею власності.</summary>
-    private static async Task<MemberResponse> ChangeRole(Guid locationId, Guid userId, RoleRequest request, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    private static async Task<MemberResponse> ChangeRole(Guid locationId, Guid userId, RoleRequest request, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
     {
         await LocationAccess.RequireAsync(db, me, locationId, LocationRole.Owner, ct);
         if (request.Role is not { } role || role == LocationRole.Owner)
@@ -55,8 +56,15 @@ public static class MemberEndpoints
             throw new AppException(ErrorKind.Conflict, "owner_must_transfer");
         }
 
+        var changed = member.Role != role;
         member.Role = role;
         await db.SaveChangesAsync(ct);
+        if (changed)
+        {
+            var location = await db.Locations.Where(l => l.Id == locationId).Select(l => l.Name).SingleAsync(ct);
+            await ModuleNotifications.SendAsync(db, new NotificationDraft("sharing.role_changed", "@notify.sharing_role_changed", $"@notify.role_{role.ToString().ToLowerInvariant()}", "location", locationId,
+                Args: [location]), [userId], locationId, me.UserId, time.GetUtcNow(), ct);
+        }
         return (await List(locationId, db, me, ct)).Single(m => m.UserId == userId);
     }
 

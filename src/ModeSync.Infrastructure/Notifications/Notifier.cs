@@ -9,10 +9,11 @@ namespace ModeSync.Infrastructure.Notifications;
 /// <param name="Title">Текст або <c>@ключ</c> перекладу.</param>
 /// <param name="DedupKey">Подія-джерело: те саме для того самого користувача протягом 60 с — одне сповіщення.</param>
 /// <param name="Args">Аргументи для <c>@ключа</c> заголовка й тексту (<c>{0}</c>, <c>{1}</c>…).</param>
+/// <param name="Once">З тим самим <c>DedupKey</c> — лише раз назавжди (прострочення, поріг бюджету, погода на добу).</param>
 /// <param name="ListLocations">Додати до заголовка назви локацій користувача («Тривога: Квартира, Батьки»).</param>
 public sealed record NotificationDraft(
     string TypeKey, string Title, string? Body = null, string? TargetType = null, Guid? TargetId = null, string? DedupKey = null,
-    bool ForceInQuietHours = false, bool ListLocations = false, object[]? Args = null);
+    bool ForceInQuietHours = false, bool ListLocations = false, object[]? Args = null, bool Once = false);
 
 public readonly record struct Recipient(Guid UserId, Guid? LocationId = null);
 
@@ -36,7 +37,7 @@ public static class Notifier
         }
 
         var userIds = byUser.Keys.ToList();
-        var since = now - DedupWindow;
+        var since = draft.Once ? DateTimeOffset.MinValue : now - DedupWindow;
         var recent = draft.DedupKey is { } key
             ? (await db.Notifications.Where(n => userIds.Contains(n.UserId) && n.GroupKey == key && n.CreatedAt > since).Select(n => n.UserId).ToListAsync(ct)).ToHashSet()
             : [];

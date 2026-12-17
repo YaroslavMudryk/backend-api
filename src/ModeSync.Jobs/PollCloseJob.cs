@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Domain.Announcements;
+using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Jobs;
@@ -18,6 +19,11 @@ public sealed class PollCloseJob(ModeSyncDbContext db, TimeProvider time) : Trac
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        foreach (var poll in due)
+        {
+            await SocialNotifications.PollResultAsync(db, poll, null, now, cancellationToken);
+        }
+
         run.Metric("polls_closed", due.Count);
         run.Summary = $"{due.Count} polls closed";
     }

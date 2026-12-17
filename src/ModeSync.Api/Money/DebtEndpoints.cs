@@ -189,6 +189,7 @@ public static class DebtEndpoints
         debt.Events.Add(new DebtEvent { DebtId = debt.Id, Kind = DebtEventKind.Created, Amount = amount, UserId = userId, At = now });
         db.Debts.Add(debt);
         await db.SaveChangesAsync(ct);
+        await ExpenseEndpoints.DebtsCreatedAsync(db, [debt], userId, now, ct);
         return Results.Created($"/debts/{debt.Id}", await ResponseAsync(db, debt.Id, userId, ct));
     }
 
@@ -228,6 +229,11 @@ public static class DebtEndpoints
         debt.Events.Add(new DebtEvent { DebtId = debt.Id, Kind = kind, UserId = userId, At = now });
         debt.Recalculate(now);
         await db.SaveChangesAsync(ct);
+        if (kind == DebtEventKind.Settled && debt.Status == DebtStatus.Settled)
+        {
+            var (creditor, debtor) = await PartiesAsync(db, debt, ct);
+            await ExpenseEndpoints.DebtAsync(db, debt, "debt.repaid", userId == creditor ? debtor : creditor, userId, now, ct);
+        }
         return await ResponseAsync(db, id, userId, ct);
     }
 
@@ -254,6 +260,14 @@ public static class DebtEndpoints
         AddPayment(debt, amount, userId, confirmation, request.Note is null ? null : LocationAccess.Optional(request.Note, 300, "note"), request.PaidAt ?? now);
         debt.Recalculate(now);
         await db.SaveChangesAsync(ct);
+        if (confirmation == PaymentConfirmation.Pending)
+        {
+            await ExpenseEndpoints.DebtAsync(db, debt, "debt.payment_pending", creditor, userId, now, ct);
+        }
+        else if (debt.Status == DebtStatus.Settled)
+        {
+            await ExpenseEndpoints.DebtAsync(db, debt, "debt.repaid", userId == creditor ? debtor : creditor, userId, now, ct);
+        }
         return await ResponseAsync(db, id, userId, ct);
     }
 
@@ -281,6 +295,10 @@ public static class DebtEndpoints
         debt.Events.Add(new DebtEvent { DebtId = debt.Id, Kind = confirm ? DebtEventKind.Confirmed : DebtEventKind.Disputed, Amount = payment.Amount, UserId = userId, At = now });
         debt.Recalculate(now);
         await db.SaveChangesAsync(ct);
+        if (debt.Status == DebtStatus.Settled)
+        {
+            await ExpenseEndpoints.DebtAsync(db, debt, "debt.repaid", (await PartiesAsync(db, debt, ct)).Debtor, userId, now, ct);
+        }
         return await ResponseAsync(db, debtId, userId, ct);
     }
 
@@ -368,7 +386,7 @@ public static class DebtEndpoints
     }
 
     /// <summary>Кредитор і боржник як користувачі; незареєстрована сторона — <c>null</c>.</summary>
-    private static async Task<(Guid? Creditor, Guid? Debtor)> PartiesAsync(ModeSyncDbContext db, Debt debt, CancellationToken ct)
+    internal static async Task<(Guid? Creditor, Guid? Debtor)> PartiesAsync(ModeSyncDbContext db, Debt debt, CancellationToken ct)
     {
         var other = await db.Contacts.Where(c => c.Id == debt.ContactId).Select(c => c.LinkedUserId).SingleAsync(ct);
         return debt.Direction == DebtDirection.OwesMe ? (debt.UserId, other) : (other, debt.UserId);

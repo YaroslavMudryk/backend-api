@@ -41,6 +41,7 @@ public static class DependencyInjection
             Schedule<GeoIpUpdateJob>(q, "0 0 4 * * ?");
             Schedule<UnblockAccountsJob>(q, "0 0/5 * * * ?");
             Schedule<TaskRecurrenceJob>(q, "0 0/5 * * * ?");
+            Schedule<TaskOverdueJob>(q, "0 1/5 * * * ?");
             Schedule<PowerScheduleSyncJob>(q, "0 2/5 * * * ?");
             Schedule<PowerStateTickJob>(q, "0 * * * * ?");
             Schedule<PowerOffSoonJob>(q, "0 0/5 * * * ?");
@@ -49,6 +50,7 @@ public static class DependencyInjection
             Schedule<FxRatesSyncJob>(q, "0 3/15 * * * ?");
             Schedule<SyncCleanupJob>(q, "0 40 3 * * ?");
             Schedule<PollCloseJob>(q, "0 * * * * ?");
+            Schedule<WeatherDangerJob>(q, "0 10 * * * ?");
             Schedule<ReminderDispatchJob>(q, "0 * * * * ?");
             Schedule<NotificationDigestJob>(q, "30 * * * * ?");
             Schedule<DeliverySendJob>(q, "0/10 * * * * ?");

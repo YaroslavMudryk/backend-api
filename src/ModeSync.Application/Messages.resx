@@ -462,4 +462,100 @@
   <data name="email.intro.sharing.ownership_received" xml:space="preserve">
     <value>Зміна власника локації в ModeSync</value>
   </data>
+  <data name="notify.task_assigned" xml:space="preserve">
+    <value>Вам доручили: {0}</value>
+  </data>
+  <data name="notify.task_my_turn" xml:space="preserve">
+    <value>Ваша черга: {0}</value>
+  </data>
+  <data name="notify.task_completed_by_other" xml:space="preserve">
+    <value>Виконано: {0}</value>
+  </data>
+  <data name="notify.task_overdue" xml:space="preserve">
+    <value>Прострочено: {0}</value>
+  </data>
+  <data name="notify.event_changed" xml:space="preserve">
+    <value>Подію змінено: {0}</value>
+  </data>
+  <data name="notify.event_cancelled" xml:space="preserve">
+    <value>Подію скасовано: {0}</value>
+  </data>
+  <data name="notify.debt_created" xml:space="preserve">
+    <value>Новий борг: {0} {1}</value>
+  </data>
+  <data name="notify.debt_payment_pending" xml:space="preserve">
+    <value>Підтвердіть погашення: {0} {1}</value>
+  </data>
+  <data name="notify.debt_repaid" xml:space="preserve">
+    <value>Борг погашено: {0} {1}</value>
+  </data>
+  <data name="notify.budget_exceeded" xml:space="preserve">
+    <value>Бюджет «{0}»: {1} %</value>
+  </data>
+  <data name="notify.shopping_assigned" xml:space="preserve">
+    <value>Вас призначили на список «{0}»</value>
+  </data>
+  <data name="notify.shopping_item_bought" xml:space="preserve">
+    <value>Куплено: {0} («{1}»)</value>
+  </data>
+  <data name="notify.poll_created" xml:space="preserve">
+    <value>Нове голосування: {0}</value>
+  </data>
+  <data name="notify.poll_result" xml:space="preserve">
+    <value>Голосування завершено: {0}</value>
+  </data>
+  <data name="notify.comment_created" xml:space="preserve">
+    <value>Новий коментар від {0}</value>
+  </data>
+  <data name="notify.power_on" xml:space="preserve">
+    <value>{0}: світло з’явилося</value>
+  </data>
+  <data name="notify.power_off" xml:space="preserve">
+    <value>{0}: світло зникло</value>
+  </data>
+  <data name="notify.power_schedule_today" xml:space="preserve">
+    <value>{0}: графік відключень на сьогодні змінився</value>
+  </data>
+  <data name="notify.power_schedule_tomorrow" xml:space="preserve">
+    <value>{0}: графік відключень на завтра змінився</value>
+  </data>
+  <data name="notify.weather_danger" xml:space="preserve">
+    <value>Небезпечна погода: {0}</value>
+  </data>
+  <data name="notify.weather_thunderstorm" xml:space="preserve">
+    <value>Гроза в найближчі 24 год</value>
+  </data>
+  <data name="notify.weather_ice" xml:space="preserve">
+    <value>Ожеледь у найближчі 24 год</value>
+  </data>
+  <data name="notify.weather_snow" xml:space="preserve">
+    <value>Сильний снігопад у найближчі 24 год</value>
+  </data>
+  <data name="notify.weather_rain" xml:space="preserve">
+    <value>Сильна злива в найближчі 24 год</value>
+  </data>
+  <data name="notify.weather_wind" xml:space="preserve">
+    <value>Пориви вітру від 20 м/с у найближчі 24 год</value>
+  </data>
+  <data name="notify.sharing_invited" xml:space="preserve">
+    <value>Запрошення в локацію «{0}»</value>
+  </data>
+  <data name="notify.sharing_member_joined" xml:space="preserve">
+    <value>Новий учасник у «{1}»: {0}</value>
+  </data>
+  <data name="notify.sharing_role_changed" xml:space="preserve">
+    <value>Вашу роль у «{0}» змінено</value>
+  </data>
+  <data name="notify.role_viewer" xml:space="preserve">
+    <value>Тепер ви глядач</value>
+  </data>
+  <data name="notify.role_member" xml:space="preserve">
+    <value>Тепер ви учасник</value>
+  </data>
+  <data name="notify.role_editor" xml:space="preserve">
+    <value>Тепер ви редактор</value>
+  </data>
+  <data name="notify.role_owner" xml:space="preserve">
+    <value>Тепер ви власник</value>
+  </data>
 </root>

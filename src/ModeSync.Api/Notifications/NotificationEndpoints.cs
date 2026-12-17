@@ -28,11 +28,11 @@ public sealed record GroupState(NotificationGroup Group, string State, IReadOnly
 
 public sealed record NotificationSettingsResponse(
     string? QuietHoursStart, string? QuietHoursEnd, string DailyDigestTime, DateTimeOffset? PauseUntil, bool PauseAllowAlerts, Guid? DefaultPresetId,
-    Guid? AppliedPresetId, bool PresetModified, IReadOnlyList<GroupState> Groups);
+    Guid? AppliedPresetId, bool PresetModified, IReadOnlyList<GroupState> Groups, bool OnlyMine = false);
 
 /// <param name="QuietHoursStart"><c>HH:mm</c>; порожній рядок вимикає тихі години.</param>
 public sealed record NotificationSettingsRequest(
-    string? QuietHoursStart = null, string? QuietHoursEnd = null, string? DailyDigestTime = null, bool? PauseAllowAlerts = null, Guid? DefaultPresetId = null);
+    string? QuietHoursStart = null, string? QuietHoursEnd = null, string? DailyDigestTime = null, bool? PauseAllowAlerts = null, Guid? DefaultPresetId = null, bool? OnlyMine = null);
 
 /// <summary>Налаштування для типу або групи, загальне або для локації. Порожній <c>channels</c> вимикає.</summary>
 /// <param name="Threshold">Поріг типу (<c>power.off_soon</c>: 5–240 хв, <c>fx.changed</c>: 0.1–20 %); лише разом із <c>type_key</c>.</param>
@@ -273,7 +273,7 @@ public static partial class NotificationEndpoints
         var (types, prefs) = await MatrixAsync(db, userId, ct);
         static string? Hm(TimeOnly? t) => t?.ToString("HH:mm", CultureInfo.InvariantCulture);
         return new(Hm(s.QuietHoursStart), Hm(s.QuietHoursEnd), Hm(s.DailyDigestTime)!, s.PauseUntil, s.PauseAllowAlerts, s.DefaultPresetId, s.AppliedPresetId,
-            s.PresetModified, Groups(types, t => Enabled(prefs, t), prefs));
+            s.PresetModified, Groups(types, t => Enabled(prefs, t), prefs), s.OnlyMine);
     }
 
     private static async Task<NotificationSettingsResponse> UpdateSettings(NotificationSettingsRequest r, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
@@ -284,6 +284,7 @@ public static partial class NotificationEndpoints
         s.QuietHoursEnd = r.QuietHoursEnd is null ? s.QuietHoursEnd : Time(r.QuietHoursEnd, "quiet_hours_end");
         s.DailyDigestTime = r.DailyDigestTime is null ? s.DailyDigestTime : Time(r.DailyDigestTime, "daily_digest_time") ?? throw LocationAccess.Invalid("daily_digest_time", "required");
         s.PauseAllowAlerts = r.PauseAllowAlerts ?? s.PauseAllowAlerts;
+        s.OnlyMine = r.OnlyMine ?? s.OnlyMine;
         if (r.DefaultPresetId is { } preset)
         {
             s.DefaultPresetId = await PresetVisible(db, userId).AnyAsync(p => p.Id == preset, ct) ? preset : throw LocationAccess.Invalid("default_preset_id", "not_found");

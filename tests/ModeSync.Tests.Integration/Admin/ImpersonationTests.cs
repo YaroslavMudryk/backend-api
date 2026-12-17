@@ -70,7 +70,7 @@ public sealed partial class ImpersonationTests(Containers containers) : IDisposa
 
         var actions = await home.DbAsync(db => db.AdminAuditLogs.Where(a => a.TargetUserId == home.OwnerId).Select(a => a.Action).ToListAsync(Ct));
         Assert.Equal(["user.impersonation.end", "user.impersonation.start"], actions.Order());
-        Assert.False(await home.DbAsync(db => db.Notifications.AnyAsync(n => n.UserId == home.OwnerId, Ct)));
+        Assert.False(await home.DbAsync(db => db.Notifications.AnyAsync(n => n.UserId == home.OwnerId && n.TypeKey != "announcement.created", Ct)));
     }
 
     [Fact]

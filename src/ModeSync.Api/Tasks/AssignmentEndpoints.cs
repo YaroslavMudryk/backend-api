@@ -105,6 +105,7 @@ public static class Assignments
     private static async Task<TaskResponse> Assign(Guid id, AssignRequest request, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
     {
         var (task, member) = await TaskEndpoints.LoadAsync(db, me, id, LocationRole.Editor, write: true, ct);
+        var before = await EligibleAsync(db, task, ct);
         var mode = request.AssigneeMode ?? task.AssigneeMode;
         var order = request.AssigneeOrder
             ?? (request.RotateAssignees == true ? AssigneeOrder.Rotate : request.RotateAssignees == false && task.AssigneeOrder == AssigneeOrder.Rotate ? AssigneeOrder.Fixed : task.AssigneeOrder);
@@ -172,6 +173,7 @@ public static class Assignments
 
         TaskEndpoints.Log(db, task, me, TaskAction.Assigned, time);
         await db.SaveChangesAsync(ct);
+        await TaskNotifications.AssignedAsync(db, task, before, me.UserId, time.GetUtcNow(), ct);
         return TaskResponse.From(task, time.GetUtcNow());
     }
 
@@ -192,11 +194,12 @@ public static class Assignments
     /// <summary>«Готово»: підтверджує останнє крутіння.</summary>
     private static async Task<DrawResponse> Confirm(Guid id, Guid spinId, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
     {
-        await LoadForDrumAsync(db, me, id, ct);
+        var (task, _) = await LoadForDrumAsync(db, me, id, ct);
         var spin = await db.TaskDrawSpins.SingleOrDefaultAsync(s => s.Id == spinId && s.TaskId == id && s.Status == DrawStatus.Pending, ct)
             ?? throw new AppException(ErrorKind.NotFound, "draw_not_found");
         (spin.Status, spin.ConfirmedBy, spin.ConfirmedAt) = (DrawStatus.Confirmed, me.UserId, time.GetUtcNow());
         await db.SaveChangesAsync(ct);
+        await TaskNotifications.MyTurnAsync(db, task, me.UserId, time.GetUtcNow(), ct);
         return Response(spin);
     }
 

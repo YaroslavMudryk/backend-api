@@ -150,6 +150,7 @@ public static partial class ShoppingEndpoints
         await ApplyAsync(list, request, member, db, time, create: true, ct);
         db.ShoppingLists.Add(list);
         await db.SaveChangesAsync(ct);
+        await AssignedAsync(db, list, [], me.UserId.Value, time.GetUtcNow(), ct);
         return Results.Created($"/shopping-lists/{list.Id}", ShoppingListResponse.From(list, time.GetUtcNow(), withItems: true));
     }
 
@@ -160,8 +161,10 @@ public static partial class ShoppingEndpoints
     {
         var (list, member) = await LoadAsync(db, me, id, LocationRole.Viewer, ct);
         RequireListEditor(list, member, me);
+        var before = await ResponsibleAsync(db, list, ct);
         await ApplyAsync(list, request, member, db, time, create: false, ct);
         await db.SaveChangesAsync(ct);
+        await AssignedAsync(db, list, before, me.UserId!.Value, time.GetUtcNow(), ct);
         return ShoppingListResponse.From(list, time.GetUtcNow(), withItems: true);
     }
 
@@ -220,10 +223,16 @@ public static partial class ShoppingEndpoints
                 throw new AppException(ErrorKind.Forbidden, "location_role_required");
             }
 
+            var wasBought = item.IsBought;
             ApplyItem(item, request, create: false, me.UserId!.Value, time.GetUtcNow());
             try
             {
                 await db.SaveChangesAsync(ct);
+                if (!wasBought && item.IsBought)
+                {
+                    await BoughtAsync(db, item, me.UserId.Value, time.GetUtcNow(), ct);
+                }
+
                 return ShoppingItemResponse.From(item);
             }
             catch (DbUpdateConcurrencyException) when (attempt < 3)

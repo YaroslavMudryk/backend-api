@@ -3,6 +3,7 @@ using ModeSync.Api.Locations;
 using ModeSync.Application;
 using ModeSync.Domain.Announcements;
 using ModeSync.Domain.Locations;
+using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Api.Announcements;
@@ -70,6 +71,7 @@ public static class AnnouncementEndpoints
         Apply(announcement, request, create: true, time.GetUtcNow());
         db.Announcements.Add(announcement);
         await db.SaveChangesAsync(ct);
+        await SocialNotifications.AnnouncementAsync(db, announcement, time.GetUtcNow(), ct);
         var members = await db.LocationMembers.CountAsync(m => m.LocationId == id, ct);
         return Results.Created($"/announcements/{announcement.Id}", From(announcement, 0, members, false, time.GetUtcNow()));
     }
@@ -84,8 +86,14 @@ public static class AnnouncementEndpoints
             throw new AppException(ErrorKind.Forbidden, "location_role_required");
         }
 
+        var wasImportant = announcement.IsImportant;
         Apply(announcement, request, create: false, time.GetUtcNow());
         await db.SaveChangesAsync(ct);
+        if (!wasImportant && announcement.IsImportant)
+        {
+            await SocialNotifications.AnnouncementAsync(db, announcement, time.GetUtcNow(), ct);
+        }
+
         return await ResponseAsync(db, me, announcement, time, ct);
     }
 

@@ -10,6 +10,7 @@ using ModeSync.Domain.Calendar;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Money;
 using ModeSync.Domain.Tasks;
+using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Api.Calendar;
@@ -198,10 +199,11 @@ public static class CalendarEndpoints
         (await ResponsesAsync(db, me, [await LoadAsync(db, me, id, write: false, ct)], ct))[0];
 
     /// <summary>Зміна часу перераховує нагадування з відносним зсувом; <c>reminders</c> замінює мої нагадування про подію.</summary>
-    private static async Task<EventResponse> Update(Guid id, EventRequest request, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    private static async Task<EventResponse> Update(Guid id, EventRequest request, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
     {
         var userId = me.UserId!.Value;
         var e = await LoadAsync(db, me, id, write: request.Reminders is null || request with { Reminders = null } != new EventRequest(), ct);
+        var before = (e.Title, e.StartsAt, e.EndsAt, e.AllDay);
         if (request with { Reminders = null } != new EventRequest())
         {
             Apply(e, request, create: false);
@@ -214,14 +216,33 @@ public static class CalendarEndpoints
         }
 
         await db.SaveChangesAsync(ct);
+        if (before != (e.Title, e.StartsAt, e.EndsAt, e.AllDay))
+        {
+            await ChangedAsync(db, e, "@notify.event_changed", me, time, ct);
+        }
+
         return (await ResponsesAsync(db, me, [e], ct))[0];
     }
 
-    private static async Task<IResult> Delete(Guid id, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    private static async Task<IResult> Delete(Guid id, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
     {
-        db.Events.Remove(await LoadAsync(db, me, id, write: true, ct));
+        var e = await LoadAsync(db, me, id, write: true, ct);
+        db.Events.Remove(e);
         await db.SaveChangesAsync(ct);
+        await ChangedAsync(db, e, "@notify.event_cancelled", me, time, ct);
         return Results.NoContent();
+    }
+
+    /// <summary><c>event.changed</c> учасникам локації події (особисті події без локації не сповіщають).</summary>
+    private static async Task ChangedAsync(ModeSyncDbContext db, CalendarEvent e, string title, CurrentUser me, TimeProvider time, CancellationToken ct)
+    {
+        if (e.LocationId is not { } location)
+        {
+            return;
+        }
+
+        var draft = new NotificationDraft("event.changed", title, await ModuleNotifications.NameAsync(db, me.UserId, ct), "event", e.Id, $"event.changed:{e.Id}", Args: [e.Title]);
+        await ModuleNotifications.SendAsync(db, draft, await ModuleNotifications.MembersAsync(db, location, ct), location, me.UserId, time.GetUtcNow(), ct);
     }
 
     private static async Task<CalendarEvent> LoadAsync(ModeSyncDbContext db, CurrentUser me, Guid id, bool write, CancellationToken ct)

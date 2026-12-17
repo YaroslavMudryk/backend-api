@@ -73,6 +73,21 @@ public class ArchitectureTests
         Assert.Equal(Enumerable.Range(1, ids.Count), ids.Select(id => int.Parse(id[..4], CultureInfo.InvariantCulture)));
     }
 
+    [Fact]
+    public void Every_notification_type_has_a_sender()
+    {
+        var sources = Directory.GetFiles(Path.Combine(RepoRoot(), "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.EndsWith("NotificationCatalog.cs", StringComparison.Ordinal) && !f.Contains("Migrations"))
+            .Select(File.ReadAllText).ToList();
+        var constants = typeof(ModeSync.Domain.Notifications.NotificationCatalog).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(f => f.IsLiteral).ToDictionary(f => (string)f.GetRawConstantValue()!, f => f.Name);
+        var unsent = ModeSync.Domain.Notifications.NotificationCatalog.Types.Select(t => t.Key)
+            .Where(key => !sources.Any(s => s.Contains($"\"{key}\"")
+                || (constants.TryGetValue(key, out var name) && s.Contains($"NotificationCatalog.{name}"))))
+            .ToList();
+        Assert.Empty(unsent);
+    }
+
     internal static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

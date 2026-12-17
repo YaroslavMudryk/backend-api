@@ -101,7 +101,10 @@ public static partial class ExpenseEndpoints
         var expense = new Expense { UserId = me.UserId!.Value, Currency = "UAH", CategoryId = ExpenseCategoryDefaults.Other };
         await ApplyAsync(db, me, expense, request, create: true, time, ct);
         db.Expenses.Add(expense);
+        var debts = AddedDebts(db);
         await db.SaveChangesAsync(ct);
+        await DebtsCreatedAsync(db, debts, me.UserId!.Value, time.GetUtcNow(), ct);
+        await BudgetsAsync(db, me, time, ct);
         return expense;
     }
 
@@ -121,7 +124,10 @@ public static partial class ExpenseEndpoints
     {
         var expense = await LoadAsync(db, me, id, write: true, ct);
         await ApplyAsync(db, me, expense, request, create: false, time, ct);
+        var debts = AddedDebts(db);
         await db.SaveChangesAsync(ct);
+        await DebtsCreatedAsync(db, debts, me.UserId!.Value, time.GetUtcNow(), ct);
+        await BudgetsAsync(db, me, time, ct);
         return await ResponseAsync(db, expense, ct);
     }
 

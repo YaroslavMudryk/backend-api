@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0037_NotificationThresholds";
+    public override string LastMigrationId => "0038_OnlyMine";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3547,6 +3547,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("DefaultPresetId")
                     .HasColumnType("uuid")
                     .HasColumnName("default_preset_id");
+
+                b.Property<bool>("OnlyMine")
+                    .HasColumnType("boolean")
+                    .HasColumnName("only_mine");
 
                 b.Property<bool>("PauseAllowAlerts")
                     .HasColumnType("boolean")

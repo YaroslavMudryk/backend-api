@@ -5,6 +5,7 @@ using ModeSync.Application;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Power;
 using ModeSync.Domain.Tasks;
+using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
 using ModeSync.Infrastructure.Power;
 
@@ -149,10 +150,12 @@ public static class PowerSourceEndpoints
             throw LocationAccess.Invalid("until", "required_with_schedule");
         }
 
+        var previous = location.CurrentPowerState;
         location.CurrentPowerState = state;
         location.PowerStateChangedAt = now;
         location.PowerStateManualUntil = request.Until;
         await db.SaveChangesAsync(ct);
+        await PowerNotifications.StateAsync(db, location, previous, me.UserId, now, ct);
         return Results.Ok(new { power_state = location.CurrentPowerState, power_state_manual_until = location.PowerStateManualUntil });
     }
 

@@ -242,8 +242,15 @@ public static class TaskEndpoints
             }
         }
 
+        var (turn, eligibleNow) = (task.CurrentAssigneeId, await Assignments.EligibleAsync(db, task, ct));
         await CompleteNowAsync(db, task, member.Location, me, time, ct);
         await db.SaveChangesAsync(ct);
+        await TaskNotifications.CompletedAsync(db, task, eligibleNow, me.UserId, time.GetUtcNow(), ct);
+        if (task.CurrentAssigneeId != turn)
+        {
+            await TaskNotifications.MyTurnAsync(db, task, me.UserId, time.GetUtcNow(), ct);
+        }
+
         return TaskResponse.From(task, time.GetUtcNow());
     }
 

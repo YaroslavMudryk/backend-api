@@ -4,6 +4,7 @@ using ModeSync.Api.Tasks;
 using ModeSync.Application;
 using ModeSync.Domain.Announcements;
 using ModeSync.Domain.Locations;
+using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Api.Announcements;
@@ -93,6 +94,7 @@ public static class PollEndpoints
         poll.Options.AddRange(texts.Select((t, i) => new PollOption { PollId = poll.Id, Text = t, AddedBy = me.UserId!.Value, SortOrder = i }));
         db.Polls.Add(poll);
         await db.SaveChangesAsync(ct);
+        await SocialNotifications.PollCreatedAsync(db, poll, time.GetUtcNow(), ct);
         return Results.Created($"/polls/{poll.Id}", From(poll, me.UserId!.Value));
     }
 
@@ -166,6 +168,7 @@ public static class PollEndpoints
         EnsureOpen(poll);
         poll.Close(time.GetUtcNow());
         await db.SaveChangesAsync(ct);
+        await SocialNotifications.PollResultAsync(db, poll, me.UserId, time.GetUtcNow(), ct);
         return From(poll, me.UserId!.Value);
     }
 

@@ -462,4 +462,100 @@
   <data name="email.intro.sharing.ownership_received" xml:space="preserve">
     <value>Location owner change in ModeSync</value>
   </data>
+  <data name="notify.task_assigned" xml:space="preserve">
+    <value>Assigned to you: {0}</value>
+  </data>
+  <data name="notify.task_my_turn" xml:space="preserve">
+    <value>Your turn: {0}</value>
+  </data>
+  <data name="notify.task_completed_by_other" xml:space="preserve">
+    <value>Done: {0}</value>
+  </data>
+  <data name="notify.task_overdue" xml:space="preserve">
+    <value>Overdue: {0}</value>
+  </data>
+  <data name="notify.event_changed" xml:space="preserve">
+    <value>Event changed: {0}</value>
+  </data>
+  <data name="notify.event_cancelled" xml:space="preserve">
+    <value>Event cancelled: {0}</value>
+  </data>
+  <data name="notify.debt_created" xml:space="preserve">
+    <value>New debt: {0} {1}</value>
+  </data>
+  <data name="notify.debt_payment_pending" xml:space="preserve">
+    <value>Confirm repayment: {0} {1}</value>
+  </data>
+  <data name="notify.debt_repaid" xml:space="preserve">
+    <value>Debt repaid: {0} {1}</value>
+  </data>
+  <data name="notify.budget_exceeded" xml:space="preserve">
+    <value>Budget “{0}”: {1}%</value>
+  </data>
+  <data name="notify.shopping_assigned" xml:space="preserve">
+    <value>You were assigned to the list “{0}”</value>
+  </data>
+  <data name="notify.shopping_item_bought" xml:space="preserve">
+    <value>Bought: {0} (“{1}”)</value>
+  </data>
+  <data name="notify.poll_created" xml:space="preserve">
+    <value>New poll: {0}</value>
+  </data>
+  <data name="notify.poll_result" xml:space="preserve">
+    <value>Poll closed: {0}</value>
+  </data>
+  <data name="notify.comment_created" xml:space="preserve">
+    <value>New comment from {0}</value>
+  </data>
+  <data name="notify.power_on" xml:space="preserve">
+    <value>{0}: power is back</value>
+  </data>
+  <data name="notify.power_off" xml:space="preserve">
+    <value>{0}: power is off</value>
+  </data>
+  <data name="notify.power_schedule_today" xml:space="preserve">
+    <value>{0}: today’s outage schedule changed</value>
+  </data>
+  <data name="notify.power_schedule_tomorrow" xml:space="preserve">
+    <value>{0}: tomorrow’s outage schedule changed</value>
+  </data>
+  <data name="notify.weather_danger" xml:space="preserve">
+    <value>Dangerous weather: {0}</value>
+  </data>
+  <data name="notify.weather_thunderstorm" xml:space="preserve">
+    <value>Thunderstorm in the next 24 h</value>
+  </data>
+  <data name="notify.weather_ice" xml:space="preserve">
+    <value>Freezing rain or ice in the next 24 h</value>
+  </data>
+  <data name="notify.weather_snow" xml:space="preserve">
+    <value>Heavy snowfall in the next 24 h</value>
+  </data>
+  <data name="notify.weather_rain" xml:space="preserve">
+    <value>Heavy rain in the next 24 h</value>
+  </data>
+  <data name="notify.weather_wind" xml:space="preserve">
+    <value>Wind gusts over 20 m/s in the next 24 h</value>
+  </data>
+  <data name="notify.sharing_invited" xml:space="preserve">
+    <value>Invitation to “{0}”</value>
+  </data>
+  <data name="notify.sharing_member_joined" xml:space="preserve">
+    <value>{0} joined “{1}”</value>
+  </data>
+  <data name="notify.sharing_role_changed" xml:space="preserve">
+    <value>Your role in “{0}” changed</value>
+  </data>
+  <data name="notify.role_viewer" xml:space="preserve">
+    <value>You are now a viewer</value>
+  </data>
+  <data name="notify.role_member" xml:space="preserve">
+    <value>You are now a member</value>
+  </data>
+  <data name="notify.role_editor" xml:space="preserve">
+    <value>You are now an editor</value>
+  </data>
+  <data name="notify.role_owner" xml:space="preserve">
+    <value>You are now the owner</value>
+  </data>
 </root>

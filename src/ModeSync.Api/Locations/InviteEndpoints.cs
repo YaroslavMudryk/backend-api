@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ModeSync.Api.Users;
 using ModeSync.Application;
 using ModeSync.Domain.Locations;
+using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Api.Locations;
@@ -107,6 +108,9 @@ public static class InviteEndpoints
             ExpiresAt = now + LocationInvite.Lifetime,
         }).Entity;
         await db.SaveChangesAsync(ct);
+        var location = await db.Locations.Where(l => l.Id == locationId).Select(l => l.Name).SingleAsync(ct);
+        await ModuleNotifications.SendAsync(db, new NotificationDraft("sharing.invited", "@notify.sharing_invited", await ModuleNotifications.NameAsync(db, me.UserId, ct),
+            "location_invite", invite.Id, Args: [location]), [userId], null, me.UserId, now, ct);
         return Results.Created($"/locations/{locationId}/invites/{invite.Id}", (await InvitesQuery(db, i => i.Id == invite.Id).SingleAsync(ct)));
     }
 
@@ -204,6 +208,11 @@ public static class InviteEndpoints
         }
 
         await db.SaveChangesAsync(ct);
+        if (accept)
+        {
+            await JoinedAsync(db, invite.LocationId, me.UserId!.Value, now, ct);
+        }
+
         return accept ? Results.Ok(new JoinResponse(JoinResult.Joined, invite.LocationId)) : Results.NoContent();
     }
 
@@ -266,6 +275,11 @@ public static class InviteEndpoints
         }
 
         await db.SaveChangesAsync(ct);
+        if (status == InviteLinkUseStatus.Joined)
+        {
+            await JoinedAsync(db, link.LocationId, userId, now, ct);
+        }
+
         return new JoinResponse(status == InviteLinkUseStatus.Joined ? JoinResult.Joined : JoinResult.PendingApproval, link.LocationId);
     }
 
@@ -287,12 +301,18 @@ public static class InviteEndpoints
             ?? throw new AppException(ErrorKind.NotFound, "join_request_not_found");
         var now = time.GetUtcNow();
         (use.Status, use.DecidedBy, use.DecidedAt) = (approve ? InviteLinkUseStatus.Joined : InviteLinkUseStatus.Rejected, me.UserId, now);
-        if (approve && !await db.LocationMembers.AnyAsync(m => m.LocationId == locationId && m.UserId == use.UserId, ct))
+        var joined = approve && !await db.LocationMembers.AnyAsync(m => m.LocationId == locationId && m.UserId == use.UserId, ct);
+        if (joined)
         {
             await AddMemberAsync(db, locationId, use.UserId, use.Link.Role, now, ct);
         }
 
         await db.SaveChangesAsync(ct);
+        if (joined)
+        {
+            await JoinedAsync(db, locationId, use.UserId, now, ct);
+        }
+
         return Results.NoContent();
     }
 
@@ -312,6 +332,15 @@ public static class InviteEndpoints
         return link is not null && link.IsActive(now) && await db.Locations.AnyAsync(l => l.Id == link.LocationId, ct)
             ? link
             : throw new AppException(ErrorKind.NotFound, "invite_link_invalid");
+    }
+
+    /// <summary><c>sharing.member_joined</c> іншим учасникам локації.</summary>
+    private static async Task JoinedAsync(ModeSyncDbContext db, Guid locationId, Guid userId, DateTimeOffset now, CancellationToken ct)
+    {
+        var location = await db.Locations.IgnoreQueryFilters(LocationFilter).Where(l => l.Id == locationId).Select(l => l.Name).SingleAsync(ct);
+        var draft = new NotificationDraft("sharing.member_joined", "@notify.sharing_member_joined", null, "location", locationId,
+            Args: [await ModuleNotifications.NameAsync(db, userId, ct) ?? "", location]);
+        await ModuleNotifications.SendAsync(db, draft, await ModuleNotifications.MembersAsync(db, locationId, ct), locationId, userId, now, ct);
     }
 
     private static async Task AddMemberAsync(ModeSyncDbContext db, Guid locationId, Guid userId, LocationRole role, DateTimeOffset now, CancellationToken ct)

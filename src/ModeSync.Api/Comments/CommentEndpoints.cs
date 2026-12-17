@@ -7,6 +7,7 @@ using ModeSync.Domain;
 using ModeSync.Domain.Comments;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Users;
+using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Api.Comments;
@@ -76,6 +77,7 @@ public static class CommentEndpoints
         var comment = new Comment { LocationId = location, TargetType = target, TargetId = id, AuthorId = me.UserId!.Value, Body = Body(request) };
         db.Comments.Add(comment);
         await db.SaveChangesAsync(ct);
+        await SocialNotifications.CommentAsync(db, comment, time.GetUtcNow(), ct);
         return Results.Created($"/comments/{comment.Id}", From(comment, [], me.UserId!.Value, time.GetUtcNow()));
     }
 

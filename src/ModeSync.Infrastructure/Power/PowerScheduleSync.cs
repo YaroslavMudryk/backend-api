@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Power;
 using ModeSync.Domain.Tasks;
+using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
 
 namespace ModeSync.Infrastructure.Power;
@@ -165,7 +166,7 @@ public sealed class PowerScheduleSync(ModeSyncDbContext db, AlertsEnergyClient c
         var minute = (kyivNow.Hour * 60) + kyivNow.Minute;
         var locations = await db.Locations.Where(l => l.PowerSourceId != null && l.PowerGroup != null).ToListAsync(ct);
         var days = await db.PowerScheduleDays.AsNoTracking().Where(d => d.Date == today).ToListAsync(ct);
-        var changed = 0;
+        var changed = new List<(Location Location, PowerState Previous)>();
         foreach (var location in locations)
         {
             if (location.PowerStateManualUntil > now)
@@ -177,14 +178,20 @@ public sealed class PowerScheduleSync(ModeSyncDbContext db, AlertsEnergyClient c
             var state = StateOf(location, days);
             if (location.CurrentPowerState != state.At(minute))
             {
+                changed.Add((location, location.CurrentPowerState));
                 location.CurrentPowerState = state.At(minute);
                 location.PowerStateChangedAt = now;
-                changed++;
             }
         }
 
         await db.SaveChangesAsync(ct);
-        return changed;
+        foreach (var (location, previous) in changed)
+        {
+            await PowerNotifications.StateAsync(db, location, previous, null, now, ct);
+        }
+
+        await PowerNotifications.SchedulesAsync(db, today, now, ct);
+        return changed.Count;
     }
 
     public static PowerScheduleDay? DayFor(Location location, IEnumerable<PowerScheduleDay> days) => days.FirstOrDefault(d =>

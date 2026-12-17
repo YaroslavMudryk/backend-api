@@ -131,6 +131,9 @@ public class UserNotificationSettings
     /// <summary>Скільки сповіщень не надіслано через паузу — для підсумку після неї.</summary>
     public int PausedCount { get; set; }
 
+    /// <summary>«Лише моє»: про справи й покупки — лише там, де я відповідальний.</summary>
+    public bool OnlyMine { get; set; }
+
     public Guid? DefaultPresetId { get; set; }
 
     public Guid? AppliedPresetId { get; set; }

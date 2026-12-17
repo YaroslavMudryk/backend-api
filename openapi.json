@@ -15253,6 +15253,12 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "only_mine": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -15317,6 +15323,10 @@
             "items": {
               "$ref": "#/components/schemas/GroupState"
             }
+          },
+          "only_mine": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
