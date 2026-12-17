@@ -79,6 +79,9 @@ public static class ReminderDispatcher
                 return (t.Title, Messages.Text("notify.due_at", language, When(t.DueAt, !t.DueHasTime)), t.LocationId);
             case ReminderTarget.Debt when await db.Debts.AsNoTracking().SingleOrDefaultAsync(d => d.Id == r.TargetId, ct) is { } d:
                 return (d.Description ?? $"{d.RemainingAmount.ToString("0.00", CultureInfo.InvariantCulture)} {d.Currency}", Messages.Text("notify.due_at", language, When(d.DueAt, false)), d.LocationId);
+            case ReminderTarget.None when r.Condition?.Split('@') is [var kind, var id] && Guid.TryParse(id, out var locationId):
+                var name = await db.Locations.AsNoTracking().Where(l => l.Id == locationId).Select(l => l.Name).SingleOrDefaultAsync(ct);
+                return (r.Title ?? Messages.Text("notify.reminder", language), Messages.Text($"notify.condition.{kind}", language, name ?? ""), locationId);
             default:
                 return (r.Title ?? Messages.Text("notify.reminder", language), null, null);
         }

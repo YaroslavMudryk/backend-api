@@ -30,6 +30,9 @@ public class CalendarEvent : Entity
 
     public string? Color { get; set; }
 
+    /// <summary>Локальні дати повторень, вилучених із серії (видалені або змінені окремо «лише ця подія»).</summary>
+    public List<DateOnly> ExceptionDates { get; set; } = [];
+
     /// <summary>
     /// Початки повторень у межах [<paramref name="from"/>, <paramref name="to"/>): локальна дата за розкладом і той самий
     /// локальний час, що в першої події, тож перехід на літній час не зсуває подію.
@@ -55,6 +58,11 @@ public class CalendarEvent : Entity
         DateOnly? date = start < skipTo ? rule.Next(start, skipTo) : start;
         for (var i = 0; i < max && date is { } d; i++, date = rule.Next(start, d))
         {
+            if (ExceptionDates.Contains(d))
+            {
+                continue;
+            }
+
             var at = LocalTime.ToUtc(d, time, zone);
             if (at >= to)
             {
@@ -86,6 +94,12 @@ public enum ReminderPreset
     Day1,
     Week1,
     Custom,
+}
+
+public enum ReminderTrigger
+{
+    Time,
+    Condition,
 }
 
 public enum ReminderStatus
@@ -135,6 +149,15 @@ public class Reminder : Entity
 
     /// <summary>Пробиває тихі години («навіть у тихі години»).</summary>
     public bool AllowInQuietHours { get; set; }
+
+    public ReminderTrigger TriggerType { get; set; }
+
+    /// <summary>
+    /// Для <see cref="ReminderTrigger.Condition"/>: <c>power_state=ON@{location}</c>, <c>power_state=OFF@{location}</c> або
+    /// <c>alert=ENDED@{location}</c>. Коли умова стає істинною, <see cref="RemindAt"/> ставиться на «зараз» і нагадування
+    /// надсилається звичайним шляхом — один раз.
+    /// </summary>
+    public string? Condition { get; set; }
 
     public static int Minutes(ReminderPreset preset, int? custom) => preset switch
     {

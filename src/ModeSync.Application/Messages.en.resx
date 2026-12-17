@@ -258,6 +258,15 @@
   <data name="notify.due_at" xml:space="preserve">
     <value>Due: {0}</value>
   </data>
+  <data name="notify.condition.power_state=ON" xml:space="preserve">
+    <value>Power is back · {0}</value>
+  </data>
+  <data name="notify.condition.power_state=OFF" xml:space="preserve">
+    <value>Power is off · {0}</value>
+  </data>
+  <data name="notify.condition.alert=ENDED" xml:space="preserve">
+    <value>Air alert is over · {0}</value>
+  </data>
   <data name="notify.reminder" xml:space="preserve">
     <value>Reminder</value>
   </data>

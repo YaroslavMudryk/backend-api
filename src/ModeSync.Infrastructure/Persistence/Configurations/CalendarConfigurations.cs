@@ -21,6 +21,7 @@ internal sealed class CalendarEventConfiguration : IEntityTypeConfiguration<Cale
         builder.Property(e => e.RecurrenceRule).HasMaxLength(200);
         builder.Property(e => e.Category).HasMaxLength(40);
         builder.Property(e => e.Color).HasMaxLength(7);
+        builder.Property(e => e.ExceptionDates).HasDefaultValueSql("'{}'");
         builder.HasIndex(e => new { e.UserId, e.StartsAt });
         builder.HasIndex(e => new { e.LocationId, e.StartsAt });
     }
@@ -35,6 +36,9 @@ internal sealed class ReminderConfiguration : IEntityTypeConfiguration<Reminder>
         builder.Property(r => r.OffsetPreset).HasMaxLength(10);
         builder.Property(r => r.Status).HasMaxLength(10);
         builder.Property(r => r.Title).HasMaxLength(Reminder.TitleMaxLength);
+        builder.Property(r => r.TriggerType).HasMaxLength(10);
+        builder.Property(r => r.Condition).HasMaxLength(60);
+        builder.HasIndex(r => r.Condition).HasFilter("condition IS NOT NULL");
         builder.HasIndex(r => new { r.Status, r.RemindAt });
         builder.HasIndex(r => new { r.TargetType, r.TargetId });
         builder.HasIndex(r => r.UserId);

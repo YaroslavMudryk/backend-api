@@ -6768,6 +6768,21 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "occurrence",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
           }
         ],
         "requestBody": {
@@ -6810,6 +6825,21 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "occurrence",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           }
         ],
@@ -17447,6 +17477,22 @@
                 "$ref": "#/components/schemas/ReminderStatus"
               }
             ]
+          },
+          "trigger_type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReminderTrigger"
+              }
+            ]
+          },
+          "condition": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -17463,7 +17509,9 @@
           "status",
           "allow_in_quiet_hours",
           "sent_at",
-          "channels"
+          "channels",
+          "trigger_type",
+          "condition"
         ],
         "type": "object",
         "properties": {
@@ -17538,6 +17586,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "trigger_type": {
+            "$ref": "#/components/schemas/ReminderTrigger"
+          },
+          "condition": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -17594,6 +17651,12 @@
           "EVENT",
           "TASK",
           "DEBT"
+        ]
+      },
+      "ReminderTrigger": {
+        "enum": [
+          "TIME",
+          "CONDITION"
         ]
       },
       "RenameSessionRequest": {

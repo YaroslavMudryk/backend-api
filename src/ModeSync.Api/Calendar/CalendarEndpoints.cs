@@ -12,6 +12,7 @@ using ModeSync.Domain.Money;
 using ModeSync.Domain.Tasks;
 using ModeSync.Infrastructure.Notifications;
 using ModeSync.Infrastructure.Persistence;
+using ModeSync.Infrastructure.Reminders;
 
 namespace ModeSync.Api.Calendar;
 
@@ -34,10 +35,12 @@ public sealed record EventRequest(
 
 public sealed record ReminderResponse(
     Guid Id, ReminderTarget TargetType, Guid? TargetId, string? Title, DateTimeOffset? RemindAt, int? OffsetMinutes, ReminderPreset? OffsetPreset,
-    DateTimeOffset? OccursAt, ReminderStatus Status, bool AllowInQuietHours, DateTimeOffset? SentAt, IReadOnlyList<string> Channels)
+    DateTimeOffset? OccursAt, ReminderStatus Status, bool AllowInQuietHours, DateTimeOffset? SentAt, IReadOnlyList<string> Channels,
+    ReminderTrigger TriggerType, string? Condition)
 {
     public static ReminderResponse From(Reminder r) => new(
-        r.Id, r.TargetType, r.TargetId, r.Title, r.RemindAt, r.OffsetMinutes, r.OffsetPreset, r.OccursAt, r.Status, r.AllowInQuietHours, r.SentAt, r.Channels);
+        r.Id, r.TargetType, r.TargetId, r.Title, r.RemindAt, r.OffsetMinutes, r.OffsetPreset, r.OccursAt, r.Status, r.AllowInQuietHours, r.SentAt, r.Channels,
+        r.TriggerType, r.Condition);
 }
 
 public sealed record EventResponse(
@@ -54,7 +57,9 @@ public sealed record ReminderRequest(
     bool? AllowInQuietHours = null,
     IReadOnlyList<string>? Channels = null,
     DateTimeOffset? SnoozeUntil = null,
-    ReminderStatus? Status = null);
+    ReminderStatus? Status = null,
+    ReminderTrigger? TriggerType = null,
+    string? Condition = null);
 
 /// <param name="AllDayTime">Час (<c>HH:mm</c>), від якого рахуються нагадування про події на весь день.</param>
 public sealed record ReminderDefaults(IReadOnlyList<int>? Events = null, IReadOnlyList<int>? Tasks = null, IReadOnlyList<int>? Debts = null, string? AllDayTime = null);
@@ -198,11 +203,24 @@ public static class CalendarEndpoints
     private static async Task<EventResponse> Get(Guid id, ModeSyncDbContext db, CurrentUser me, CancellationToken ct) =>
         (await ResponsesAsync(db, me, [await LoadAsync(db, me, id, write: false, ct)], ct))[0];
 
-    /// <summary>Зміна часу перераховує нагадування з відносним зсувом; <c>reminders</c> замінює мої нагадування про подію.</summary>
-    private static async Task<EventResponse> Update(Guid id, EventRequest request, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    /// <summary>
+    /// Зміна часу перераховує нагадування з відносним зсувом; <c>reminders</c> замінює мої нагадування про подію.
+    /// Для повторюваної: <c>scope=THIS</c> змінює лише повторення <c>occurrence</c> (воно стає окремою подією),
+    /// <c>THIS_AND_FOLLOWING</c> — його й наступні (серія ділиться на дві), <c>ALL</c> (типово) — усю серію.
+    /// </summary>
+    private static async Task<EventResponse> Update(
+        Guid id, EventRequest request, string? scope, DateTimeOffset? occurrence, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
     {
         var userId = me.UserId!.Value;
         var e = await LoadAsync(db, me, id, write: request.Reminders is null || request with { Reminders = null } != new EventRequest(), ct);
+        if (await SplitAsync(db, me, e, scope, occurrence, delete: false, ct) is { } part)
+        {
+            Apply(part, scope == "THIS" ? request with { RecurrenceRule = null } : request, create: false);
+            await db.SaveChangesAsync(ct);
+            await ChangedAsync(db, part, "@notify.event_changed", me, time, ct);
+            return (await ResponsesAsync(db, me, [part], ct))[0];
+        }
+
         var before = (e.Title, e.StartsAt, e.EndsAt, e.AllDay);
         if (request with { Reminders = null } != new EventRequest())
         {
@@ -224,13 +242,101 @@ public static class CalendarEndpoints
         return (await ResponsesAsync(db, me, [e], ct))[0];
     }
 
-    private static async Task<IResult> Delete(Guid id, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    /// <summary><c>scope</c> і <c>occurrence</c> — як у зміні: видалити лише це повторення, його й наступні або всю серію.</summary>
+    private static async Task<IResult> Delete(Guid id, string? scope, DateTimeOffset? occurrence, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
     {
         var e = await LoadAsync(db, me, id, write: true, ct);
+        if (await SplitAsync(db, me, e, scope, occurrence, delete: true, ct) is not null || db.Entry(e).State == EntityState.Modified)
+        {
+            await db.SaveChangesAsync(ct);
+            await ChangedAsync(db, e, "@notify.event_changed", me, time, ct);
+            return Results.NoContent();
+        }
+
         db.Events.Remove(e);
         await db.SaveChangesAsync(ct);
         await ChangedAsync(db, e, "@notify.event_cancelled", me, time, ct);
         return Results.NoContent();
+    }
+
+    /// <summary>
+    /// Відокремлює частину серії: для <c>THIS</c> повторення вилучається з серії, для <c>THIS_AND_FOLLOWING</c> серія
+    /// закінчується напередодні. Повертає нову подію з тими самими полями й копіями нагадувань (або <c>null</c> при
+    /// видаленні та для <c>ALL</c>, для першого повторення серії чи разової події — тоді змінюється вся подія).
+    /// </summary>
+    private static async Task<CalendarEvent?> SplitAsync(
+        ModeSyncDbContext db, CurrentUser me, CalendarEvent e, string? scope, DateTimeOffset? occurrence, bool delete, CancellationToken ct)
+    {
+        if (scope is null or "ALL" || e.RecurrenceRule is null)
+        {
+            return scope is null or "ALL" or "THIS" or "THIS_AND_FOLLOWING" ? null : throw LocationAccess.Invalid("scope", "this_this_and_following_or_all");
+        }
+
+        if (scope is not ("THIS" or "THIS_AND_FOLLOWING"))
+        {
+            throw LocationAccess.Invalid("scope", "this_this_and_following_or_all");
+        }
+
+        var at = occurrence ?? throw LocationAccess.Invalid("occurrence", "required");
+        var zone = LocalTime.Zone(await db.Users.Where(u => u.Id == me.UserId).Select(u => u.Timezone).SingleAsync(ct));
+        if (!e.Occurrences(at, at.AddSeconds(1), zone).Contains(at))
+        {
+            throw LocationAccess.Invalid("occurrence", "not_an_occurrence");
+        }
+
+        var date = LocalTime.DateOf(at, zone);
+        var first = date == LocalTime.DateOf(e.StartsAt, zone);
+        if (scope == "THIS_AND_FOLLOWING" && first)
+        {
+            return null;
+        }
+
+        var rule = Recurrence.Parse(e.RecurrenceRule, out _)!;
+        if (scope == "THIS")
+        {
+            e.ExceptionDates = [.. e.ExceptionDates, date];
+        }
+        else
+        {
+            e.RecurrenceRule = (rule with { Until = date.AddDays(-1) }).ToRRule();
+        }
+
+        if (delete)
+        {
+            return null;
+        }
+
+        var part = new CalendarEvent
+        {
+            UserId = e.UserId,
+            Title = e.Title,
+            Description = e.Description,
+            RecipeId = e.RecipeId,
+            StartsAt = at,
+            EndsAt = e.EndsAt is { } end ? at + (end - e.StartsAt) : null,
+            AllDay = e.AllDay,
+            RecurrenceRule = scope == "THIS" ? null : rule.ToRRule(),
+            ExceptionDates = scope == "THIS" ? [] : [.. e.ExceptionDates.Where(d => d > date)],
+            LocationId = e.LocationId,
+            Category = e.Category,
+            Color = e.Color,
+        };
+        db.Events.Add(part);
+        foreach (var r in await db.Reminders.AsNoTracking().Where(r => r.TargetType == ReminderTarget.Event && r.TargetId == e.Id && r.OffsetMinutes != null).ToListAsync(ct))
+        {
+            db.Reminders.Add(new Reminder
+            {
+                UserId = r.UserId,
+                TargetType = ReminderTarget.Event,
+                TargetId = part.Id,
+                OffsetMinutes = r.OffsetMinutes,
+                OffsetPreset = r.OffsetPreset,
+                Channels = r.Channels,
+                AllowInQuietHours = r.AllowInQuietHours,
+            });
+        }
+
+        return part;
     }
 
     /// <summary><c>event.changed</c> учасникам локації події (особисті події без локації не сповіщають).</summary>
@@ -333,7 +439,8 @@ public static class CalendarEndpoints
             throw LocationAccess.Invalid("target_id", "not_found");
         }
 
-        if (type == ReminderTarget.None && request.RemindAt is null)
+        var condition = request.TriggerType == ReminderTrigger.Condition ? ConditionOf(request.Condition, me) : null;
+        if (type == ReminderTarget.None && request.RemindAt is null && condition is null)
         {
             throw LocationAccess.Invalid("remind_at", "required");
         }
@@ -346,12 +453,24 @@ public static class CalendarEndpoints
             Title = request.Title is null ? null : LocationAccess.Optional(request.Title, Reminder.TitleMaxLength, "title"),
             AllowInQuietHours = request.AllowInQuietHours ?? false,
             Channels = ChannelsOf(request.Channels) ?? ["PUSH", "IN_APP"],
+            TriggerType = condition is null ? ReminderTrigger.Time : ReminderTrigger.Condition,
+            Condition = condition,
         };
-        SetTime(reminder, request.Preset, request.OffsetMinutes, request.RemindAt);
+        if (condition is null)
+        {
+            SetTime(reminder, request.Preset, request.OffsetMinutes, request.RemindAt);
+        }
+
         db.Reminders.Add(reminder);
         await db.SaveChangesAsync(ct);
         return Results.Created($"/reminders/{reminder.Id}", ReminderResponse.From(reminder));
     }
+
+    /// <summary><c>power_state=ON@{location}</c> тощо; локація — одна з моїх.</summary>
+    private static string ConditionOf(string? condition, CurrentUser me) =>
+        condition?.Split('@') is [var kind, var id] && ConditionReminders.Kinds.Contains(kind) && Guid.TryParse(id, out var location) && me.LocationIds.Contains(location)
+            ? $"{kind}@{location}"
+            : throw LocationAccess.Invalid("condition", "power_state_or_alert_at_my_location");
 
     /// <summary>Відкласти (<c>snooze_until</c>), позначити виконаним / відхиленим або змінити час.</summary>
     private static async Task<ReminderResponse> UpdateReminder(Guid id, ReminderRequest request, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)

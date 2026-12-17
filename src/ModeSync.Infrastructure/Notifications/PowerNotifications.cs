@@ -16,7 +16,9 @@ public static class PowerNotifications
             return;
         }
 
-        var title = location.CurrentPowerState == PowerState.On ? "@notify.power_on" : "@notify.power_off";
+        var on = location.CurrentPowerState == PowerState.On;
+        await Reminders.ConditionReminders.TriggerAsync(db, on ? Reminders.ConditionReminders.PowerOn : Reminders.ConditionReminders.PowerOff, location.Id, now, ct);
+        var title = on ? "@notify.power_on" : "@notify.power_off";
         var draft = new NotificationDraft("power.state_changed", title, TargetType: "location", TargetId: location.Id, DedupKey: $"power.state:{location.Id}", Args: [location.Name]);
         await ModuleNotifications.SendAsync(db, draft, await ModuleNotifications.MembersAsync(db, location.Id, ct), location.Id, actor, now, ct);
     }

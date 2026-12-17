@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0040_ShoppingItemLink";
+    public override string LastMigrationId => "0041_EventScopeAndConditions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -495,6 +495,13 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("ends_at");
 
+                b.Property<List<DateOnly>>("ExceptionDates")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("date[]")
+                    .HasColumnName("exception_dates")
+                    .HasDefaultValueSql("'{}'");
+
                 b.Property<Guid?>("LocationId")
                     .HasColumnType("uuid")
                     .HasColumnName("location_id");
@@ -664,6 +671,11 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text[]")
                     .HasColumnName("channels");
 
+                b.Property<string>("Condition")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("condition");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
@@ -718,6 +730,12 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(200)")
                     .HasColumnName("title");
 
+                b.Property<string>("TriggerType")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("trigger_type");
+
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("updated_at");
@@ -737,6 +755,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_reminders");
+
+                b.HasIndex("Condition")
+                    .HasDatabaseName("ix_reminders_condition")
+                    .HasFilter("condition IS NOT NULL");
 
                 b.HasIndex("UserId")
                     .HasDatabaseName("ix_reminders_user_id");

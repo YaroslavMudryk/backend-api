@@ -258,6 +258,15 @@
   <data name="notify.due_at" xml:space="preserve">
     <value>Термін: {0}</value>
   </data>
+  <data name="notify.condition.power_state=ON" xml:space="preserve">
+    <value>Світло з'явилося · {0}</value>
+  </data>
+  <data name="notify.condition.power_state=OFF" xml:space="preserve">
+    <value>Світло зникло · {0}</value>
+  </data>
+  <data name="notify.condition.alert=ENDED" xml:space="preserve">
+    <value>Тривога скінчилася · {0}</value>
+  </data>
   <data name="notify.reminder" xml:space="preserve">
     <value>Нагадування</value>
   </data>

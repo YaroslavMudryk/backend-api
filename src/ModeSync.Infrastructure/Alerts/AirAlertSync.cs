@@ -111,16 +111,27 @@ public sealed class AirAlertSync(HttpClient http, IOptions<AlertsInUaOptions> op
     private async Task<int> ApplyAsync(Func<int, AlertState?> stateOf, DateTimeOffset now, CancellationToken ct)
     {
         var updated = 0;
+        var ended = new List<Guid>();
         foreach (var location in await db.Locations.Where(l => l.RegionId != null).ToListAsync(ct))
         {
             if (AirAlertRules.Uid(location.RegionId) is { } uid && stateOf(uid) is { } observed && observed != location.CurrentAlertState)
             {
+                if (location.CurrentAlertState == AlertState.AirAlert)
+                {
+                    ended.Add(location.Id);
+                }
+
                 (location.CurrentAlertState, location.AlertStateChangedAt) = (observed, now);
                 updated++;
             }
         }
 
         await db.SaveChangesAsync(ct);
+        foreach (var id in ended)
+        {
+            await Reminders.ConditionReminders.TriggerAsync(db, Reminders.ConditionReminders.AlertEnded, id, now, ct);
+        }
+
         return updated;
     }
 
