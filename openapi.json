@@ -7569,6 +7569,96 @@
         ]
       }
     },
+    "/admin/users/{id}": {
+      "get": {
+        "tags": [
+          "Admin: users"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserCard"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/users/{id}/security-events": {
+      "get": {
+        "tags": [
+          "Admin: users"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityEventsPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/admin/users/{id}/system-role": {
       "patch": {
         "tags": [
@@ -9053,6 +9143,51 @@
           }
         }
       },
+      "AdminRecoveryLink": {
+        "required": [
+          "id",
+          "created_at",
+          "expires_at",
+          "used_at",
+          "revoked_at",
+          "sent_to_email"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "used_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "sent_to_email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "AdminResetSettingsRequest": {
         "required": [
           "groups",
@@ -9074,6 +9209,179 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "AdminUserCard": {
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "username",
+          "system_role",
+          "status",
+          "blocked_reason",
+          "blocked_until",
+          "language",
+          "timezone",
+          "created_at",
+          "last_active_at",
+          "google_calendar_connected",
+          "locations",
+          "sessions",
+          "identities",
+          "recovery_links"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "username": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "system_role": {
+            "$ref": "#/components/schemas/SystemRole"
+          },
+          "status": {
+            "$ref": "#/components/schemas/UserStatus"
+          },
+          "blocked_reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "blocked_until": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "language": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_active_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "google_calendar_connected": {
+            "type": "boolean"
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserLocation"
+            }
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserSession"
+            }
+          },
+          "identities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserIdentity"
+            }
+          },
+          "recovery_links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRecoveryLink"
+            }
+          }
+        }
+      },
+      "AdminUserIdentity": {
+        "required": [
+          "id",
+          "provider",
+          "email",
+          "created_at",
+          "last_used_at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/IdentityProvider"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_used_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminUserLocation": {
+        "required": [
+          "id",
+          "name",
+          "role",
+          "joined_at",
+          "members"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/LocationRole"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "members": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -9106,6 +9414,79 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/UserStatus"
+          }
+        }
+      },
+      "AdminUserSession": {
+        "required": [
+          "id",
+          "device_name",
+          "client",
+          "os_name",
+          "ip",
+          "ip_country",
+          "ip_city",
+          "created_at",
+          "last_active_at",
+          "revoked_at",
+          "has_push_token"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "device_name": {
+            "type": "string"
+          },
+          "client": {
+            "$ref": "#/components/schemas/ClientApp"
+          },
+          "os_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ip": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ip_country": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ip_city": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_active_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "has_push_token": {
+            "type": "boolean"
           }
         }
       },
@@ -18410,7 +18791,8 @@
         "enum": [
           "ACTIVE",
           "BLOCKED"
-        ]
+        ],
+        "default": "ACTIVE"
       },
       "UserStatusResponse": {
         "required": [

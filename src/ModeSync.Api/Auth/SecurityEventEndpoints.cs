@@ -35,11 +35,14 @@ public static class SecurityEventEndpoints
         api.MapGet("/me/security-events", List).WithTags("Account");
 
     /// <summary>Найновіші зверху. <c>cursor</c> — <c>next_cursor</c> попередньої сторінки (id впорядковані за часом, UUID v7).</summary>
-    private static async Task<SecurityEventsPage> List(
-        ModeSyncDbContext db, CurrentUser me, Guid? cursor, int? limit, CancellationToken ct)
+    private static Task<SecurityEventsPage> List(ModeSyncDbContext db, CurrentUser me, Guid? cursor, int? limit, CancellationToken ct) =>
+        PageAsync(db, me.UserId!.Value, me.SessionId, cursor, limit, ct);
+
+    /// <summary>Сторінка журналу користувача; спільна для «Мого журналу безпеки» і картки користувача в адмінці.</summary>
+    public static async Task<SecurityEventsPage> PageAsync(ModeSyncDbContext db, Guid userId, Guid? currentSessionId, Guid? cursor, int? limit, CancellationToken ct)
     {
         var take = Math.Clamp(limit ?? DefaultLimit, 1, MaxLimit);
-        var query = db.SecurityEvents.Where(e => e.UserId == me.UserId);
+        var query = db.SecurityEvents.Where(e => e.UserId == userId);
         if (cursor is { } before)
         {
             query = query.Where(e => e.Id < before);
@@ -63,7 +66,7 @@ public static class SecurityEventEndpoints
             r.Session?.Name,
             r.Session?.Client,
             r.Session?.OsName,
-            r.Event.SessionId == me.SessionId,
+            currentSessionId is not null && r.Event.SessionId == currentSessionId,
             r.Event.IpCountry,
             r.Event.IpCity,
             r.Event.Details is null ? null : JsonElement.Parse(r.Event.Details),
