@@ -76,7 +76,7 @@ public enum SettingsGroup
     Appearance,
     Formats,
 
-    /// <summary>Головний екран; налаштування з'являться разом з ним.</summary>
+    /// <summary>Головний екран: порядок блоків.</summary>
     Home,
     All,
 }
@@ -90,6 +90,9 @@ public static class UserSettings
     public static IReadOnlyList<string> DefaultFavoriteCurrencies { get; } = ["USD", "EUR"];
 
     /// <summary>Повертає стандартні значення вибраних груп.</summary>
+    /// <summary>Блоки правої колонки «Сьогодні», порядок яких можна змінити: P6 погода й курси, P3 інші локації, P4–P5 «Потребує уваги».</summary>
+    public static readonly IReadOnlyList<string> HomeBlocks = ["WEATHER_RATES", "OTHER_LOCATIONS", "ATTENTION"];
+
     public static void Reset(User user, IReadOnlyCollection<SettingsGroup> groups)
     {
         bool Has(SettingsGroup group) => groups.Contains(group) || groups.Contains(SettingsGroup.All);
@@ -119,6 +122,11 @@ public static class UserSettings
             user.FavoriteCurrencies = [.. DefaultFavoriteCurrencies];
             user.FxSource = FxSource.Nbu;
             user.FxRateSide = FxRateSide.Official;
+        }
+
+        if (Has(SettingsGroup.Home))
+        {
+            user.HomeLayout = [];
         }
     }
 

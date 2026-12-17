@@ -43,6 +43,7 @@ public static class TaskEndpoints
         tasks.MapPatch("/{id:guid}/zones/{zoneId:guid}/complete", CompleteZone);
         tasks.MapGet("/{id:guid}/activity", Activity);
         tasks.MapPost("/{id:guid}/steps", AddStep);
+        tasks.MapPost("/{id:guid}/duplicate", Duplicate);
         api.MapPatch("/task-steps/{stepId:guid}", UpdateStep).WithTags("Tasks");
         api.MapDelete("/task-steps/{stepId:guid}", DeleteStep).WithTags("Tasks");
         api.MapGet("/locations/{locationId:guid}/places", Places).WithTags("Tasks");
@@ -134,6 +135,27 @@ public static class TaskEndpoints
     {
         var task = await CreateAsync(request, null, db, me, time, ct);
         return Results.Created($"/tasks/{task.Id}", TaskResponse.From(task, time.GetUtcNow()));
+    }
+
+    /// <summary>Копія справи з тими самими полями, кімнатами, кроками й відповідальними; кроки — невиконані.</summary>
+    private static async Task<IResult> Duplicate(Guid id, ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    {
+        var (t, member) = await LoadAsync(db, me, id, LocationRole.Viewer, write: false, ct);
+        var zone = LocalTime.Zone(member.Location.TimeZone);
+        var copy = await CreateAsync(
+            new TaskRequest(
+                t.LocationId, t.Title, t.Description, t.Type, t.Visibility, t.ZoneScope, [.. t.Zones.Select(z => z.ZoneId)], t.ZoneGroupId, t.ScopeLabel, t.PlaceText,
+                t.PerZoneCompletion, t.ScheduleType, t.ScheduleInterval, t.ScheduleWeekdays, t.ScheduleMonthDay, t.ScheduleMonthWeekday, t.ScheduleAnchor,
+                t.RecurrenceRule, t.ScheduleUntil, t.DueAt is null ? DuePreset.None : DuePreset.Custom,
+                t.DueAt is { } due ? LocalTime.DateOf(due, zone) : null,
+                t is { DueHasTime: true, DueAt: { } at } ? TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, zone).DateTime) : null,
+                t.RequiresPower, t.AllowedDuringAlert, t.IsEmergencyAction, [.. t.Steps.OrderBy(s => s.SortOrder).Select(s => s.Title)]),
+            null, db, me, time, ct);
+        (copy.AssigneeMode, copy.CompletionRule, copy.AssigneeOrder, copy.RotateAssignees) = (t.AssigneeMode, t.CompletionRule, t.AssigneeOrder, t.RotateAssignees);
+        copy.Assignees.AddRange(t.Assignees.Select(a => new TaskAssignee { TaskId = copy.Id, UserId = a.UserId, RotationOrder = a.RotationOrder }));
+        copy.CurrentAssigneeId = t.CurrentAssigneeId;
+        await db.SaveChangesAsync(ct);
+        return Results.Created($"/tasks/{copy.Id}", TaskResponse.From(copy, time.GetUtcNow()));
     }
 
     /// <summary>Створення справи; <paramref name="id"/> — id з клієнта (офлайн-створення).</summary>

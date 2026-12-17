@@ -23,7 +23,7 @@ public enum HomeView
 }
 
 /// <summary>Елемент екрана: звідки, клас пріоритету P0–P6, чому він тут і ключ сортування (менший — вище).</summary>
-public sealed record HomeItem(string Kind, Guid? LocationId, string PriorityClass, string Reason, long SortKey, string? Title = null, DateTimeOffset? At = null);
+public sealed record HomeItem(string Kind, Guid? LocationId, string PriorityClass, string Reason, long SortKey, string? Title = null, DateTimeOffset? At = null, Guid? TargetId = null);
 
 public sealed record HomeTask(TaskResponse Task, string PriorityClass, string Reason, long SortKey, bool Available);
 
@@ -63,7 +63,9 @@ public sealed record HomeResponse(
     IReadOnlyList<HomeItem> Attention,
     WeatherResponse? Weather,
     IReadOnlyList<HomeRate> Rates,
-    HomeTomorrowPower? PowerTomorrow);
+    HomeTomorrowPower? PowerTomorrow,
+    IReadOnlyList<TimelineItem> Timeline,
+    IReadOnlyList<string> Layout);
 
 /// <summary>
 /// <c>GET /home</c>: усе для екрана «Сьогодні» одним запитом, уже згруповане за блоками й класами P0–P6.
@@ -80,7 +82,7 @@ public static class HomeEndpoints
         var view = LocationAccess.Code<HomeView>(mode, "mode") ?? HomeView.Active;
         var now = time.GetUtcNow();
         var user = await db.Users.AsNoTracking().Where(u => u.Id == me.UserId)
-            .Select(u => new { u.ActiveLocationId, u.FavoriteCurrencies, u.FxSource }).SingleAsync(ct);
+            .Select(u => new { u.ActiveLocationId, u.FavoriteCurrencies, u.FxSource, u.HomeLayout }).SingleAsync(ct);
         var members = await db.LocationMembers.AsNoTracking().Include(m => m.Location)
             .Where(m => m.UserId == me.UserId).OrderBy(m => m.SortOrder).ThenBy(m => m.JoinedAt).ToListAsync(ct);
         var active = members.FirstOrDefault(m => m.LocationId == user.ActiveLocationId) ?? members.FirstOrDefault();
@@ -143,10 +145,15 @@ public static class HomeEndpoints
             .OrderBy(r => currencies.IndexOf(r.Currency))
             .Select(r => new HomeRate(r.Currency, r.Source, r.RateDate, r.RateOfficial, r.RateBuy, r.RateSell, r.RateCross)).ToList();
 
+        var followed = members.Where(m => m.HomeMode == HomeMode.Followed).ToList();
+        var attention = await HomeAttention.AttentionAsync(db, me, [.. followed.Select(m => m.LocationId)], time, ct);
+        var timeline = await HomeAttention.TimelineAsync(
+            db, me, tasks.Where(t => followed.Any(m => m.LocationId == t.LocationId)), followed.Select(m => (m.Location, power[m.LocationId].Today)), time, ct);
+
         return new HomeResponse(
             view,
             active?.LocationId,
-            safety.Count + nowItems.Count + mine.Count(t => t.Available),
+            safety.Count + nowItems.Count + mine.Count(t => t.Available) + attention.Count,
             [.. safety.OrderBy(s => s.SortKey)],
             active is null ? null : cards.Single(c => c.IsActive),
             [.. nowItems.OrderBy(i => i.SortKey)],
@@ -154,10 +161,12 @@ public static class HomeEndpoints
             [.. mine.Where(t => !t.Available)],
             view == HomeView.Active ? [.. ordered.Where(c => !c.IsActive && c.HomeMode == HomeMode.Followed).Select(c => c with { PriorityClass = Max(c.PriorityClass, "P3") })] : [],
             view == HomeView.All ? ordered : [],
-            [],
+            attention,
             weatherResult is null ? null : WeatherEndpoints.From(weatherResult),
             rates,
-            active is null ? null : new HomeTomorrowPower(active.LocationId, power[active.LocationId].Tomorrow?.Status, power[active.LocationId].Tomorrow?.Intervals ?? []));
+            active is null ? null : new HomeTomorrowPower(active.LocationId, power[active.LocationId].Tomorrow?.Status, power[active.LocationId].Tomorrow?.Intervals ?? []),
+            timeline,
+            user.HomeLayout.Count > 0 ? user.HomeLayout : UserSettings.HomeBlocks);
     }
 
     /// <summary>Картки: активна → з P0/P1 → закріплені в порядку користувача → решта.</summary>

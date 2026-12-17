@@ -13,7 +13,7 @@ namespace ModeSync.Api.Money;
 public static partial class ExpenseEndpoints
 {
     /// <summary>Мої й локаційні бюджети з витраченим за поточний місяць (категорія з підкатегоріями) у валюті бюджету.</summary>
-    private static async Task<List<BudgetResponse>> Budgets(ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
+    internal static async Task<List<BudgetResponse>> Budgets(ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
     {
         var userId = me.UserId!.Value;
         var budgets = await db.ExpenseBudgets.AsNoTracking()

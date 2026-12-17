@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0038_OnlyMine";
+    public override string LastMigrationId => "0039_HomeLayout";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -5397,6 +5397,11 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("fx_source");
+
+                b.PrimitiveCollection<List<string>>("HomeLayout")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("home_layout");
 
                 b.Property<string>("Language")
                     .IsRequired()

@@ -93,7 +93,7 @@ public static class CalendarEndpoints
     private static Expression<Func<CalendarEvent, bool>> VisibleTo(CurrentUser me) =>
         e => e.UserId == me.UserId || (e.LocationId != null && me.LocationIds.Contains(e.LocationId.Value));
 
-    private static async Task<List<CalendarItem>> View(
+    internal static async Task<List<CalendarItem>> View(
         DateOnly? from, DateOnly? to, [FromQuery(Name = "location_id")] Guid? locationId, string? layers, bool? mine,
         ModeSyncDbContext db, CurrentUser me, TimeProvider time, CancellationToken ct)
     {

@@ -38,14 +38,16 @@ public sealed record ProfileResponse(
     bool RequireRepaymentConfirmation,
     Guid? ActiveLocationId,
     Guid? ActiveZoneId,
-    DateTimeOffset CreatedAt)
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<string> HomeLayout)
 {
     public static ProfileResponse From(User u) => new(
         u.Id, u.Email, u.DisplayName, u.AvatarUrl, u.Username, u.DiscoverableByUsername,
         u.UsernameChangedAt + ProfileEndpoints.UsernameChangeInterval, u.SystemRole, u.Language, u.Timezone,
         u.ThemeMode, u.ThemeSchedule, u.ThemeDarkFrom?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), u.ThemeLightFrom?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
         u.CommentSort, u.TimeFormat, u.WeekStart, u.NumberFormat, u.DateFormat,
-        u.DefaultCurrency, u.FavoriteCurrencies, u.FxSource, u.FxRateSide, u.NotifyNewSignIn, u.RequireRepaymentConfirmation, u.ActiveLocationId, u.ActiveZoneId, u.CreatedAt);
+        u.DefaultCurrency, u.FavoriteCurrencies, u.FxSource, u.FxRateSide, u.NotifyNewSignIn, u.RequireRepaymentConfirmation, u.ActiveLocationId, u.ActiveZoneId, u.CreatedAt,
+        u.HomeLayout.Count > 0 ? u.HomeLayout : UserSettings.HomeBlocks);
 }
 
 /// <summary>Змінюються лише передані поля. Порожній <c>display_name</c> прибирає ім'я.</summary>
@@ -69,7 +71,8 @@ public sealed record UpdateProfileRequest(
     FxSource? FxSource = null,
     FxRateSide? FxRateSide = null,
     bool? NotifyNewSignIn = null,
-    bool? RequireRepaymentConfirmation = null);
+    bool? RequireRepaymentConfirmation = null,
+    IReadOnlyList<string>? HomeLayout = null);
 
 public sealed record ResetSettingsRequest(IReadOnlyList<SettingsGroup>? Groups);
 
@@ -196,6 +199,16 @@ public static partial class ProfileEndpoints
             }
 
             user.DefaultCurrency = request.DefaultCurrency;
+        }
+
+        if (request.HomeLayout is { } layout)
+        {
+            if (layout.Count != UserSettings.HomeBlocks.Count || !UserSettings.HomeBlocks.All(layout.Contains))
+            {
+                Fail("home_layout", "must_list_every_block");
+            }
+
+            user.HomeLayout = [.. layout];
         }
 
         if (request.FavoriteCurrencies is not null)

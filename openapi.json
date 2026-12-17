@@ -2641,6 +2641,34 @@
         ]
       }
     },
+    "/tasks/{id}/duplicate": {
+      "post": {
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/tasks/{id}/assign": {
       "patch": {
         "tags": [
@@ -13352,6 +13380,13 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "target_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -13545,7 +13580,9 @@
           "attention",
           "weather",
           "rates",
-          "power_tomorrow"
+          "power_tomorrow",
+          "timeline",
+          "layout"
         ],
         "type": "object",
         "properties": {
@@ -13644,6 +13681,18 @@
                 "$ref": "#/components/schemas/HomeTomorrowPower"
               }
             ]
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimelineItem"
+            }
+          },
+          "layout": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -16413,7 +16462,8 @@
           "require_repayment_confirmation",
           "active_location_id",
           "active_zone_id",
-          "created_at"
+          "created_at",
+          "home_layout"
         ],
         "type": "object",
         "properties": {
@@ -16539,6 +16589,12 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "home_layout": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -19751,6 +19807,53 @@
           "H12"
         ]
       },
+      "TimelineItem": {
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "location_id",
+          "starts_at",
+          "ends_at"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "location_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "TokenPair": {
         "required": [
           "access_token",
@@ -20131,6 +20234,15 @@
               "null",
               "boolean"
             ]
+          },
+          "home_layout": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

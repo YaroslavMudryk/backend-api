@@ -57,6 +57,9 @@ public class User : Entity
     /// <summary>Валюти на екрані курсів.</summary>
     public List<string> FavoriteCurrencies { get; set; } = [.. UserSettings.DefaultFavoriteCurrencies];
 
+    /// <summary>Порядок блоків P3–P6 на «Сьогодні» (<see cref="UserSettings.HomeBlocks"/>); порожній — стандартний.</summary>
+    public List<string> HomeLayout { get; set; } = [];
+
     public FxSource FxSource { get; set; }
 
     public FxRateSide FxRateSide { get; set; }

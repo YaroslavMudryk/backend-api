@@ -365,6 +365,10 @@ public static class DebtEndpoints
     private sealed record DebtView(Debt Debt, Contact Contact, string OwnerName);
 
     /// <summary>Мої борги й ті, де я — зареєстрований контакт іншої людини.</summary>
+    /// <summary>Відкриті борги, де я одна зі сторін, з контактом (для «Потребує уваги»).</summary>
+    internal static async Task<List<(Debt Debt, Contact Contact)>> OpenFor(ModeSyncDbContext db, Guid userId, CancellationToken ct) =>
+        [.. (await VisibleAsync(db, userId, open: true, ct)).Select(d => (d.Debt, d.Contact))];
+
     private static async Task<List<DebtView>> VisibleAsync(ModeSyncDbContext db, Guid userId, bool open, CancellationToken ct, bool tracked = false)
     {
         var debts = tracked ? db.Debts : db.Debts.AsNoTracking();
