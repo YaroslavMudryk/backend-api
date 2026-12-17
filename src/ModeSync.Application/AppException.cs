@@ -23,6 +23,9 @@ public enum ErrorKind
 
     /// <summary>429: перевищено ліміт, який рахує сам ендпоінт (а не загальний обмежувач запитів).</summary>
     TooManyRequests,
+
+    /// <summary>410: ресурс був, але термін його дії минув.</summary>
+    Gone,
 }
 
 /// <summary>Очікувана помилка застосунку з кодом для клієнта (<c>error_code</c>).</summary>

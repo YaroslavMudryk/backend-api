@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0035_NotificationAdmin";
+    public override string LastMigrationId => "0036_DataExports";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2873,7 +2873,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                         Name = "Усе",
                         NameEn = "Everything",
                         SortOrder = 1,
-                        Types = new List<string> { "task.reminder", "task.assigned", "task.completed_by_other", "task.overdue", "task.my_turn", "event.reminder", "event.changed", "reminder.custom", "debt.due_soon", "debt.created", "debt.payment_pending", "debt.repaid", "shopping.assigned", "shopping.item_bought", "budget.exceeded", "announcement.created", "announcement.important", "poll.created", "poll.result", "comment.created", "power.off_soon", "power.state_changed", "power.schedule_changed", "alert.started", "alert.ended", "weather.danger", "fx.changed", "sharing.invited", "sharing.role_changed", "sharing.member_joined", "system.announcement", "system.pause_summary", "system.test_push", "security.new_sign_in", "security.account_blocked", "security.admin_action", "system.integration_failing", "system.admin_alert" }
+                        Types = new List<string> { "task.reminder", "task.assigned", "task.completed_by_other", "task.overdue", "task.my_turn", "event.reminder", "event.changed", "reminder.custom", "debt.due_soon", "debt.created", "debt.payment_pending", "debt.repaid", "shopping.assigned", "shopping.item_bought", "budget.exceeded", "announcement.created", "announcement.important", "poll.created", "poll.result", "comment.created", "power.off_soon", "power.state_changed", "power.schedule_changed", "alert.started", "alert.ended", "weather.danger", "fx.changed", "sharing.invited", "sharing.role_changed", "sharing.member_joined", "sharing.ownership_received", "system.announcement", "system.pause_summary", "system.test_push", "security.new_sign_in", "security.account_blocked", "security.admin_action", "system.integration_failing", "system.admin_alert", "system.export_ready" }
                     },
                     new
                     {
@@ -3316,6 +3316,17 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     },
                     new
                     {
+                        Key = "sharing.ownership_received",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP", "EMAIL" },
+                        DefaultDelivery = "Instant",
+                        Group = "Sharing",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
                         Key = "system.announcement",
                         AllowedInQuietHours = false,
                         Audience = "User",
@@ -3401,6 +3412,17 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                         Group = "System",
                         IsAlert = false,
                         Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "system.export_ready",
+                        AllowedInQuietHours = false,
+                        Audience = "User",
+                        DefaultChannels = new List<string> { "IN_APP", "EMAIL" },
+                        DefaultDelivery = "Instant",
+                        Group = "System",
+                        IsAlert = false,
+                        Policy = "Mandatory"
                     });
             });
 
@@ -5084,6 +5106,65 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_account_recovery_links_user_id");
 
                 b.ToTable("account_recovery_links");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Users.DataExport", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<byte[]>("Archive")
+                    .HasColumnType("bytea")
+                    .HasColumnName("archive");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("error");
+
+                b.Property<DateTimeOffset?>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<string>("Format")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("format");
+
+                b.Property<DateTimeOffset?>("ReadyAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("ready_at");
+
+                b.Property<long?>("SizeBytes")
+                    .HasColumnType("bigint")
+                    .HasColumnName("size_bytes");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("status");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_data_exports");
+
+                b.HasIndex("Status")
+                    .HasDatabaseName("ix_data_exports_status");
+
+                b.HasIndex("UserId", "CreatedAt")
+                    .HasDatabaseName("ix_data_exports_user_id_created_at");
+
+                b.ToTable("data_exports");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Users.RefreshToken", b =>
@@ -7528,6 +7609,16 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_account_recovery_links_users_user_id");
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Users.DataExport", b =>
+            {
+                b.HasOne("ModeSync.Domain.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_data_exports_users_user_id");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Users.RefreshToken", b =>

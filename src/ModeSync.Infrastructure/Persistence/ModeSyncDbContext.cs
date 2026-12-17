@@ -59,6 +59,8 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
 
     public DbSet<AccountRecoveryLink> AccountRecoveryLinks => Set<AccountRecoveryLink>();
 
+    public DbSet<DataExport> DataExports => Set<DataExport>();
+
     public DbSet<Location> Locations => Set<Location>();
 
     public DbSet<Zone> Zones => Set<Zone>();

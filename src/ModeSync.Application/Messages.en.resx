@@ -432,4 +432,28 @@
   <data name="error.notification_template_not_found" xml:space="preserve">
     <value>Template not found</value>
   </data>
+  <data name="error.export_not_found" xml:space="preserve">
+    <value>Export not found</value>
+  </data>
+  <data name="error.export_expired" xml:space="preserve">
+    <value>The archive link has expired: request a new export</value>
+  </data>
+  <data name="error.export_not_ready" xml:space="preserve">
+    <value>The archive is not ready yet</value>
+  </data>
+  <data name="export.ready.title" xml:space="preserve">
+    <value>Your data archive is ready</value>
+  </data>
+  <data name="export.ready.body" xml:space="preserve">
+    <value>Download it in the app within 7 days.</value>
+  </data>
+  <data name="location.ownership_received" xml:space="preserve">
+    <value>You now own the location "{0}"</value>
+  </data>
+  <data name="email.intro.system.export_ready" xml:space="preserve">
+    <value>Your ModeSync data export</value>
+  </data>
+  <data name="email.intro.sharing.ownership_received" xml:space="preserve">
+    <value>Location owner change in ModeSync</value>
+  </data>
 </root>

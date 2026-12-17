@@ -71,6 +71,7 @@ public static class AuthSetup
         services.AddScoped<TokenIssuer>();
         services.AddScoped<AuthService>();
         services.AddScoped<SecurityJournal>();
+        services.AddScoped<ModeSync.Application.IDataExportBuilder, Profile.DataExportBuilder>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(jwt =>
         {

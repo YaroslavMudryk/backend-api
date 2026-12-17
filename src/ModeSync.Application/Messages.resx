@@ -432,4 +432,28 @@
   <data name="error.notification_template_not_found" xml:space="preserve">
     <value>Шаблон не знайдено</value>
   </data>
+  <data name="error.export_not_found" xml:space="preserve">
+    <value>Експорт не знайдено</value>
+  </data>
+  <data name="error.export_expired" xml:space="preserve">
+    <value>Посилання на архів більше не діє: замовте новий експорт</value>
+  </data>
+  <data name="error.export_not_ready" xml:space="preserve">
+    <value>Архів ще готується</value>
+  </data>
+  <data name="export.ready.title" xml:space="preserve">
+    <value>Архів ваших даних готовий</value>
+  </data>
+  <data name="export.ready.body" xml:space="preserve">
+    <value>Завантажте його в застосунку протягом 7 днів.</value>
+  </data>
+  <data name="location.ownership_received" xml:space="preserve">
+    <value>Ви тепер власник локації «{0}»</value>
+  </data>
+  <data name="email.intro.system.export_ready" xml:space="preserve">
+    <value>Ваш експорт даних ModeSync</value>
+  </data>
+  <data name="email.intro.sharing.ownership_received" xml:space="preserve">
+    <value>Зміна власника локації в ModeSync</value>
+  </data>
 </root>

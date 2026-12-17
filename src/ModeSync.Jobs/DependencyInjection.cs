@@ -53,6 +53,7 @@ public static class DependencyInjection
             Schedule<DeliverySendJob>(q, "0/10 * * * * ?");
             Schedule<GoogleCalendarSyncJob>(q, "20 * * * * ?");
             Schedule<AdminAlertsJob>(q, "40 * * * * ?");
+            Schedule<DataExportJob>(q, "20 * * * * ?");
             // Перевірка змін alerts.energy за київським часом: 18–23 кожні 10 хв, 06–18 і 23–01 кожні 30, 01–06 раз на 1,5 год ≈ 62 запити на добу.
             Schedule<PowerChangeCheckJob>(q, Kyiv, "0 0/10 18-22 * * ?", "0 0/30 0,6-17,23 * * ?", "0 0 1,4 * * ?", "0 30 2,5 * * ?");
 

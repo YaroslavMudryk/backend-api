@@ -10,6 +10,9 @@ public enum UserStatus
 {
     Active,
     Blocked,
+
+    /// <summary>Акаунт видалено: особисті дані стерто, рядок лишається, щоб спільні записи інших не втратили автора.</summary>
+    Deleted,
 }
 
 /// <summary>Акаунт і його налаштування (синхронні між пристроями). Способи входу — окремо в <see cref="UserIdentity"/>.</summary>

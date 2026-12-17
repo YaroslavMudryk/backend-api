@@ -331,6 +331,31 @@
             "Bearer": []
           }
         ]
+      },
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
       }
     },
     "/me/settings/reset": {
@@ -656,6 +681,118 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HomeResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/me/export": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ExportRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/me/exports": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DataExportResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/me/exports/{id}/download": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/me/deletion-preview": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionPreview"
                 }
               }
             }
@@ -11459,6 +11596,66 @@
           }
         }
       },
+      "DataExportResponse": {
+        "required": [
+          "id",
+          "format",
+          "status",
+          "size_bytes",
+          "created_at",
+          "ready_at",
+          "expires_at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "format": {
+            "$ref": "#/components/schemas/ExportFormat"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DataExportStatus"
+          },
+          "size_bytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ready_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "DataExportStatus": {
+        "enum": [
+          "QUEUED",
+          "RUNNING",
+          "READY",
+          "EXPIRED",
+          "FAILED"
+        ]
+      },
       "DateFormat": {
         "enum": [
           "DMY_DOT",
@@ -11738,6 +11935,81 @@
           "SETTLED",
           "FORGIVEN"
         ]
+      },
+      "DeleteAccountRequest": {
+        "required": [
+          "confirm_email"
+        ],
+        "type": "object",
+        "properties": {
+          "confirm_email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DeletionLocation": {
+        "required": [
+          "id",
+          "name",
+          "new_owner_id",
+          "new_owner_name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "new_owner_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "new_owner_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DeletionPreview": {
+        "required": [
+          "transferred",
+          "deleted",
+          "left_locations"
+        ],
+        "type": "object",
+        "properties": {
+          "transferred": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeletionLocation"
+            }
+          },
+          "deleted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeletionLocation"
+            }
+          },
+          "left_locations": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "DeliveryError": {
         "required": [
@@ -12609,6 +12881,21 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "ExportFormat": {
+        "enum": [
+          "JSON",
+          "CSV_ZIP"
+        ],
+        "default": "JSON"
+      },
+      "ExportRequest": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "$ref": "#/components/schemas/ExportFormat"
           }
         }
       },
@@ -19768,7 +20055,8 @@
       "UserStatus": {
         "enum": [
           "ACTIVE",
-          "BLOCKED"
+          "BLOCKED",
+          "DELETED"
         ],
         "default": "ACTIVE"
       },

@@ -149,6 +149,7 @@ public class Program
         api.MapAuthEndpoints();
         api.MapSessionEndpoints();
         api.MapProfileEndpoints();
+        api.MapAccountEndpoints();
         api.MapSecurityEventEndpoints();
         api.MapLocationEndpoints();
         api.MapZoneEndpoints();

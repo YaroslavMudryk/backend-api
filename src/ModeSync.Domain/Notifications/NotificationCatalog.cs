@@ -13,6 +13,8 @@ public static class NotificationCatalog
     public const string TestPush = "system.test_push";
     public const string IntegrationFailing = "system.integration_failing";
     public const string AdminAlert = "system.admin_alert";
+    public const string ExportReady = "system.export_ready";
+    public const string OwnershipReceived = "sharing.ownership_received";
 
     private static readonly string[] PushInApp = [NotificationChannels.Push, NotificationChannels.InApp];
     private static readonly string[] InAppOnly = [NotificationChannels.InApp];
@@ -51,6 +53,7 @@ public static class NotificationCatalog
         T("sharing.invited", NotificationGroup.Sharing, Everything),
         T("sharing.role_changed", NotificationGroup.Sharing, Everything),
         T("sharing.member_joined", NotificationGroup.Sharing, Everything),
+        T(OwnershipReceived, NotificationGroup.Sharing, Everything),
         T(SystemAnnouncement, NotificationGroup.System, Everything),
         T(PauseSummary, NotificationGroup.System, PushInApp, mandatory: true),
         T(TestPush, NotificationGroup.System, PushInApp, mandatory: true),
@@ -59,6 +62,7 @@ public static class NotificationCatalog
         T(AdminAction, NotificationGroup.System, [NotificationChannels.InApp, NotificationChannels.Email], mandatory: true),
         T(IntegrationFailing, NotificationGroup.System, [NotificationChannels.Push, NotificationChannels.Email], audience: NotificationAudience.Admin),
         T(AdminAlert, NotificationGroup.System, Everything, audience: NotificationAudience.Admin),
+        T(ExportReady, NotificationGroup.System, [NotificationChannels.InApp, NotificationChannels.Email], mandatory: true),
     ];
 
     /// <summary>Системні профілі; склад адмін змінює в базі.</summary>
