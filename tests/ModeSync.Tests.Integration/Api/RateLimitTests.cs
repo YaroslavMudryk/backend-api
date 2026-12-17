@@ -68,7 +68,14 @@ public sealed class RateLimitTests(Containers containers) : IAsyncDisposable
     public async Task Limit_is_shared_between_api_instances()
     {
         var prefix = "rl-" + Guid.NewGuid().ToString("N");
-        (string, string?)[] settings = [("RateLimits:Policies:global:Rules:0:Limit", "4"), ("RateLimits:Policies:global:Rules:0:Burst", "4")];
+        // Вікно в годину: під навантаженням повного прогону між запитами минають секунди, а з вікном у хвилину
+        // відро встигало б поповнитися (1 токен за 15 с) і тест падав би не через спільний ліміт.
+        (string, string?)[] settings =
+        [
+            ("RateLimits:Policies:global:Rules:0:Limit", "4"),
+            ("RateLimits:Policies:global:Rules:0:Burst", "4"),
+            ("RateLimits:Policies:global:Rules:0:Window", "01:00:00"),
+        ];
         var first = Api(prefix, settings).CreateClient();
         var second = Api(prefix, settings).CreateClient();
 
