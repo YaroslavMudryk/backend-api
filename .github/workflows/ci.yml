@@ -1,0 +1,27 @@
+# Збірка й тести на кожен PR і push у main: той самий check.sh, що й локально.
+# Інтеграційні тести піднімають PostgreSQL і Redis через Testcontainers (Docker є на ubuntu-раннерах).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ hashFiles('**/*.csproj', 'Directory.Packages.props') }}
+      - run: sh ./check.sh

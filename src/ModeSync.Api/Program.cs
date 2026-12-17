@@ -148,6 +148,16 @@ public class Program
                 var html = new StreamReader(stream).ReadToEnd().Replace("__CLIENT_ID__", System.Net.WebUtility.HtmlEncode(clientId), StringComparison.Ordinal);
                 return Results.Content(html, "text/html; charset=utf-8");
             }).ExcludeFromDescription();
+
+            // Вхід за email без Google — лише для локального тестування з телефона чи іншого ПК у мережі (див. docs/local-run.md).
+            if (app.Configuration.GetValue<bool>("DevSignIn:Enabled"))
+            {
+                app.MapPost("/dev/sign-in", (DevSignInRequest request, AuthService service, CancellationToken ct) =>
+                        service.DevSignInAsync(request.Email, request.Device, ct))
+                    .AllowAnonymous()
+                    .ExcludeFromDescription();
+                app.MapGet("/dev/sign-in-enabled", () => Results.Ok(new { enabled = true })).AllowAnonymous().ExcludeFromDescription();
+            }
         }
 
         app.MapApiHealthChecks();

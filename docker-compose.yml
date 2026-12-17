@@ -54,6 +54,8 @@ services:
       # Демо-дані з макетів; діє лише в Development
       Seed__Enabled: ${SEED_DEMO_DATA:-true}
       Seed__OwnerEmail: ${SEED_OWNER_EMAIL:-}
+      # Вхід за email без Google для тестування в локальній мережі; діє лише в Development
+      DevSignIn__Enabled: ${DEV_SIGN_IN:-false}
       # Ключ dev-only API приймає лише в Development; на сервері задай JWT_SIGNING_KEY у .env
       Auth__Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-signing-key-change-me-0123456789abcdef}
       Auth__Google__ClientIds__0: ${GOOGLE_CLIENT_ID:-}

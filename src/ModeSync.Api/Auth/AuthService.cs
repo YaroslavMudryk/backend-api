@@ -20,9 +20,26 @@ public sealed class AuthService(
     TimeProvider time)
 {
     /// <summary>Вхід через Google: знаходить користувача за способом входу, інакше за email, інакше створює.</summary>
-    public async Task<TokenPair> SignInWithGoogleAsync(string? idToken, DeviceRequest? deviceRequest, CancellationToken ct)
+    public async Task<TokenPair> SignInWithGoogleAsync(string? idToken, DeviceRequest? deviceRequest, CancellationToken ct) =>
+        await SignInAsync(await google.ValidateAsync(idToken, ct), deviceRequest, ct);
+
+    /// <summary>
+    /// Лише Development з <c>DevSignIn:Enabled</c>: вхід за email без Google, для тестування з пристроїв у локальній мережі,
+    /// де вхід через Google у браузері недоступний (Google приймає лише https або localhost).
+    /// </summary>
+    public Task<TokenPair> DevSignInAsync(string? email, DeviceRequest? deviceRequest, CancellationToken ct)
     {
-        var account = await google.ValidateAsync(idToken, ct);
+        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@', StringComparison.Ordinal))
+        {
+            throw Locations.LocationAccess.Invalid("email", "invalid");
+        }
+
+        var normalized = email.Trim().ToLowerInvariant();
+        return SignInAsync(new GoogleAccount("dev:" + normalized, normalized, normalized.Split('@')[0], null), deviceRequest, ct);
+    }
+
+    private async Task<TokenPair> SignInAsync(GoogleAccount account, DeviceRequest? deviceRequest, CancellationToken ct)
+    {
         var now = time.GetUtcNow();
 
         var identity = await db.UserIdentities.Include(i => i.User)

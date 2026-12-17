@@ -8,6 +8,9 @@ public sealed record GoogleSignInRequest(string? IdToken, DeviceRequest? Device 
 
 public sealed record RefreshRequest(string? RefreshToken);
 
+/// <summary>Лише Development з <c>DevSignIn:Enabled</c>.</summary>
+public sealed record DevSignInRequest(string? Email, DeviceRequest? Device = null);
+
 /// <param name="Token">Токен з посилання відновлення від адміна.</param>
 /// <param name="IdToken">Google ID token акаунта, який треба прив'язати.</param>
 public sealed record RecoverRequest(string? Token, string? IdToken, DeviceRequest? Device = null);
