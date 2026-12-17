@@ -31,7 +31,7 @@ alert() {
     fi
 }
 
-# API живий і бачить БД та Redis: /health/ready зсередини мережі (з контейнера edge, у ньому є wget).
+# API живий і бачить БД та Redis: /health/ready зсередини мережі (з контейнера edge з Caddy, у ньому є wget).
 api_ready() {
     compose exec -T edge wget -q -T 5 -O /dev/null http://api:8080/health/ready 2>/dev/null
 }

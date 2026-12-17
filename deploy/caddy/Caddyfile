@@ -1,0 +1,72 @@
+# Край сервера за Cloudflare: HTTPS (Origin Certificate, режим Full strict), справжній IP з CF-Connecting-IP,
+# 300 запитів на хвилину з IP (резерв до правила Cloudflare).
+# {$DOMAIN} — лендинг і політика конфіденційності, web.{$DOMAIN} — веб-застосунок і /api, api.{$DOMAIN} — API для мобільного.
+{
+	admin off
+	order rate_limit before basic_auth
+	servers {
+		# Адреси Cloudflare (https://www.cloudflare.com/ips/), від яких довіряємо CF-Connecting-IP.
+		# Змінюються рідко; після зміни: docker compose ... up -d --build edge
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP
+	}
+	skip_install_trust
+	# Журнал запитів — окремо у logs/access.log (його читає monitor.sh), решта журналу Caddy — у docker logs.
+	log access {
+		output file /var/log/modesync/access.log
+		format json
+		include http.log.access
+	}
+	log default {
+		output stderr
+		exclude http.log.access
+	}
+}
+
+(common) {
+	tls /certs/origin.pem /certs/origin.key
+	encode zstd gzip
+	rate_limit {
+		zone per_ip {
+			key {client_ip}
+			events 300
+			window 1m
+		}
+	}
+	request_body {
+		max_size 20MB
+	}
+	log
+}
+
+# Справжній IP клієнта — лише {client_ip}, щоб API (ForwardedHeaders) не взяв адресу Cloudflare.
+# SSE Caddy пересилає без буферизації й без таймауту читання.
+(api) {
+	reverse_proxy api:8080 {
+		header_up X-Forwarded-For {client_ip}
+		header_up X-Forwarded-Proto https
+	}
+}
+
+{$DOMAIN} {
+	import common
+	root * /srv/landing
+	try_files {path} {path}.html {path}/
+	file_server
+}
+
+web.{$DOMAIN} {
+	import common
+	# API для вебу (той самий origin, без CORS)
+	handle_path /api/* {
+		import api
+	}
+	handle {
+		reverse_proxy web:80
+	}
+}
+
+api.{$DOMAIN} {
+	import common
+	import api
+}

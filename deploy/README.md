@@ -1,10 +1,10 @@
 # Продакшн ModeSync
 
-Усе для власного сервера: Docker Compose (PostgreSQL, Redis, API, веб, nginx), HTTPS через Cloudflare, щоденні резервні копії з місячною перевіркою відновлення, моніторинг з алертами, розгортання з відкатом.
+Усе для власного сервера: Docker Compose (PostgreSQL, Redis, API, веб, Caddy), HTTPS через Cloudflare, щоденні резервні копії з місячною перевіркою відновлення, моніторинг з алертами, розгортання з відкатом.
 
 ```
 Cloudflare (DNS, HTTPS, 300 запитів/хв з IP)
-   └─ сервер :443 nginx (edge) ── modesync.app        → лендинг і політика (landing/)
+   └─ сервер :443 Caddy (edge) ── modesync.app        → лендинг і політика (landing/)
                                ├─ web.modesync.app    → web (статика) і /api → api
                                └─ api.modesync.app    → api (мобільний застосунок)
       api ── postgres, redis (лише внутрішня мережа Docker)
@@ -14,7 +14,7 @@ Cloudflare (DNS, HTTPS, 300 запитів/хв з IP)
 | :--- | :--- |
 | `docker-compose.yml` | сервіси продакшну; версія образів — з `release.env`, який пише `deploy.sh` |
 | `.env.example` | усі секрети й налаштування; на сервері — `.env` (не в git) |
-| `nginx/` | HTTPS, справжній IP клієнта з Cloudflare, ліміт 300/хв, SSE без буферизації |
+| `caddy/` | Caddy на вході (`Caddyfile`): HTTPS, справжній IP клієнта з Cloudflare, ліміт 300/хв, SSE без буферизації; `Dockerfile` додає модуль ліміту |
 | `landing/` | лендинг, політика конфіденційності, атрибуції джерел даних |
 | `deploy.sh` | розгорнути версію: копія БД → нові образи → перевірка `/health/ready` → автовідкат, якщо не піднялось |
 | `rollback.sh` | повернути попередню версію |
@@ -46,9 +46,9 @@ cp .env.example .env && chmod 600 .env
 2. DNS: записи `A` для `@`, `web` і `api` на IP сервера, обидва з помаранчевою хмаркою (Proxied).
 3. SSL/TLS → Overview: режим **Full (strict)**. Edge Certificates: Always Use HTTPS, мінімум TLS 1.2.
 4. SSL/TLS → Origin Server → Create Certificate (для `домен` і `*.домен`, 15 років). Збережи сертифікат як `certs/origin.pem`, ключ як `certs/origin.key` (`chmod 600 certs/origin.key`).
-5. Security → WAF → Rate limiting rules: «Requests from the same IP», 300 запитів за 1 хвилину, дія Block на 1 хвилину. nginx тримає той самий ліміт як запасний (відповідь 429).
+5. Security → WAF → Rate limiting rules: «Requests from the same IP», 300 запитів за 1 хвилину, дія Block на 1 хвилину. Caddy тримає той самий ліміт як запасний (відповідь 429).
 
-nginx довіряє заголовку `CF-Connecting-IP` лише від адрес Cloudflare (`nginx/cloudflare.conf`), тож API бачить справжній IP клієнта.
+Caddy довіряє заголовку `CF-Connecting-IP` лише від адрес Cloudflare (`trusted_proxies` у `caddy/Caddyfile`), тож API бачить справжній IP клієнта. Образ Caddy з модулем ліміту збирається на сервері під час першого `deploy.sh` (близько хвилини). Після зміни `Caddyfile`: `docker compose --env-file .env --env-file release.env restart edge`.
 
 ## 4. Образи
 

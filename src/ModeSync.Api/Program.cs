@@ -98,7 +98,7 @@ public class Program
             await DevSeeder.SeedAsync(db, app.Environment, app.Configuration, TimeProvider.System, CancellationToken.None);
         }
 
-        // IP клієнта з X-Forwarded-For — лише від проксі з ForwardedHeaders:KnownProxies (nginx, Cloudflare tunnel).
+        // IP клієнта з X-Forwarded-For — лише від проксі з ForwardedHeaders:KnownProxies (Caddy, Cloudflare tunnel).
         app.UseForwardedHeaders();
         app.UseMiddleware<CorrelationIdMiddleware>();
         app.UseSerilogRequestLogging(options =>
