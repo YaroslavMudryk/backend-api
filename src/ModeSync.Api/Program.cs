@@ -180,6 +180,7 @@ public class Program
         admin.MapAdminUsers();
         admin.MapAdminUserSecurity();
         admin.MapAdminIntegrations();
+        admin.MapAdminSystem();
         admin.MapAdminNotifications();
         admin.MapAdminBanners();
 

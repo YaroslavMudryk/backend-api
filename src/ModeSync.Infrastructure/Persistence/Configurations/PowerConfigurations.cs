@@ -93,6 +93,17 @@ internal sealed class IntegrationConfiguration : IEntityTypeConfiguration<Integr
         builder.Property(i => i.Status).HasMaxLength(20);
         builder.Property(i => i.LastError).HasMaxLength(1000);
         builder.Property(i => i.Marker).HasMaxLength(100);
+        builder.Property(i => i.UsageGranularity).HasMaxLength(10);
+    }
+}
+
+internal sealed class AdminAlertThrottleConfiguration : IEntityTypeConfiguration<AdminAlertThrottle>
+{
+    public void Configure(EntityTypeBuilder<AdminAlertThrottle> builder)
+    {
+        builder.ToTable("admin_alerts");
+        builder.HasKey(a => a.Key);
+        builder.Property(a => a.Key).HasMaxLength(120);
     }
 }
 

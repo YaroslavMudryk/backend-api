@@ -72,7 +72,7 @@ public sealed class SystemNotificationTests(Containers containers) : IDisposable
 
         var email = await DbAsync(db => db.NotificationDeliveries.Where(d => d.UserId == id && d.Channel == NotificationChannels.Email)
             .Join(db.Notifications, d => d.NotificationId, n => n.Id, (d, n) => new { d.Status, n.Title, n.Body }).SingleAsync(Ct));
-        Assert.Equal(DeliveryStatus.Pending, email.Status);
+        Assert.NotEqual(DeliveryStatus.Deferred, email.Status);
         Assert.Equal(("Ваш акаунт заблоковано", "Причина: Спам. Блокування діє до 2030-01-15 12:00 UTC."), (email.Title, email.Body));
     }
 

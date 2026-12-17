@@ -11,7 +11,7 @@ public sealed class Containers : IAsyncLifetime
 {
     private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:18-alpine")
         // Кожен тестовий клас піднімає свій API чи вузол Quartz зі своїм пулом з'єднань; 100 за замовчуванням замало.
-        .WithCommand("-c", "max_connections=500")
+        .WithCommand("-c", "max_connections=1000")
         .Build();
     private readonly RedisContainer redis = new RedisBuilder("redis:8-alpine").Build();
 

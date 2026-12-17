@@ -10,6 +10,10 @@ using ModeSync.Tests.Integration.Api;
 
 namespace ModeSync.Tests.Integration.Notifications;
 
+/// <remarks>
+/// Фонова DeliverySendJob тестового API може встигнути надіслати доставку (або пропустити push без токена)
+/// раніше за перевірку, тож «рішення надіслати» — це PENDING, SENT або пропуск через відсутній токен.
+/// </remarks>
 public sealed class NotificationTests(Containers containers) : IDisposable
 {
     private readonly ApiFactory api = new(containers, "notify_" + Guid.NewGuid().ToString("N")[..10]);
@@ -44,7 +48,7 @@ public sealed class NotificationTests(Containers containers) : IDisposable
             await NotificationDigest.RunAsync(db, now.AddHours(1).AddMinutes(1), Ct);
         });
 
-        var digests = await WithDbAsync(db => db.NotificationDeliveries.Where(d => d.UserId == userId && d.Status == DeliveryStatus.Pending && d.Channel == NotificationChannels.Push).ToListAsync(Ct));
+        var digests = await WithDbAsync(db => db.NotificationDeliveries.Where(d => d.UserId == userId && (d.Status == DeliveryStatus.Pending || d.Status == DeliveryStatus.Sent || d.Error == "no_token") && d.Channel == NotificationChannels.Push).ToListAsync(Ct));
         var digest = Assert.Single(digests);
         Assert.Equal("5 сповіщень", digest.Title);
         Assert.Equal(5, digest.Body!.Split('\n').Length);
@@ -65,7 +69,7 @@ public sealed class NotificationTests(Containers containers) : IDisposable
             await Notifier.PublishAsync(db, new NotificationDraft(NotificationCatalog.AlertStarted, "Тривога"), [new(userId)], now, Ct);
         });
 
-        var pending = await WithDbAsync(db => db.NotificationDeliveries.Where(d => d.UserId == userId && d.Status == DeliveryStatus.Pending)
+        var pending = await WithDbAsync(db => db.NotificationDeliveries.Where(d => d.UserId == userId && (d.Status == DeliveryStatus.Pending || d.Status == DeliveryStatus.Sent || d.Error == "no_token"))
             .Join(db.Notifications, d => d.NotificationId, n => n.Id, (d, n) => n.TypeKey).Distinct().ToListAsync(Ct));
         Assert.Equal([NotificationCatalog.AlertStarted], pending);
         Assert.Equal(3, (await me.GetFromJsonAsync<JsonElement>("/notifications", Ct)).GetArrayLength());

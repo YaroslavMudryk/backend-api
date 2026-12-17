@@ -405,4 +405,10 @@
   <data name="email.intro.default" xml:space="preserve">
     <value>ModeSync notification</value>
   </data>
+  <data name="email.intro.system.admin_alert" xml:space="preserve">
+    <value>A problem in ModeSync</value>
+  </data>
+  <data name="error.integration_test_unsupported" xml:space="preserve">
+    <value>This integration has no test</value>
+  </data>
 </root>

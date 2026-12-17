@@ -11,11 +11,16 @@ using StackExchange.Redis;
 
 namespace ModeSync.Tests.Integration.Notifications;
 
-public sealed class DeliveryTests(Containers containers) : IDisposable
+public sealed class DeliveryTests : IDisposable
 {
-    private readonly ApiFactory api = new(containers, "delivery_" + Guid.NewGuid().ToString("N")[..10]);
     private readonly FakePush push = new();
     private readonly FakeEmail email = new();
+    private readonly ApiFactory api;
+
+    public DeliveryTests(Containers containers) => api = new(containers, "delivery_" + Guid.NewGuid().ToString("N")[..10])
+    {
+        TestServices = s => s.AddSingleton<IPushSender>(push).AddSingleton<IEmailSender>(email),
+    };
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

@@ -7964,6 +7964,30 @@
         ]
       }
     },
+    "/admin/health": {
+      "get": {
+        "tags": [
+          "Admin: system"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminHealthResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/admin/integrations": {
       "get": {
         "tags": [
@@ -8050,6 +8074,115 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminIntegrationResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/integrations/limits": {
+      "get": {
+        "tags": [
+          "Admin: integrations"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IntegrationUsagePercent"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/integrations/{key}/usage": {
+      "get": {
+        "tags": [
+          "Admin: integrations"
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "granularity",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "Minute",
+                "Hour",
+                "Day"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UsageWindow"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/integrations/{key}/test": {
+      "post": {
+        "tags": [
+          "Admin: integrations"
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationTestResponse"
                 }
               }
             }
@@ -8349,6 +8482,29 @@
   },
   "components": {
     "schemas": {
+      "AdminHealthResponse": {
+        "required": [
+          "status",
+          "checked_at",
+          "components"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HealthComponent"
+            }
+          }
+        }
+      },
       "AdminIncidentResponse": {
         "required": [
           "id",
@@ -8394,6 +8550,9 @@
           "quota_resets_at",
           "paused_until",
           "min_interval_seconds",
+          "admin_interval_seconds",
+          "usage_limit",
+          "usage_granularity",
           "usage"
         ],
         "type": "object",
@@ -8466,6 +8625,34 @@
               "string"
             ],
             "format": "int32"
+          },
+          "admin_interval_seconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "usage_limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "usage_granularity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UsageGranularity"
+              }
+            ]
           },
           "usage": {
             "type": "array",
@@ -11195,6 +11382,36 @@
           }
         }
       },
+      "HealthComponent": {
+        "required": [
+          "name",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "latency_ms": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "HomeItem": {
         "required": [
           "kind",
@@ -11734,6 +11951,15 @@
               "null",
               "boolean"
             ]
+          },
+          "min_interval_seconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -11744,6 +11970,75 @@
           "FAILING",
           "DISABLED"
         ]
+      },
+      "IntegrationTestResponse": {
+        "required": [
+          "ok",
+          "latency_ms",
+          "error",
+          "integration"
+        ],
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "latency_ms": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "integration": {
+            "$ref": "#/components/schemas/AdminIntegrationResponse"
+          }
+        }
+      },
+      "IntegrationUsagePercent": {
+        "required": [
+          "key",
+          "used",
+          "limit",
+          "percent"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "used": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "percent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "InviteLinkKind": {
         "enum": [
@@ -17238,7 +17533,8 @@
         "enum": [
           "MINUTE",
           "HOUR",
-          "DAY"
+          "DAY",
+          null
         ]
       },
       "UsageWindow": {
@@ -17664,6 +17960,9 @@
     },
     {
       "name": "Admin: integrations"
+    },
+    {
+      "name": "Admin: system"
     },
     {
       "name": "Admin: users"

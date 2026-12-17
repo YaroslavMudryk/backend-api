@@ -12,13 +12,22 @@ using StackExchange.Redis;
 namespace ModeSync.Tests.Integration.Notifications;
 
 /// <summary>Критерій етапу 6: нагадування о 07:00 — push і лист лише тим, кому дозволено; тихі години не будять, крім тривоги.</summary>
-public sealed class StageSixScenarioTests(Containers containers) : IDisposable
+public sealed class StageSixScenarioTests : IDisposable
 {
     private static readonly TimeZoneInfo Kyiv = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kyiv");
 
-    private readonly ApiFactory api = new(containers, "stage6_" + Guid.NewGuid().ToString("N")[..10]);
     private readonly Push push = new();
     private readonly Email email = new();
+    private readonly ApiFactory api;
+
+    public StageSixScenarioTests(Containers containers)
+    {
+        // Фонова DeliverySendJob у тестовому API надсилає тими самими фейками, тож гонка з нею не губить доставок.
+        api = new(containers, "stage6_" + Guid.NewGuid().ToString("N")[..10])
+        {
+            TestServices = s => s.AddSingleton<IPushSender>(push).AddSingleton<IEmailSender>(email),
+        };
+    }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

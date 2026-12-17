@@ -9,7 +9,7 @@ namespace ModeSync.Infrastructure.Integrations;
 /// Облік запитів до зовнішніх джерел у <c>integration_usage</c> і стан у <c>integrations</c>.
 /// Запит рахується до відправлення: так ліміт не перевищують ні помилки, ні повтори, ні кілька вузлів одночасно.
 /// </summary>
-public sealed partial class IntegrationMeter(ModeSyncDbContext db, ILogger<IntegrationMeter> logger)
+public sealed partial class IntegrationMeter(ModeSyncDbContext db, TimeProvider time, ILogger<IntegrationMeter> logger)
 {
     /// <summary>Стан інтеграції; рядок створюється при першому зверненні.</summary>
     public async Task<Integration> StateAsync(string key, string name, CancellationToken ct)
@@ -33,12 +33,27 @@ public sealed partial class IntegrationMeter(ModeSyncDbContext db, ILogger<Integ
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.LastRequestAt, now).SetProperty(i => i.MinIntervalSeconds, seconds), ct) > 0;
     }
 
-    /// <summary>Атомарно додає запит у вікно, якщо там менше за <paramref name="cap"/>; вимкнена адміном інтеграція не робить запитів.</summary>
+    /// <summary>
+    /// Атомарно додає запит у вікно, якщо там менше за <paramref name="cap"/>. Вимкнена адміном інтеграція не робить запитів,
+    /// а з інтервалом адміна — не частіше за нього. Ліміт запам'ятовується для «використано N %».
+    /// </summary>
     public async Task<bool> TryCountAsync(string key, UsageGranularity granularity, DateTimeOffset bucket, int cap, CancellationToken ct)
     {
         if (await db.Integrations.AnyAsync(i => i.Key == key && i.Status == IntegrationStatus.Disabled, ct))
         {
             return false;
+        }
+
+        if (cap < int.MaxValue)
+        {
+            var now = time.GetUtcNow();
+            var claimed = await db.Integrations
+                .Where(i => i.Key == key && (i.AdminIntervalSeconds == null || i.LastRequestAt == null || i.LastRequestAt <= now.AddSeconds(-i.AdminIntervalSeconds.Value)))
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.LastRequestAt, now).SetProperty(i => i.UsageLimit, cap).SetProperty(i => i.UsageGranularity, granularity), ct);
+            if (claimed == 0 && await db.Integrations.AnyAsync(i => i.Key == key, ct))
+            {
+                return false;
+            }
         }
 
         var name = granularity.ToString();

@@ -183,6 +183,8 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
 
     public DbSet<IntegrationUsage> IntegrationUsages => Set<IntegrationUsage>();
 
+    public DbSet<AdminAlertThrottle> AdminAlerts => Set<AdminAlertThrottle>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         // Гроші: numeric(18,2); валюта зберігається поруч окремим полем ISO 4217.

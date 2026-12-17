@@ -11,6 +11,8 @@ public static class NotificationCatalog
     public const string AdminAction = "security.admin_action";
     public const string SystemAnnouncement = "system.announcement";
     public const string TestPush = "system.test_push";
+    public const string IntegrationFailing = "system.integration_failing";
+    public const string AdminAlert = "system.admin_alert";
 
     private static readonly string[] PushInApp = [NotificationChannels.Push, NotificationChannels.InApp];
     private static readonly string[] InAppOnly = [NotificationChannels.InApp];
@@ -55,7 +57,8 @@ public static class NotificationCatalog
         T(NewSignIn, NotificationGroup.System, Everything, mandatory: true),
         T(AccountBlocked, NotificationGroup.System, [NotificationChannels.Email], mandatory: true),
         T(AdminAction, NotificationGroup.System, [NotificationChannels.InApp, NotificationChannels.Email], mandatory: true),
-        T("system.integration_failing", NotificationGroup.System, [NotificationChannels.Push, NotificationChannels.Email], audience: NotificationAudience.Admin),
+        T(IntegrationFailing, NotificationGroup.System, [NotificationChannels.Push, NotificationChannels.Email], audience: NotificationAudience.Admin),
+        T(AdminAlert, NotificationGroup.System, Everything, audience: NotificationAudience.Admin),
     ];
 
     /// <summary>Системні профілі; склад адмін змінює в базі.</summary>

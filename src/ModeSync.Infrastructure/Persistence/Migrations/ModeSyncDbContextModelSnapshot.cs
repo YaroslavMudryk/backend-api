@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0032_GoogleCalendar";
+    public override string LastMigrationId => "0033_AdminAlerts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -808,6 +808,23 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("reactions");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Integrations.AdminAlertThrottle", b =>
+            {
+                b.Property<string>("Key")
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("key");
+
+                b.Property<DateTimeOffset>("SentAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("sent_at");
+
+                b.HasKey("Key")
+                    .HasName("pk_admin_alerts");
+
+                b.ToTable("admin_alerts");
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Integrations.Integration", b =>
             {
                 b.Property<string>("Key")
@@ -818,6 +835,10 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("AdminAlertedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("admin_alerted_at");
+
+                b.Property<int?>("AdminIntervalSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("admin_interval_seconds");
 
                 b.Property<int>("ConsecutiveFailures")
                     .HasColumnType("integer")
@@ -872,6 +893,15 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("status");
+
+                b.Property<string>("UsageGranularity")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("usage_granularity");
+
+                b.Property<int?>("UsageLimit")
+                    .HasColumnType("integer")
+                    .HasColumnName("usage_limit");
 
                 b.HasKey("Key")
                     .HasName("pk_integrations");
@@ -2758,7 +2788,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                         Name = "Усе",
                         NameEn = "Everything",
                         SortOrder = 1,
-                        Types = new List<string> { "task.reminder", "task.assigned", "task.completed_by_other", "task.overdue", "task.my_turn", "event.reminder", "event.changed", "reminder.custom", "debt.due_soon", "debt.created", "debt.payment_pending", "debt.repaid", "shopping.assigned", "shopping.item_bought", "budget.exceeded", "announcement.created", "announcement.important", "poll.created", "poll.result", "comment.created", "power.off_soon", "power.state_changed", "power.schedule_changed", "alert.started", "alert.ended", "weather.danger", "fx.changed", "sharing.invited", "sharing.role_changed", "sharing.member_joined", "system.announcement", "system.pause_summary", "system.test_push", "security.new_sign_in", "security.account_blocked", "security.admin_action", "system.integration_failing" }
+                        Types = new List<string> { "task.reminder", "task.assigned", "task.completed_by_other", "task.overdue", "task.my_turn", "event.reminder", "event.changed", "reminder.custom", "debt.due_soon", "debt.created", "debt.payment_pending", "debt.repaid", "shopping.assigned", "shopping.item_bought", "budget.exceeded", "announcement.created", "announcement.important", "poll.created", "poll.result", "comment.created", "power.off_soon", "power.state_changed", "power.schedule_changed", "alert.started", "alert.ended", "weather.danger", "fx.changed", "sharing.invited", "sharing.role_changed", "sharing.member_joined", "system.announcement", "system.pause_summary", "system.test_push", "security.new_sign_in", "security.account_blocked", "security.admin_action", "system.integration_failing", "system.admin_alert" }
                     },
                     new
                     {
@@ -3230,6 +3260,17 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                         AllowedInQuietHours = false,
                         Audience = "Admin",
                         DefaultChannels = new List<string> { "PUSH", "EMAIL" },
+                        DefaultDelivery = "Instant",
+                        Group = "System",
+                        IsAlert = false,
+                        Policy = "Optional"
+                    },
+                    new
+                    {
+                        Key = "system.admin_alert",
+                        AllowedInQuietHours = false,
+                        Audience = "Admin",
+                        DefaultChannels = new List<string> { "PUSH", "IN_APP", "EMAIL" },
                         DefaultDelivery = "Instant",
                         Group = "System",
                         IsAlert = false,

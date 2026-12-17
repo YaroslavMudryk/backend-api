@@ -56,6 +56,14 @@ public class Integration
 
     public DateTimeOffset? LastRequestAt { get; set; }
 
+    /// <summary>Інтервал між запитами, заданий адміном; запити частіше пропускаються.</summary>
+    public int? AdminIntervalSeconds { get; set; }
+
+    /// <summary>Ліміт запитів у вікні <see cref="UsageGranularity"/> (з останнього підрахунку) — для «використано N %».</summary>
+    public int? UsageLimit { get; set; }
+
+    public UsageGranularity? UsageGranularity { get; set; }
+
     /// <summary>Коли адмінам востаннє повідомили про збій (не частіше разу на <see cref="IntegrationHealth.AlertEvery"/>).</summary>
     public DateTimeOffset? AdminAlertedAt { get; set; }
 
