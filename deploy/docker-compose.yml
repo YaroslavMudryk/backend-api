@@ -1,0 +1,108 @@
+# Продакшн: PostgreSQL, Redis, Backend API, веб-клієнт і nginx на краю (HTTPS від Cloudflare Origin Certificate).
+# Запускається через скрипти поруч (deploy.sh, rollback.sh): вони передають версію образів з release.env.
+# Секрети — у .env поруч (не в git, chmod 600), приклад — .env.example.
+name: modesync-prod
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-modesync}
+      POSTGRES_USER: ${POSTGRES_USER:-modesync}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [internal]
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [internal]
+
+  api:
+    image: ${API_IMAGE:-ghcr.io/owner/modesync-api}:${API_TAG:?run through deploy.sh}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Postgres: Host=postgres;Database=${POSTGRES_DB:-modesync};Username=${POSTGRES_USER:-modesync};Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Redis: redis:6379
+      Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      Auth__Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env}
+      Auth__Google__ClientIds__0: ${GOOGLE_CLIENT_ID:-}
+      Auth__Google__ClientIds__1: ${GOOGLE_ANDROID_CLIENT_ID:-}
+      Auth__Google__ClientIds__2: ${GOOGLE_IOS_CLIENT_ID:-}
+      # Реальний IP клієнта приходить від nginx (фіксована адреса edge нижче) у X-Forwarded-For.
+      ForwardedHeaders__KnownProxies__0: 172.28.0.10
+      GeoIp__DatabasePath: /app/data/dbip-city-lite.mmdb
+      Integrations__AlertsEnergy__Token: ${ALERTS_ENERGY_TOKEN:-}
+      Integrations__AlertsInUa__Token: ${ALERTS_IN_UA_TOKEN:-}
+      Integrations__Fcm__ServiceAccountJson: ${FCM_SERVICE_ACCOUNT_JSON:-}
+      Integrations__Smtp__Host: ${SMTP_HOST:-}
+      Integrations__Smtp__Port: ${SMTP_PORT:-587}
+      Integrations__Smtp__User: ${SMTP_USER:-}
+      Integrations__Smtp__Password: ${SMTP_PASSWORD:-}
+      Integrations__Smtp__From: ${SMTP_FROM:-ModeSync <noreply@modesync.app>}
+      Integrations__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Integrations__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      Integrations__Google__TokenKey: ${GOOGLE_TOKEN_KEY:-}
+    volumes:
+      - geoip:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    logging: &logging
+      driver: json-file
+      options: { max-size: 20m, max-file: "5" }
+    restart: unless-stopped
+    networks: [internal]
+
+  web:
+    image: ${WEB_IMAGE:-ghcr.io/owner/modesync-web}:${WEB_TAG:?run through deploy.sh}
+    logging: *logging
+    restart: unless-stopped
+    networks: [internal]
+
+  edge:
+    image: nginx:1.29-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./nginx/edge.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx/cloudflare.conf:/etc/nginx/cloudflare.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+      - ./logs:/var/log/modesync
+    depends_on: [api, web]
+    logging: *logging
+    restart: unless-stopped
+    networks:
+      internal:
+        ipv4_address: 172.28.0.10
+
+volumes:
+  pgdata:
+  redisdata:
+  geoip:
+
+networks:
+  internal:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

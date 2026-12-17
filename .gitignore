@@ -431,3 +431,9 @@ appsettings.Development.json
 # База DB-IP, яку завантажує GeoIpUpdateJob
 *.mmdb
 !tests/**/TestData/*.mmdb
+
+# Продакшн: секрети, сертифікати, стан і копії на сервері
+deploy/certs/
+deploy/logs/
+deploy/state/
+deploy/backups/

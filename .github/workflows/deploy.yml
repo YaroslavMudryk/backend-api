@@ -1,0 +1,41 @@
+# Розгортання на продакшн-сервер вручну: Actions → Deploy → Run workflow → версія (без «v»), наприклад 1.2.3.
+# Образи modesync-api і modesync-web цієї версії мають бути вже зібрані (тег v1.2.3 в обох репозиторіях).
+# Секрети репозиторію: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (приватний ключ), DEPLOY_PATH (типово /opt/modesync/deploy).
+# Якщо API не підніметься, deploy.sh сам відкотить попередню версію, а job завершиться помилкою.
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Версія образів, наприклад 1.2.3
+        required: true
+      rollback:
+        description: Відкотити на попередню версію замість розгортання
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - name: Run deploy.sh on the server
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DIR: ${{ secrets.DEPLOY_PATH || '/opt/modesync/deploy' }}
+          VERSION: ${{ inputs.version }}
+          ROLLBACK: ${{ inputs.rollback }}
+        run: |
+          case "$VERSION" in *[!0-9A-Za-z.-]*|"") echo "bad version: $VERSION"; exit 1;; esac
+          install -m 600 /dev/null key && printf '%s\n' "$KEY" > key
+          cmd="./deploy.sh $VERSION"
+          [ "$ROLLBACK" = true ] && cmd="./rollback.sh $VERSION"
+          ssh -i key -o StrictHostKeyChecking=accept-new "$USER@$HOST" "cd '$DIR' && $cmd"

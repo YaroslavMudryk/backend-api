@@ -1,0 +1,37 @@
+# Реліз: тег v1.2.3 → образ ghcr.io/<власник>/modesync-api:1.2.3 (і :latest).
+# Розгортання — окремо, кнопкою «Run workflow» у Deploy (deploy.yml) або на сервері: ./deploy.sh 1.2.3
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      # Реліз лише з коду, що проходить ту саму перевірку, що й CI.
+      - run: sh ./check.sh
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/modesync-api:${{ steps.meta.outputs.version }}
+            ghcr.io/${{ github.repository_owner }}/modesync-api:latest

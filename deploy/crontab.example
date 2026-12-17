@@ -1,0 +1,5 @@
+# crontab -e від користувача, який керує Docker (каталог /opt/modesync/deploy — підстав свій).
+# Час — UTC сервера.
+* * * * *  /opt/modesync/deploy/monitor.sh >> /opt/modesync/deploy/logs/monitor.log 2>&1
+30 2 * * *  /opt/modesync/deploy/backup.sh daily >> /opt/modesync/deploy/logs/cron.log 2>&1
+0 4 1 * *  /opt/modesync/deploy/restore-check.sh >> /opt/modesync/deploy/logs/cron.log 2>&1
