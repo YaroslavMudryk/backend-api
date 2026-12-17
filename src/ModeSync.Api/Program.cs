@@ -77,6 +77,7 @@ public class Program
             }
         });
         builder.Services.AddAdminAccess();
+        builder.Services.AddCors();
         builder.Services.AddHttpContextAccessor();
         // JSON API: snake_case полів і перелічень (access_token, "GOOGLE"), як у modesync.md.
         builder.Services.ConfigureHttpJsonOptions(options =>
@@ -119,6 +120,13 @@ public class Program
         });
         app.UseExceptionHandler();
         app.UseStatusCodePages();
+        if (app.Environment.IsDevelopment())
+        {
+            // Лише для локального тестування: веб-клієнт з іншого порту чи ПК у мережі звертається напряму.
+            // Токени йдуть у заголовку, cookie немає, тож будь-який origin безпечний. У продакшні веб і API за одним проксі.
+            app.UseCors(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
+        }
+
         // Мова береться з профілю, тож після автентифікації; ліміти — після обох: рахуються на користувача і 429 мовою запиту.
         app.UseAuthentication();
         app.UseRequestLocalization();
