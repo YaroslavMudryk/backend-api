@@ -28,7 +28,10 @@ public sealed record GroupState(NotificationGroup Group, string State, IReadOnly
 
 public sealed record NotificationSettingsResponse(
     string? QuietHoursStart, string? QuietHoursEnd, string DailyDigestTime, DateTimeOffset? PauseUntil, bool PauseAllowAlerts, Guid? DefaultPresetId,
-    Guid? AppliedPresetId, bool PresetModified, IReadOnlyList<GroupState> Groups, bool OnlyMine = false);
+    Guid? AppliedPresetId, bool PresetModified, IReadOnlyList<GroupState> Groups, bool OnlyMine = false, IReadOnlyList<LocationMute>? Locations = null);
+
+/// <summary>Звук сповіщень локації вимкнено до <c>MutedUntil</c> (минулий час — увімкнено).</summary>
+public sealed record LocationMute(Guid LocationId, DateTimeOffset MutedUntil);
 
 /// <param name="QuietHoursStart"><c>HH:mm</c>; порожній рядок вимикає тихі години.</param>
 public sealed record NotificationSettingsRequest(
@@ -272,8 +275,12 @@ public static partial class NotificationEndpoints
         await db.SaveChangesAsync(ct);
         var (types, prefs) = await MatrixAsync(db, userId, ct);
         static string? Hm(TimeOnly? t) => t?.ToString("HH:mm", CultureInfo.InvariantCulture);
+        var mutes = await db.NotificationPreferences.AsNoTracking()
+            .Where(p => p.UserId == userId && p.LocationId != null && p.TypeKey == null && p.Group == null && p.MutedUntil != null)
+            .Select(p => new LocationMute(p.LocationId!.Value, p.MutedUntil!.Value))
+            .ToListAsync(ct);
         return new(Hm(s.QuietHoursStart), Hm(s.QuietHoursEnd), Hm(s.DailyDigestTime)!, s.PauseUntil, s.PauseAllowAlerts, s.DefaultPresetId, s.AppliedPresetId,
-            s.PresetModified, Groups(types, t => Enabled(prefs, t), prefs), s.OnlyMine);
+            s.PresetModified, Groups(types, t => Enabled(prefs, t), prefs), s.OnlyMine, mutes);
     }
 
     private static async Task<NotificationSettingsResponse> UpdateSettings(NotificationSettingsRequest r, ModeSyncDbContext db, CurrentUser me, CancellationToken ct)

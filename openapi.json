@@ -15133,6 +15133,23 @@
           }
         }
       },
+      "LocationMute": {
+        "required": [
+          "location_id",
+          "muted_until"
+        ],
+        "type": "object",
+        "properties": {
+          "location_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "muted_until": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "LocationPowerRequest": {
         "type": "object",
         "properties": {
@@ -15791,6 +15808,15 @@
           "only_mine": {
             "type": "boolean",
             "default": false
+          },
+          "locations": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LocationMute"
+            }
           }
         }
       },

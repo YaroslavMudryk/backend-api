@@ -22,6 +22,21 @@ public sealed class ThresholdTests(Containers containers) : IDisposable
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task Muting_a_location_is_shown_in_settings_and_undone_with_a_past_time()
+    {
+        var home = await Household.CreateAsync(api);
+        var until = DateTimeOffset.UtcNow.AddDays(7);
+        (await home.Owner.PutAsJsonAsync("/me/notification-preferences", new { location_id = home.Location, muted_until = until }, Ct)).EnsureSuccessStatusCode();
+        var mute = Assert.Single((await home.Owner.GetFromJsonAsync<JsonElement>("/me/notification-settings", Ct)).GetProperty("locations").EnumerateArray());
+        Assert.Equal(home.Location, mute.GetProperty("location_id").GetGuid());
+        Assert.True(mute.GetProperty("muted_until").GetDateTimeOffset() > DateTimeOffset.UtcNow);
+
+        (await home.Owner.PutAsJsonAsync("/me/notification-preferences", new { location_id = home.Location, muted_until = DateTimeOffset.UtcNow }, Ct)).EnsureSuccessStatusCode();
+        mute = Assert.Single((await home.Owner.GetFromJsonAsync<JsonElement>("/me/notification-settings", Ct)).GetProperty("locations").EnumerateArray());
+        Assert.True(mute.GetProperty("muted_until").GetDateTimeOffset() <= DateTimeOffset.UtcNow);
+    }
+
+    [Fact]
     public async Task Threshold_is_saved_shown_and_checked()
     {
         var (me, _) = await Household.UserAsync(api, "limits");
