@@ -10,6 +10,7 @@ using ModeSync.Infrastructure.Persistence;
 namespace ModeSync.Api.Calendar;
 
 /// <param name="Code">Код авторизації Google з дозволом <c>https://www.googleapis.com/auth/calendar.events</c> і <c>calendar.calendarlist.readonly</c>.</param>
+/// <param name="RedirectUri">Той самий redirect_uri, що й під час отримання коду: «postmessage» для веб-popup, порожньо для serverAuthCode з мобільного.</param>
 public sealed record GoogleConnectRequest(string? Code, string? RedirectUri);
 
 public sealed record GoogleCalendarSettingsRequest(string? CalendarId, IReadOnlyList<string>? Types, IReadOnlyList<Guid>? LocationIds, bool? Paused);
@@ -45,7 +46,8 @@ public static class GoogleCalendarEndpoints
         }
 
         var code = string.IsNullOrWhiteSpace(r.Code) ? throw LocationAccess.Invalid("code", "required") : r.Code;
-        var redirect = string.IsNullOrWhiteSpace(r.RedirectUri) ? throw LocationAccess.Invalid("redirect_uri", "required") : r.RedirectUri;
+        // Код із мобільного (serverAuthCode) обмінюється без redirect_uri; веб-popup передає «postmessage».
+        var redirect = r.RedirectUri ?? "";
         GoogleTokens tokens;
         try
         {
