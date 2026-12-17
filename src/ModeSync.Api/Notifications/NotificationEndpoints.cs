@@ -17,7 +17,9 @@ public sealed record NotificationResponse(
 
 public sealed record UnreadCount(int Total, IReadOnlyDictionary<NotificationGroup, int> ByGroup);
 
-public sealed record TypeState(string Key, IReadOnlyList<string> Channels, DeliveryMode Delivery, NotificationPolicy Policy, bool Locked, bool Enabled);
+/// <param name="SetByAdmin">Встановив адміністратор: клієнт показує «встановлено адміністратором».</param>
+/// <param name="Locked">Адмін заблокував зміну: користувач бачить, але не змінює.</param>
+public sealed record TypeState(string Key, IReadOnlyList<string> Channels, DeliveryMode Delivery, NotificationPolicy Policy, bool Locked, bool Enabled, bool SetByAdmin = false);
 
 /// <param name="State"><c>ON</c>, <c>OFF</c> або <c>PARTIAL</c> — увімкнені не всі типи групи.</param>
 public sealed record GroupState(NotificationGroup Group, string State, IReadOnlyList<TypeState> Types);
@@ -51,7 +53,7 @@ public enum PauseScope
 
 public sealed record PauseRequest(PauseMode Mode, DateTimeOffset? Until = null, PauseScope Scope = PauseScope.Account, Guid? SessionId = null, bool? AllowAlerts = null);
 
-public sealed record PresetRequest(string? Name = null, string? NameEn = null, IReadOnlyList<string>? Types = null);
+public sealed record PresetRequest(string? Name = null, string? NameEn = null, IReadOnlyList<string>? Types = null, string? Reason = null);
 
 public sealed record ApplyPresetRequest(PauseScope Scope = PauseScope.Account, Guid? SessionId = null);
 
@@ -63,7 +65,21 @@ public sealed record DeviceProfileResponse(
 /// <summary><c>types</c> і <c>groups</c>: увімкнути чи вимкнути на цьому пристрої.</summary>
 public sealed record DeviceProfileRequest(IReadOnlyDictionary<string, bool>? Types = null, IReadOnlyDictionary<NotificationGroup, bool>? Groups = null);
 
-public sealed record NotificationTypeRequest(NotificationPolicy? Policy = null, IReadOnlyList<string>? DefaultChannels = null, DeliveryMode? DefaultDelivery = null, bool? AllowedInQuietHours = null);
+public sealed record NotificationTypeRequest(
+    NotificationPolicy? Policy = null, IReadOnlyList<string>? DefaultChannels = null, DeliveryMode? DefaultDelivery = null, bool? AllowedInQuietHours = null, string? Reason = null);
+
+/// <summary>Налаштування типу для конкретного користувача від адміна; <c>locked</c> забороняє йому змінювати.</summary>
+public sealed record AdminPreferenceRequest(string? TypeKey, IReadOnlyList<string>? Channels, DeliveryMode? Delivery, bool Locked, string? Reason);
+
+public sealed record TemplateRequest(string? TitleTemplate, string? BodyTemplate, string? Reason);
+
+/// <summary>Попередній перегляд: шаблон, підставлений у приклад стандартного тексту.</summary>
+public sealed record TemplatePreviewRequest(string? TitleTemplate, string? BodyTemplate, string? Title = null, string? Body = null);
+
+public sealed record TemplatePreview(string Title, string? Body);
+
+/// <param name="MaxPushPerUserPerHour">0 знімає ліміт.</param>
+public sealed record GlobalSettingsRequest(IReadOnlyList<string>? DisabledChannels, int? MaxPushPerUserPerHour, string? Reason);
 
 /// <summary>
 /// Центр сповіщень, матриця «тип × канал», тихі години, дайджести, пауза (акаунт або пристрій), готові профілі
@@ -99,6 +115,114 @@ public static partial class NotificationEndpoints
         group.MapPatch("/notification-types/{key}", UpdateType);
         group.MapPut("/notification-presets/{id:guid}", UpdateSystemPreset);
         group.MapGet("/notification-stats", Stats);
+        group.MapGet("/notification-templates", async (ModeSyncDbContext db, CancellationToken ct) =>
+            await db.NotificationTemplates.AsNoTracking().OrderBy(t => t.TypeKey).ThenBy(t => t.Channel).ThenBy(t => t.Language).ToListAsync(ct));
+        group.MapPut("/notification-templates/{type}/{channel}/{lang}", PutTemplate);
+        group.MapDelete("/notification-templates/{type}/{channel}/{lang}", DeleteTemplate);
+        group.MapPost("/notification-templates/preview", (TemplatePreviewRequest r) =>
+        {
+            var (title, body) = NotificationTemplate.Render(
+                r.TitleTemplate ?? "{title}", r.BodyTemplate, r.Title ?? "Полити розсаду", r.Body ?? "Квартира · сьогодні о 19:00");
+            return new TemplatePreview(title, body);
+        });
+        group.MapGet("/notification-settings", async (ModeSyncDbContext db, CancellationToken ct) => await db.NotificationGlobalSettings.AsNoTracking().SingleAsync(ct));
+        group.MapPatch("/notification-settings", UpdateGlobal);
+        group.MapGet("/users/{id:guid}/notification-settings", (Guid id, ModeSyncDbContext db, CancellationToken ct) => SettingsFor(db, id, ct)).WithTags("Admin: users");
+        group.MapPut("/users/{id:guid}/notification-preferences", SetUserPreference).WithTags("Admin: users");
+    }
+
+    private static async Task<NotificationTemplate> PutTemplate(
+        string type, string channel, string lang, TemplateRequest r, ModeSyncDbContext db, CurrentUser me, IAuditLog audit, TimeProvider time, CancellationToken ct)
+    {
+        channel = channel.ToUpperInvariant();
+        if (!await db.NotificationTypes.AnyAsync(t => t.Key == type, ct))
+        {
+            throw new AppException(ErrorKind.NotFound, "notification_type_not_found");
+        }
+
+        if (!NotificationChannels.All.Contains(channel) || lang is not (Messages.Ukrainian or Messages.English))
+        {
+            throw LocationAccess.Invalid(NotificationChannels.All.Contains(channel) ? "lang" : "channel", "unknown_value");
+        }
+
+        var title = r.TitleTemplate?.Trim() is { Length: > 0 and <= 500 } t ? t : throw LocationAccess.Invalid("title_template", "required");
+        var template = await db.NotificationTemplates.SingleOrDefaultAsync(x => x.TypeKey == type && x.Channel == channel && x.Language == lang, ct);
+        var before = template is null ? null : new { template.TitleTemplate, template.BodyTemplate };
+        if (template is null)
+        {
+            template = new NotificationTemplate { TypeKey = type, Channel = channel, Language = lang, TitleTemplate = title };
+            db.NotificationTemplates.Add(template);
+        }
+
+        (template.TitleTemplate, template.BodyTemplate) = (title, string.IsNullOrWhiteSpace(r.BodyTemplate) ? null : r.BodyTemplate.Trim());
+        (template.UpdatedBy, template.UpdatedAt) = (me.UserId!.Value, time.GetUtcNow());
+        audit.Record("notification_template.update", before, new { template.TitleTemplate, template.BodyTemplate }, r.Reason, targetRef: $"{type}/{channel}/{lang}");
+        await db.SaveChangesAsync(ct);
+        return template;
+    }
+
+    private static async Task<IResult> DeleteTemplate(string type, string channel, string lang, string? reason, ModeSyncDbContext db, IAuditLog audit, CancellationToken ct)
+    {
+        channel = channel.ToUpperInvariant();
+        var template = await db.NotificationTemplates.SingleOrDefaultAsync(x => x.TypeKey == type && x.Channel == channel && x.Language == lang, ct)
+            ?? throw new AppException(ErrorKind.NotFound, "notification_template_not_found");
+        db.NotificationTemplates.Remove(template);
+        audit.Record("notification_template.delete", new { template.TitleTemplate, template.BodyTemplate }, null, reason, targetRef: $"{type}/{channel}/{lang}");
+        await db.SaveChangesAsync(ct);
+        return Results.NoContent();
+    }
+
+    private static async Task<NotificationGlobalSettings> UpdateGlobal(GlobalSettingsRequest r, ModeSyncDbContext db, IAuditLog audit, TimeProvider time, CancellationToken ct)
+    {
+        var settings = await db.NotificationGlobalSettings.SingleAsync(ct);
+        var before = new { settings.DisabledChannels, settings.MaxPushPerUserPerHour };
+        settings.DisabledChannels = r.DisabledChannels is null ? settings.DisabledChannels : Channels(r.DisabledChannels);
+        settings.MaxPushPerUserPerHour = r.MaxPushPerUserPerHour switch
+        {
+            null => settings.MaxPushPerUserPerHour,
+            0 => null,
+            > 0 and <= 1000 and var max => max,
+            _ => throw LocationAccess.Invalid("max_push_per_user_per_hour", "out_of_range"),
+        };
+        settings.UpdatedAt = time.GetUtcNow();
+        audit.Record("notification_settings.update", before, new { settings.DisabledChannels, settings.MaxPushPerUserPerHour }, r.Reason);
+        await db.SaveChangesAsync(ct);
+        return settings;
+    }
+
+    /// <summary>Адмін задає тип для користувача: позначка «встановлено адміністратором», за потреби — блокування. Причина обов'язкова.</summary>
+    private static async Task<NotificationSettingsResponse> SetUserPreference(
+        Guid id, AdminPreferenceRequest r, ModeSyncDbContext db, IAuditLog audit, TimeProvider time, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(r.Reason))
+        {
+            throw LocationAccess.Invalid("reason", "required");
+        }
+
+        if (r.TypeKey is null || !await db.NotificationTypes.AnyAsync(t => t.Key == r.TypeKey && t.Audience == NotificationAudience.User, ct))
+        {
+            throw LocationAccess.Invalid("type_key", r.TypeKey is null ? "required" : "not_found");
+        }
+
+        if (!await db.Users.AnyAsync(u => u.Id == id, ct))
+        {
+            throw new AppException(ErrorKind.NotFound, "user_not_found");
+        }
+
+        var pref = await db.NotificationPreferences.SingleOrDefaultAsync(p => p.UserId == id && p.LocationId == null && p.TypeKey == r.TypeKey && p.Group == null, ct);
+        var before = pref is null ? null : new { pref.Channels, pref.Delivery, pref.LockedByAdmin };
+        if (pref is null)
+        {
+            pref = new NotificationPreference { UserId = id, TypeKey = r.TypeKey };
+            db.NotificationPreferences.Add(pref);
+        }
+
+        pref.Channels = r.Channels is null ? pref.Channels : Channels(r.Channels);
+        pref.Delivery = r.Delivery ?? pref.Delivery;
+        (pref.SetByAdmin, pref.LockedByAdmin, pref.UpdatedAt) = (true, r.Locked, time.GetUtcNow());
+        audit.Record("user.notification_preference.update", before, new { pref.TypeKey, pref.Channels, pref.Delivery, pref.LockedByAdmin }, r.Reason, targetUserId: id, targetRef: r.TypeKey);
+        await db.SaveChangesAsync(ct);
+        return await SettingsFor(db, id, ct);
     }
 
     private static async Task<List<NotificationResponse>> List(
@@ -137,9 +261,10 @@ public static partial class NotificationEndpoints
         return Results.NoContent();
     }
 
-    private static async Task<NotificationSettingsResponse> Settings(ModeSyncDbContext db, CurrentUser me, CancellationToken ct)
+    private static Task<NotificationSettingsResponse> Settings(ModeSyncDbContext db, CurrentUser me, CancellationToken ct) => SettingsFor(db, me.UserId!.Value, ct);
+
+    private static async Task<NotificationSettingsResponse> SettingsFor(ModeSyncDbContext db, Guid userId, CancellationToken ct)
     {
-        var userId = me.UserId!.Value;
         var s = (await Notifier.SettingsAsync(db, [userId], ct))[userId];
         await db.SaveChangesAsync(ct);
         var (types, prefs) = await MatrixAsync(db, userId, ct);
@@ -372,7 +497,7 @@ public static partial class NotificationEndpoints
         type.DefaultChannels = r.DefaultChannels is null ? type.DefaultChannels : Channels(r.DefaultChannels);
         type.DefaultDelivery = r.DefaultDelivery ?? type.DefaultDelivery;
         type.AllowedInQuietHours = r.AllowedInQuietHours ?? type.AllowedInQuietHours;
-        audit.Record("notification_type.update", before, new { type.Policy, type.DefaultChannels, type.DefaultDelivery, type.AllowedInQuietHours }, targetRef: key);
+        audit.Record("notification_type.update", before, new { type.Policy, type.DefaultChannels, type.DefaultDelivery, type.AllowedInQuietHours }, r.Reason, targetRef: key);
         await db.SaveChangesAsync(ct);
         return type;
     }
@@ -384,7 +509,7 @@ public static partial class NotificationEndpoints
         preset.Name = r.Name is null ? preset.Name : LocationAccess.Name(r.Name, 60);
         preset.NameEn = r.NameEn ?? preset.NameEn;
         preset.Types = r.Types is null ? preset.Types : await KnownTypesAsync(db, r.Types, ct);
-        audit.Record("notification_preset.update", before, new { preset.Name, preset.NameEn, preset.Types }, targetRef: id.ToString());
+        audit.Record("notification_preset.update", before, new { preset.Name, preset.NameEn, preset.Types }, r.Reason, targetRef: id.ToString());
         await db.SaveChangesAsync(ct);
         return new(preset.Id, preset.Name, preset.NameEn, true, preset.Types);
     }
@@ -401,7 +526,7 @@ public static partial class NotificationEndpoints
         {
             var states = g.Select(t => new TypeState(
                 t.Key, [.. NotificationChannels.All.Where(c => Notifier.Resolve(prefs, t, c, []).Enabled)], Notifier.Resolve(prefs, t, NotificationChannels.Push, []).Delivery,
-                t.Policy, prefs.Any(p => p.TypeKey == t.Key && p.LockedByAdmin), enabled(t))).ToList();
+                t.Policy, prefs.Any(p => p.TypeKey == t.Key && p.LockedByAdmin), enabled(t), prefs.Any(p => p.TypeKey == t.Key && p.SetByAdmin))).ToList();
             var on = states.Count(s => s.Enabled);
             return new GroupState(g.Key, on == states.Count ? "ON" : on == 0 ? "OFF" : "PARTIAL", states);
         })];

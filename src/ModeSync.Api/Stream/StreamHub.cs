@@ -30,10 +30,13 @@ public sealed class StreamConnection(Guid userId, Guid? sessionId = null)
 
     public Channel<ChangeMessage> Queue { get; } = Channel.CreateBounded<ChangeMessage>(new BoundedChannelOptions(1000) { FullMode = BoundedChannelFullMode.DropOldest });
 
+    /// <summary>Зміна системних банерів: бачать усі.</summary>
+    public const string BannersType = "banners";
+
     /// <summary>Сповіщення (<c>notification</c>) адресоване конкретному пристрою — лише його з'єднанням.</summary>
-    public bool Sees(ChangeMessage m) => m.Type == "notification"
+    public bool Sees(ChangeMessage m) => m.Type == BannersType || (m.Type == "notification"
         ? m.RelatedUserId == UserId && (m.SessionId is null || m.SessionId == SessionId)
-        : (m.LocationId is { } l && Locations.Contains(l)) || m.RelatedUserId == UserId;
+        : (m.LocationId is { } l && Locations.Contains(l)) || m.RelatedUserId == UserId);
 }
 
 /// <summary>

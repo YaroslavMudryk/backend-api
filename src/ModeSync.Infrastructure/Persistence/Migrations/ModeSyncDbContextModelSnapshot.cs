@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0034_AdminImpersonations";
+    public override string LastMigrationId => "0035_NotificationAdmin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2729,6 +2729,39 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("notification_deliveries");
             });
 
+        modelBuilder.Entity("ModeSync.Domain.Notifications.NotificationGlobalSettings", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.PrimitiveCollection<List<string>>("DisabledChannels")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("disabled_channels");
+
+                b.Property<int?>("MaxPushPerUserPerHour")
+                    .HasColumnType("integer")
+                    .HasColumnName("max_push_per_user_per_hour");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_notification_global_settings");
+
+                b.ToTable("notification_global_settings");
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1,
+                        DisabledChannels = new List<string>(),
+                        UpdatedAt = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                    });
+            });
+
         modelBuilder.Entity("ModeSync.Domain.Notifications.NotificationPreference", b =>
             {
                 b.Property<Guid>("Id")
@@ -2858,6 +2891,47 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                         SortOrder = 3,
                         Types = new List<string> { "alert.started", "alert.ended" }
                     });
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.NotificationTemplate", b =>
+            {
+                b.Property<string>("TypeKey")
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("type_key");
+
+                b.Property<string>("Channel")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("channel");
+
+                b.Property<string>("Language")
+                    .HasMaxLength(5)
+                    .HasColumnType("character varying(5)")
+                    .HasColumnName("language");
+
+                b.Property<string>("BodyTemplate")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)")
+                    .HasColumnName("body_template");
+
+                b.Property<string>("TitleTemplate")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("title_template");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.HasKey("TypeKey", "Channel", "Language")
+                    .HasName("pk_notification_templates");
+
+                b.ToTable("notification_templates");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Notifications.NotificationType", b =>
@@ -7109,6 +7183,16 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("OwnerUserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .HasConstraintName("fk_notification_presets_users_owner_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.Notifications.NotificationTemplate", b =>
+            {
+                b.HasOne("ModeSync.Domain.Notifications.NotificationType", null)
+                    .WithMany()
+                    .HasForeignKey("TypeKey")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_notification_templates_notification_types_type_key");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Notifications.SystemBanner", b =>

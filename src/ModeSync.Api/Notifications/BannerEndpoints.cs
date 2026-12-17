@@ -1,3 +1,7 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using ModeSync.Api.Stream;
+using StackExchange.Redis;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Api.Locations;
 using ModeSync.Application;
@@ -12,7 +16,7 @@ public sealed record BannerResponse(Guid Id, BannerLevel Level, string Text, str
 
 public sealed record BannerRequest(
     BannerLevel? Level, string? TextUk, string? TextEn, string? LinkUrl, BannerAudience? Audience, string? RegionCode,
-    DateTimeOffset? StartsAt, DateTimeOffset? EndsAt, bool? Dismissible, bool? AlsoNotify);
+    DateTimeOffset? StartsAt, DateTimeOffset? EndsAt, bool? Dismissible, bool? AlsoNotify, string? Reason = null);
 
 /// <summary>Системні банери: <c>GET /me/banners</c> — активні для мене й цього пристрою, закриття; адмін — створення й керування.</summary>
 public static class BannerEndpoints
@@ -77,14 +81,15 @@ public static class BannerEndpoints
         return Results.NoContent();
     }
 
-    private static async Task<SystemBanner> Create(BannerRequest r, ModeSyncDbContext db, CurrentUser me, IAuditLog audit, TimeProvider time, CancellationToken ct)
+    private static async Task<SystemBanner> Create(BannerRequest r, ModeSyncDbContext db, CurrentUser me, IAuditLog audit, TimeProvider time, IConnectionMultiplexer redis, CancellationToken ct)
     {
         var now = time.GetUtcNow();
         var banner = new SystemBanner { TextUk = "", TextEn = "", StartsAt = now, CreatedBy = me.UserId!.Value, CreatedAt = now };
         Apply(banner, r, creating: true);
         db.SystemBanners.Add(banner);
-        audit.Record("banner.create", null, banner, targetRef: banner.Id.ToString());
+        audit.Record("banner.create", null, banner, r.Reason, targetRef: banner.Id.ToString());
         await db.SaveChangesAsync(ct);
+        await ChangedAsync(redis, banner);
         if (banner.AlsoNotify && banner.StartsAt <= now)
         {
             await NotifyAsync(db, banner, now, ct);
@@ -93,24 +98,36 @@ public static class BannerEndpoints
         return banner;
     }
 
-    private static async Task<SystemBanner> Update(Guid id, BannerRequest r, ModeSyncDbContext db, IAuditLog audit, CancellationToken ct)
+    private static async Task<SystemBanner> Update(Guid id, BannerRequest r, ModeSyncDbContext db, IAuditLog audit, IConnectionMultiplexer redis, CancellationToken ct)
     {
         var banner = await db.SystemBanners.SingleOrDefaultAsync(b => b.Id == id, ct) ?? throw new AppException(ErrorKind.NotFound, "banner_not_found");
         var before = new { banner.Level, banner.TextUk, banner.TextEn, banner.LinkUrl, banner.Audience, banner.RegionCode, banner.StartsAt, banner.EndsAt, banner.Dismissible };
         Apply(banner, r, creating: false);
-        audit.Record("banner.update", before, banner, targetRef: id.ToString());
+        audit.Record("banner.update", before, banner, r.Reason, targetRef: id.ToString());
         await db.SaveChangesAsync(ct);
+        await ChangedAsync(redis, banner);
         return banner;
     }
 
-    private static async Task<IResult> Delete(Guid id, ModeSyncDbContext db, IAuditLog audit, CancellationToken ct)
+    private static async Task<IResult> Delete(Guid id, string? reason, ModeSyncDbContext db, IAuditLog audit, IConnectionMultiplexer redis, CancellationToken ct)
     {
         var banner = await db.SystemBanners.SingleOrDefaultAsync(b => b.Id == id, ct) ?? throw new AppException(ErrorKind.NotFound, "banner_not_found");
         db.SystemBanners.Remove(banner);
-        audit.Record("banner.delete", banner, null, targetRef: id.ToString());
+        audit.Record("banner.delete", banner, null, reason, targetRef: id.ToString());
         await db.SaveChangesAsync(ct);
+        await ChangedAsync(redis, banner);
         return Results.NoContent();
     }
+
+    /// <summary>
+    /// Подія <c>banners</c> у SSE всім підключеним: клієнт перечитує <c>GET /me/banners</c> без перезапуску.
+    /// Банер на майбутнє клієнт покаже сам у <c>starts_at</c> з цієї ж події.
+    /// </summary>
+    private static Task<long> ChangedAsync(IConnectionMultiplexer redis, SystemBanner b) => redis.GetSubscriber().PublishAsync(
+        ChangeMessage.Channel(null),
+        JsonSerializer.Serialize(
+            new ChangeMessage(0, StreamConnection.BannersType, "banner", b.Id, null, 0, null, false, null, new JsonObject { ["id"] = b.Id, ["starts_at"] = b.StartsAt, ["ends_at"] = b.EndsAt }, DateTimeOffset.UtcNow),
+            ChangeJournalInterceptor.Json));
 
     private static void Apply(SystemBanner b, BannerRequest r, bool creating)
     {

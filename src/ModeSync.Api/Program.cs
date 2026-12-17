@@ -185,6 +185,7 @@ public class Program
         admin.MapAdminSystem();
         admin.MapAdminJobs();
         admin.MapAdminImpersonation();
+        admin.MapAdminAudit();
         admin.MapAdminNotifications();
         admin.MapAdminBanners();
 

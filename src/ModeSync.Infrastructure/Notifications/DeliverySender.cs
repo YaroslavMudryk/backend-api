@@ -49,6 +49,8 @@ public static class DeliverySender
         var types = await db.NotificationTypes.AsNoTracking().ToDictionaryAsync(t => t.Key, ct);
         var userIds = due.Select(d => d.UserId).Distinct().ToList();
         var users = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => new { u.Email, u.Language }, ct);
+        var global = await db.NotificationGlobalSettings.AsNoTracking().SingleOrDefaultAsync(ct) ?? new NotificationGlobalSettings();
+        var templates = await db.NotificationTemplates.AsNoTracking().ToDictionaryAsync(t => (t.TypeKey, t.Channel, t.Language), ct);
         var sent = 0;
         foreach (var d in due)
         {
@@ -61,11 +63,20 @@ public static class DeliverySender
 
             var type = types[n.TypeKey];
             var (title, body) = (d.Title ?? n.Title, d.Title is null ? n.Body : d.Body);
+            if (templates.TryGetValue((n.TypeKey, d.Channel, user.Language), out var template))
+            {
+                (title, body) = NotificationTemplate.Render(template.TitleTemplate, template.BodyTemplate, title, body);
+            }
+
             (DeliveryStatus Status, string? Error) result;
             try
             {
                 result = d.Channel switch
                 {
+                    _ when global.DisabledChannels.Contains(d.Channel) => (DeliveryStatus.Skipped, "channel_disabled"),
+                    NotificationChannels.Push when !type.IsAlert && global.MaxPushPerUserPerHour is { } max && await db.NotificationDeliveries.CountAsync(
+                        x => x.UserId == d.UserId && x.Channel == NotificationChannels.Push && x.Status == DeliveryStatus.Sent && x.SentAt > now.AddHours(-1), ct) >= max
+                        => (DeliveryStatus.Skipped, "rate_limited"),
                     NotificationChannels.InApp => await InAppAsync(redis, d, n, title, body),
                     NotificationChannels.Push => await PushAsync(db, push, d, n, type, title, body, ct),
                     _ when !email.Configured => (DeliveryStatus.Skipped, "email_not_configured"),

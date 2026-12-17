@@ -149,6 +149,10 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
 
     public DbSet<SystemBanner> SystemBanners => Set<SystemBanner>();
 
+    public DbSet<NotificationTemplate> NotificationTemplates => Set<NotificationTemplate>();
+
+    public DbSet<NotificationGlobalSettings> NotificationGlobalSettings => Set<NotificationGlobalSettings>();
+
     public DbSet<SystemBannerDismissal> SystemBannerDismissals => Set<SystemBannerDismissal>();
 
     public DbSet<Debt> Debts => Set<Debt>();

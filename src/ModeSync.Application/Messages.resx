@@ -429,4 +429,7 @@
   <data name="error.impersonation_not_found" xml:space="preserve">
     <value>Сесію перегляду не знайдено</value>
   </data>
+  <data name="error.notification_template_not_found" xml:space="preserve">
+    <value>Шаблон не знайдено</value>
+  </data>
 </root>

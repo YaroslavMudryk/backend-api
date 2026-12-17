@@ -54,10 +54,10 @@ public static class StreamEndpoints
                 try
                 {
                     var change = await connection.Queue.Reader.ReadAsync(wait.Token);
-                    if (change.Type == "notification")
+                    if (change.Type is "notification" or StreamConnection.BannersType)
                     {
-                        // Спливаюче сповіщення: без id, щоб не зсувати Last-Event-ID журналу змін.
-                        await WriteAsync(http, $"event: notification\ndata: {change.Changes?.ToJsonString(ChangeJournalInterceptor.Json)}\n\n", ct);
+                        // Спливаюче сповіщення й банери: без id, щоб не зсувати Last-Event-ID журналу змін.
+                        await WriteAsync(http, $"event: {change.Type}\ndata: {change.Changes?.ToJsonString(ChangeJournalInterceptor.Json)}\n\n", ct);
                     }
                     else if (change.Seq > sent)
                     {

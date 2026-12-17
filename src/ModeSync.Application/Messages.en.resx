@@ -429,4 +429,7 @@
   <data name="error.impersonation_not_found" xml:space="preserve">
     <value>View session not found</value>
   </data>
+  <data name="error.notification_template_not_found" xml:space="preserve">
+    <value>Template not found</value>
+  </data>
 </root>
