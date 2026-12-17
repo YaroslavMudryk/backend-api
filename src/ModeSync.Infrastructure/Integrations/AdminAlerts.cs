@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Domain.Integrations;
+using ModeSync.Domain.Jobs;
 using ModeSync.Domain.Notifications;
 using ModeSync.Domain.Users;
 using ModeSync.Infrastructure.Notifications;
@@ -65,6 +66,8 @@ public static class AdminAlerts
             }
         }
 
+        sent += await JobsAsync(db, now, ct);
+
         try
         {
             await redis.GetDatabase().PingAsync().WaitAsync(TimeSpan.FromSeconds(5), ct);
@@ -72,6 +75,35 @@ public static class AdminAlerts
         catch (Exception e) when (e is RedisException or TimeoutException)
         {
             sent += await TrySendAsync(db, "health:redis", NotificationCatalog.AdminAlert, "Redis", e.Message, now, ct) ? 1 : 0;
+        }
+
+        return sent;
+    }
+
+    /// <summary>
+    /// Задача, що впала 3 рази поспіль, або з попередженнями в більш ніж половині запусків за годину (щонайменше 2).
+    /// Про одну задачу — не частіше разу на 30 хв.
+    /// </summary>
+    public static async Task<int> JobsAsync(ModeSyncDbContext db, DateTimeOffset now, CancellationToken ct)
+    {
+        var hour = now.AddHours(-1);
+        var finished = await db.JobRuns.AsNoTracking()
+            .Where(r => r.StartedAt >= now.AddDays(-1) && r.Status != JobRunStatus.Running && r.Status != JobRunStatus.Skipped)
+            .Select(r => new { r.JobKey, r.Status, r.StartedAt, r.ErrorMessage }).ToListAsync(ct);
+        var sent = 0;
+        foreach (var job in finished.GroupBy(r => r.JobKey))
+        {
+            var last = job.OrderByDescending(r => r.StartedAt).Take(3).ToList();
+            var failing = last.Count == 3 && last.All(r => r.Status is JobRunStatus.Failed or JobRunStatus.Abandoned) && last[0].StartedAt >= hour;
+            var recent = job.Where(r => r.StartedAt >= hour).ToList();
+            var warning = recent.Count >= 2 && recent.Count(r => r.Status == JobRunStatus.SucceededWithWarnings) * 2 > recent.Count;
+            if ((failing || warning) && await TrySendAsync(
+                db, $"job:{job.Key}", NotificationCatalog.AdminAlert,
+                failing ? $"{job.Key}: 3 failures in a row" : $"{job.Key}: warnings in most runs",
+                failing ? last[0].ErrorMessage : $"{recent.Count(r => r.Status == JobRunStatus.SucceededWithWarnings)} / {recent.Count}", now, ct))
+            {
+                sent++;
+            }
         }
 
         return sent;

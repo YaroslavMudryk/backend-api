@@ -411,4 +411,13 @@
   <data name="error.integration_test_unsupported" xml:space="preserve">
     <value>This integration has no test</value>
   </data>
+  <data name="error.job_not_found" xml:space="preserve">
+    <value>Background job not found</value>
+  </data>
+  <data name="error.job_run_not_found" xml:space="preserve">
+    <value>Job run not found</value>
+  </data>
+  <data name="error.job_run_running" xml:space="preserve">
+    <value>The run is still in progress</value>
+  </data>
 </root>
