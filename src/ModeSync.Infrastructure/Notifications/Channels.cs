@@ -104,20 +104,23 @@ public sealed class FcmPushSender(HttpClient http, IOptions<FcmOptions> options,
             return new JsonObject { ["message"] = message };
         }
 
-        // Сирена ModeSync у застосунку: Android — res/raw/alert.wav (ім'я ресурсу), iOS — alert.wav у бандлі.
+        // Звуки ModeSync у застосунку: Android — res/raw/<ім'я>.wav (канал «alerts» або «all_clear»), iOS — <ім'я>.wav у бандлі.
+        // Відбій — спокійний all_clear замість сирени.
         var loud = m.Urgent && m.Sound == "loud";
+        var clear = m.Urgent && m.Data.TryGetValue("type_key", out var typeKey) && typeKey == NotificationCatalog.AlertEnded;
+        var name = clear ? "all_clear" : "alert";
         message["notification"] = new JsonObject { ["title"] = m.Title, ["body"] = m.Body };
         message["android"] = new JsonObject
         {
             ["priority"] = m.Urgent ? "HIGH" : "NORMAL",
             ["notification"] = new JsonObject
             {
-                ["channel_id"] = m.Urgent ? "alerts" : "default",
-                ["sound"] = loud ? "alert" : "default",
+                ["channel_id"] = clear ? "all_clear" : m.Urgent ? "alerts" : "default",
+                ["sound"] = loud ? name : "default",
                 ["default_vibrate_timings"] = m.Vibrate,
             },
         };
-        var aps = new JsonObject { ["sound"] = loud ? "alert.wav" : "default" };
+        var aps = new JsonObject { ["sound"] = loud ? $"{name}.wav" : "default" };
         if (m.Urgent)
         {
             aps["interruption-level"] = "time-sensitive";

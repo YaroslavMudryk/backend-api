@@ -41,6 +41,9 @@ public sealed class ChannelTests
         Assert.Equal(("NORMAL", "default"), (normal["android"]!["priority"]!.GetValue<string>(), normal["android"]!["notification"]!["channel_id"]!.GetValue<string>()));
         Assert.Null(normal["apns"]!["payload"]!["aps"]!["interruption-level"]);
         Assert.Equal(("alert", "alert.wav"), (urgent["android"]!["notification"]!["sound"]!.GetValue<string>(), urgent["apns"]!["payload"]!["aps"]!["sound"]!.GetValue<string>()));
+        var clear = FcmPushSender.Payload(new PushMessage("t", DevicePlatform.Android, "Відбій", null, new Dictionary<string, string> { ["type_key"] = "alert.ended" }, Urgent: true, Sound: "loud", Vibrate: true))["message"]!;
+        Assert.Equal(("all_clear", "all_clear", "all_clear.wav"), (clear["android"]!["notification"]!["channel_id"]!.GetValue<string>(),
+            clear["android"]!["notification"]!["sound"]!.GetValue<string>(), clear["apns"]!["payload"]!["aps"]!["sound"]!.GetValue<string>()));
         Assert.Equal(("default", "default"), (normal["android"]!["notification"]!["sound"]!.GetValue<string>(), normal["apns"]!["payload"]!["aps"]!["sound"]!.GetValue<string>()));
         Assert.Null(silent["notification"]);
         Assert.Equal(1, silent["apns"]!["payload"]!["aps"]!["content-available"]!.GetValue<int>());
