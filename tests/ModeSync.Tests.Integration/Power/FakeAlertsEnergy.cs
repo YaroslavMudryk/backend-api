@@ -11,6 +11,16 @@ public sealed class FakeAlertsEnergy : HttpMessageHandler
 {
     public const string Lviv = "UA46060250010015967";
 
+    // Харківщина: графік є лише на рівні області, для міста, громади й району alerts.energy повертає [].
+    public const string Balakliia = "UA63040010010039074";
+    public const string KharkivOblast = "UA63000000000041885";
+    private const string BalakliiaSearch = """
+        [{"settlement":{"katottg":"UA63040010010039074","parent_katottg":"UA63040010000010092","name":"Балаклія","full_name":"м. Балаклія","category":"M","level":4},
+          "ancestors":[{"katottg":"UA63000000000041885","parent_katottg":null,"name":"Харківська","full_name":"Харківська область","category":"O","level":1},
+                       {"katottg":"UA63040000000023521","parent_katottg":"UA63000000000041885","name":"Ізюмський","full_name":"Ізюмський район","category":"P","level":2},
+                       {"katottg":"UA63040010000010092","parent_katottg":"UA63040000000023521","name":"Балаклійська","full_name":"Балаклійська територіальна громада","category":"H","level":3}]}]
+        """;
+
     public static readonly Dictionary<string, string?> Settings = new()
     {
         ["Integrations:AlertsEnergy:Token"] = "secret-test-token",
@@ -71,7 +81,10 @@ public sealed class FakeAlertsEnergy : HttpMessageHandler
         var response = path switch
         {
             "atu/shutdowns/last-updated" => Json(HttpStatusCode.OK, $$"""{"updated":"{{LastUpdated}}"}"""),
+            "atus/settlement-search" when request.RequestUri.Query.Contains("%D0%B1%D0%B0%D0%BB", StringComparison.OrdinalIgnoreCase) => Json(HttpStatusCode.OK, BalakliiaSearch),
             "atus/settlement-search" => Json(HttpStatusCode.OK, $$"""[{"settlement":{"katottg":"{{Lviv}}","parent_katottg":null,"name":"Львів","full_name":"місто Львів","slug":"lviv","category":"M","level":4},"ancestors":[{"katottg":"UA46000000000026241","name":"Львівська","full_name":"Львівська область","level":1}]}]"""),
+            _ when path.EndsWith("/shutdowns", StringComparison.Ordinal) && path.StartsWith("atu/UA63", StringComparison.Ordinal) && !path.Contains(KharkivOblast, StringComparison.Ordinal) =>
+                Json(HttpStatusCode.OK, "[]"),
             _ when path.EndsWith("/shutdowns", StringComparison.Ordinal) => Json(HttpStatusCode.OK, $$"""
                 [{"initiator":"lvivoblenergo","queue":"1.1","updated":"{{LastUpdated}}","today":[{{string.Join(',', Today)}}],"tomorrow":[],
                   "today_date":"{{TodayDate}}","tomorrow_date":"2099-01-01","today_status":"ScheduleApplies","tomorrow_status":"WaitingForSchedule"},

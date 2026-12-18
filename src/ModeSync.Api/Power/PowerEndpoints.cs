@@ -64,18 +64,24 @@ public static partial class PowerEndpoints
             var response = await client.SearchSettlementsAsync(query, ct);
             Ensure(response.Outcome);
             var hits = response.Body ?? [];
-            var known = await db.PowerSettlements.Where(s => hits.Select(h => h.Settlement.Katottg).Contains(s.Katottg)).Select(s => s.Katottg).ToListAsync(ct);
-            foreach (var hit in hits.Where(h => !known.Contains(h.Settlement.Katottg)).DistinctBy(h => h.Settlement.Katottg))
+            // Громада, район і область теж зберігаються: графік часто публікують лише на рівні області (див. ResolveAsync).
+            var territories = hits
+                .Select(h => (Territory: h.Settlement, Ancestors: h.Ancestors))
+                .Concat(hits.SelectMany(h => h.Ancestors ?? []).Select(a => (Territory: a, Ancestors: (List<AeTerritory>?)null)))
+                .DistinctBy(t => t.Territory.Katottg).ToList();
+            var codes = territories.Select(t => t.Territory.Katottg).ToList();
+            var known = await db.PowerSettlements.Where(s => codes.Contains(s.Katottg)).Select(s => s.Katottg).ToListAsync(ct);
+            foreach (var (territory, ancestors) in territories.Where(t => !known.Contains(t.Territory.Katottg)))
             {
                 db.PowerSettlements.Add(new PowerSettlement
                 {
-                    Katottg = hit.Settlement.Katottg,
-                    Name = hit.Settlement.Name,
-                    FullName = hit.Settlement.FullName ?? hit.Settlement.Name,
-                    ParentKatottg = hit.Settlement.ParentKatottg,
-                    Category = hit.Settlement.Category,
-                    Level = hit.Settlement.Level,
-                    AncestorsText = hit.Ancestors is { Count: > 0 } a ? string.Join(", ", a.OrderBy(x => x.Level).Select(x => x.FullName ?? x.Name)) : null,
+                    Katottg = territory.Katottg,
+                    Name = territory.Name,
+                    FullName = territory.FullName ?? territory.Name,
+                    ParentKatottg = territory.ParentKatottg,
+                    Category = territory.Category,
+                    Level = territory.Level,
+                    AncestorsText = ancestors is { Count: > 0 } a ? string.Join(", ", a.OrderBy(x => x.Level).Select(x => x.FullName ?? x.Name)) : null,
                 });
             }
 
@@ -96,7 +102,7 @@ public static partial class PowerEndpoints
     /// <summary>Черги й оператори території: з кешу або одним завантаженням графіка.</summary>
     private static async Task<List<PowerQueueResponse>> Queues(string katottg, PowerScheduleSync sync, ModeSyncDbContext db, CancellationToken ct)
     {
-        var source = await EnsureSyncedAsync(Katottg(katottg), sync, ct);
+        var source = await ResolveAsync(Katottg(katottg), db, sync, ct);
         var latest = await db.PowerScheduleDays.Where(d => d.PowerSourceId == source.Id).MaxAsync(d => (DateOnly?)d.Date, ct);
         var queues = await db.PowerScheduleDays.Where(d => d.PowerSourceId == source.Id && d.Date == latest)
             .Select(d => new { d.PowerGroup, d.Initiator }).Distinct().ToListAsync(ct);
@@ -125,7 +131,7 @@ public static partial class PowerEndpoints
         }
         else
         {
-            var source = await EnsureSyncedAsync(Katottg(request.Katottg), sync, ct);
+            var source = await ResolveAsync(Katottg(request.Katottg), db, sync, ct);
             var group = LocationAccess.Name(request.Group, 40, "group");
             var initiators = await db.PowerScheduleDays.Where(d => d.PowerSourceId == source.Id && d.PowerGroup == group)
                 .Select(d => d.Initiator).Distinct().ToListAsync(ct);
@@ -183,6 +189,27 @@ public static partial class PowerEndpoints
     }
 
     /// <summary>Перша прив'язка території завантажує її графік із резерву на налаштування.</summary>
+    /// <summary>
+    /// Джерело з графіком для населеного пункту: сам пункт, а якщо для нього черг немає — громада, район, область
+    /// (обленерго часто публікують черги на всю область, напр. Харківська). Без жодного графіка — джерело самого пункту.
+    /// </summary>
+    private static async Task<PowerSource> ResolveAsync(string katottg, ModeSyncDbContext db, PowerScheduleSync sync, CancellationToken ct)
+    {
+        PowerSource? own = null;
+        for (string? code = katottg; code is not null;
+             code = await db.PowerSettlements.Where(s => s.Katottg == code).Select(s => s.ParentKatottg).FirstOrDefaultAsync(ct))
+        {
+            var source = await EnsureSyncedAsync(code, sync, ct);
+            own ??= source;
+            if (await db.PowerScheduleDays.AnyAsync(d => d.PowerSourceId == source.Id, ct))
+            {
+                return source;
+            }
+        }
+
+        return own!;
+    }
+
     private static async Task<PowerSource> EnsureSyncedAsync(string katottg, PowerScheduleSync sync, CancellationToken ct)
     {
         var source = await sync.SourceAsync(katottg, ct);

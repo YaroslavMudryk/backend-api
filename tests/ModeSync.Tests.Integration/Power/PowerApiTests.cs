@@ -50,6 +50,29 @@ public sealed class PowerApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Settlement_without_own_schedule_takes_the_queues_of_its_oblast()
+    {
+        var client = await UserAsync();
+        var found = await client.GetFromJsonAsync<JsonElement>("/power/settlements?q=балаклія", Ct);
+        Assert.Equal(FakeAlertsEnergy.Balakliia, found[0].GetProperty("katottg").GetString());
+
+        var queues = await client.GetFromJsonAsync<JsonElement>($"/power/territories/{FakeAlertsEnergy.Balakliia}/queues", Ct);
+        Assert.Equal(["1.1", "1.2"], queues.EnumerateArray().Select(q => q.GetProperty("queue").GetString()));
+        Assert.Equal(4, fake.CallsTo("/shutdowns")); // місто, громада, район — порожні, область — з чергами
+
+        var location = await (await client.PostAsJsonAsync("/locations", new { name = "Дача" }, Ct)).Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var id = location.GetProperty("id").GetGuid();
+        var set = await client.PutAsJsonAsync($"/locations/{id}/power", new { katottg = FakeAlertsEnergy.Balakliia, group = "1.1" }, Ct);
+        Assert.Equal(HttpStatusCode.OK, set.StatusCode);
+        Assert.Equal(4, fake.CallsTo("/shutdowns"));
+
+        var schedule = await client.GetFromJsonAsync<JsonElement>($"/locations/{id}/power-schedule?date={fake.TodayDate}", Ct);
+        Assert.Equal("1.1", schedule.GetProperty("group").GetString());
+        Assert.Equal("alerts.energy: Харківська", schedule.GetProperty("source_name").GetString());
+        Assert.Equal(600, schedule.GetProperty("intervals")[0].GetProperty("start").GetInt32());
+    }
+
+    [Fact]
     public async Task Search_without_token_answers_503()
     {
         using var off = new ApiFactory(containers, "power_api_off") { TestServices = fake.Register };
