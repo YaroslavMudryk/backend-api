@@ -1,72 +1,506 @@
 <!doctype html>
-<html lang="uk">
+<html lang="uk" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ModeSync — справи, світло й тривоги родини в одному місці</title>
-    <meta name="description" content="Спільні справи, покупки, гроші, календар, відключення світла й повітряні тривоги для родини та друзів. Працює офлайн." />
-    <link rel="stylesheet" href="/site.css" />
+    <meta name="description" content="Спільні справи, покупки, гроші, календар, відключення світла й повітряні тривоги для родини та друзів. Справи підлаштовуються під кімнату, світло й тривогу. Працює офлайн." />
+    <meta name="theme-color" content="#2563eb" />
+    <meta property="og:title" content="ModeSync — справи, світло й тривоги родини в одному місці" />
+    <meta property="og:description" content="Спільні справи, покупки, гроші й календар, що знають про світло й тривоги. Веб, Android та iOS." />
+    <meta property="og:image" content="media/demo-poster.jpg" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="stylesheet" href="site.css" />
+    <script>
+      // Тема: збережений вибір, інакше — системна. Ставимо до рендеру, щоб не блимало.
+      ;(function () {
+        var t = null
+        try {
+          t = localStorage.getItem('modesync-theme')
+        } catch (e) {}
+        if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.setAttribute('data-theme', t)
+      })()
+    </script>
   </head>
   <body>
-    <header class="wrap top">
-      <strong class="logo">ModeSync</strong>
-      <nav><a href="/privacy">Конфіденційність</a></nav>
+    <!-- Іконки (у стилі lucide) -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-logo" viewBox="0 0 512 512">
+          <g fill="none" stroke-width="40" stroke-linecap="round">
+            <path d="M256 86 A170 170 0 0 1 426 256" stroke="#2563eb" />
+            <path d="M426 256 A170 170 0 0 1 256 426" stroke="#f97316" />
+            <path d="M256 426 A170 170 0 0 1 86 256" stroke="#22c55e" />
+            <path d="M86 256 A170 170 0 0 1 256 86" stroke="#8b5cf6" />
+          </g>
+          <path d="M256 170 L338 236 V324 a14 14 0 0 1 -14 14 H188 a14 14 0 0 1 -14 -14 V236 Z" fill="var(--logo-house)" stroke="var(--logo-house)" stroke-width="14" stroke-linejoin="round" />
+        </symbol>
+      </defs>
+      <g>
+        <symbol id="i-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" /></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+        <symbol id="i-tasks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 2 2 4-4" /><path d="m3 7 2 2 4-4" /><path d="M13 6h8" /><path d="M13 12h8" /><path d="M13 18h8" /></symbol>
+        <symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1" /><circle cx="19" cy="21" r="1" /><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" /></symbol>
+        <symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol>
+        <symbol id="i-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" /></symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M16 2v4" /><path d="M8 2v4" /><path d="M3 10h18" /></symbol>
+        <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></symbol>
+        <symbol id="i-megaphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z" /><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" /></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></symbol>
+        <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></symbol>
+        <symbol id="i-wifi-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01" /><path d="M8.5 16.43a5 5 0 0 1 7 0" /><path d="M2 8.82a15 15 0 0 1 4.17-2.65" /><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76" /><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68" /><path d="M5 13a10 10 0 0 1 5.24-2.76" /><path d="m2 2 20 20" /></symbol>
+        <symbol id="i-trend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7 13.5 15.5 8.5 10.5 2 17" /><path d="M16 7h6v6" /></symbol>
+        <symbol id="i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" /></symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></symbol>
+        <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2" /><path d="M8 21h8" /><path d="M12 17v4" /></symbol>
+        <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" /><path d="M12 18h.01" /></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></symbol>
+        <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3" /></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" /></symbol>
+        <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></symbol>
+      </g>
+    </svg>
+
+    <header class="top">
+      <div class="wrap">
+        <a class="logo" href="#top" aria-label="ModeSync — на початок"><svg><use href="#i-logo" /></svg>ModeSync</a>
+        <nav class="nav" aria-label="Розділи">
+          <a href="#context">Як це працює</a>
+          <a href="#features">Функції</a>
+          <a href="#platforms">Веб і телефон</a>
+          <a href="#demo">Демо</a>
+          <a href="#faq">Питання</a>
+        </nav>
+        <div class="top-actions">
+          <button class="icon-btn theme-toggle" type="button" aria-label="Змінити тему" title="Світла / темна тема">
+            <svg class="sun"><use href="#i-sun" /></svg>
+            <svg class="moon"><use href="#i-moon" /></svg>
+          </button>
+          <a class="button small js-open-web" href="#">Відкрити</a>
+        </div>
+      </div>
     </header>
 
-    <main class="wrap">
+    <main id="top">
+      <!-- ================= HERO ================= -->
       <section class="hero">
-        <h1>Справи, світло й тривоги родини — в одному місці</h1>
-        <p class="lead">
-          Квартира, дача, батьки: кожна локація зі своїми справами, покупками й графіком відключень. Хто що зробив, що купити, коли зникне світло —
-          видно всім, навіть без мережі.
-        </p>
-        <p class="actions">
-          <a class="button" id="open-web" href="#">Відкрити у браузері</a>
-          <span class="soon">Android і iOS — незабаром</span>
-        </p>
+        <div class="wrap">
+          <div>
+            <span class="badge"><span class="dot">Безкоштовно</span> Справи, що знають про світло й тривоги</span>
+            <h1>Дім, родина й справи — <span class="grad">в одному ритмі</span></h1>
+            <p class="lead">
+              Квартира, дача, батьки: кожна локація має свої кімнати, справи, покупки й графік відключень. ModeSync показує, що робити саме зараз, з
+              урахуванням світла, повітряної тривоги й кімнати, де ви є. Усе спільне з рідними й працює навіть без мережі.
+            </p>
+            <div class="actions">
+              <a class="button js-open-web" href="#">Відкрити у браузері <svg><use href="#i-arrow" /></svg></a>
+              <a class="button ghost" href="#demo"><svg><use href="#i-play" /></svg> Дивитися демо</a>
+            </div>
+            <div class="soon">
+              <span><svg><use href="#i-phone" /></svg> Android і iOS — незабаром</span>
+              <span><svg><use href="#i-shield" /></svg> Без реклами</span>
+              <span><svg><use href="#i-wifi-off" /></svg> Офлайн</span>
+            </div>
+          </div>
+
+          <div class="preview" aria-hidden="true">
+            <div class="app">
+              <div class="app-head">
+                <div class="app-title"><span class="loc-dot"></span> Квартира</div>
+                <span class="app-sub">Сьогодні · Черга 3.1</span>
+              </div>
+              <div class="alert-banner"><svg><use href="#i-alert" /></svg> Повітряна тривога · Київ <small>з 21:42</small></div>
+              <div class="stats">
+                <div class="stat">
+                  <div class="k"><svg><use href="#i-cloud" /></svg>Погода</div>
+                  <div class="v">+2°</div>
+                  <div class="s">хмарно</div>
+                </div>
+                <div class="stat off">
+                  <div class="k"><svg><use href="#i-zap" /></svg>Світло</div>
+                  <div class="v">Немає</div>
+                  <div class="s">увімкнуть о 22:57</div>
+                </div>
+                <div class="stat">
+                  <div class="k"><svg><use href="#i-trend" /></svg>Долар</div>
+                  <div class="v">41,32</div>
+                  <div class="s">НБУ</div>
+                </div>
+              </div>
+              <div class="timeline">
+                <div class="k">Графік відключень на 24 год <span>сіре — без світла</span></div>
+                <div class="bar"><i style="left: 25%; width: 16.7%"></i><i style="left: 79%; width: 16.7%"></i><b style="left: 90%"></b></div>
+                <div class="hours"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+              </div>
+              <div class="chips"><span class="chip on">Усі кімнати</span><span class="chip">Коридор</span><span class="chip">Кухня</span><span class="chip">Спальня</span></div>
+              <ul class="tasks">
+                <li><span class="cb"></span> Взяти тривожну валізу <span class="tag red">Тривога</span></li>
+                <li><span class="cb"></span> Зарядити павербанки <span class="tag green">Блекаут</span></li>
+                <li><span class="cb"></span> Винести сміття <span class="tag blue">Черга: Оля</span></li>
+                <li><span class="cb done"></span> <span class="done-text">Купити хліб</span></li>
+              </ul>
+            </div>
+            <div class="float f2">
+              <span class="ic c-violet"><svg><use href="#i-users" /></svg></span>
+              <div>Оля полила квіти <small>Дача · щойно</small></div>
+            </div>
+            <div class="float f1">
+              <span class="ic c-orange"><svg><use href="#i-zap" /></svg></span>
+              <div>Світло зникне за 30 хв <small>Черга 3.1 · о 18:00</small></div>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <section class="grid">
-        <article>
-          <h2>Справи по черзі</h2>
-          <p>Разові й повторювані, з кімнатами й підпунктами. Хто наступний — вирішить черга або «циганський барабан».</p>
-        </article>
-        <article>
-          <h2>Світло й тривоги</h2>
-          <p>Графік відключень для вашої черги, «світло зникне за 30 хв», повітряна тривога для регіону — гучно, навіть у тихому режимі.</p>
-        </article>
-        <article>
-          <h2>Покупки й гроші</h2>
-          <p>Спільні списки, витрати з розподілом між учасниками, борги з нагадуваннями, курси НБУ й банків.</p>
-        </article>
-        <article>
-          <h2>Календар і оголошення</h2>
-          <p>Події локації, голосування, важливі оголошення з позначкою «прочитали». Синхронізація з Google Calendar — за бажанням.</p>
-        </article>
-        <article>
-          <h2>Офлайн</h2>
-          <p>Відмітити справу чи покупку можна без мережі: зміни підуть самі, щойно зв'язок повернеться.</p>
-        </article>
-        <article>
-          <h2>Ваші дані — ваші</h2>
-          <p>Експорт у JSON / CSV, видалення акаунта будь-коли, власний сервер без реклами. Деталі — у <a href="/privacy">політиці</a>.</p>
-        </article>
+      <!-- ================= ЯК ЦЕ ПРАЦЮЄ ================= -->
+      <section class="section" id="context">
+        <div class="wrap">
+          <p class="eyebrow">Як це працює</p>
+          <h2>Не просто список справ, а справи під ваш контекст</h2>
+          <p class="intro">
+            Звичайний таск-трекер показує все одразу. ModeSync знає, де ви, чи є світло і чи не оголошено тривогу, і піднімає вгору те, що
+            можна й треба зробити саме зараз.
+          </p>
+
+          <div class="steps">
+            <div class="step">
+              <h3>Створіть локації й кімнати</h3>
+              <p>Квартира, дача, офіс, батьки. У кожній свої зони: кухня, спальня, коридор, балкон. Додайте адресу або чергу відключень.</p>
+            </div>
+            <div class="step">
+              <h3>Запросіть рідних</h3>
+              <p>За посиланням або пошуком. Ролі Власник, Редактор, Учасник і Глядач визначають, хто що може змінювати.</p>
+            </div>
+            <div class="step">
+              <h3>Живіть у ритмі</h3>
+              <p>Екран «Сьогодні» збирає справи, події, покупки й борги та підлаштовує їх під кімнату, світло й тривогу.</p>
+            </div>
+          </div>
+
+          <div class="modes" style="margin-top: 20px">
+            <div class="mode">
+              <div class="head"><span class="ficon c-blue"><svg><use href="#i-pin" /></svg></span> Кімната</div>
+              <p>Зайшли на кухню, і першими йдуть справи кухні.</p>
+              <ul>
+                <li>Справа може стосуватися кількох кімнат</li>
+                <li>Власні групи: «Житлові», «Мокрі зони»</li>
+                <li>Прогрес по зонах: прибрано 2 з 3</li>
+              </ul>
+            </div>
+            <div class="mode">
+              <div class="head"><span class="ficon c-amber"><svg><use href="#i-zap" /></svg></span> Світло</div>
+              <p>Зникло світло, і пралка та пилосос ідуть униз, а справи без електрики підіймаються.</p>
+              <ul>
+                <li>Умови «Потрібне світло», «Пріоритет при блекауті»</li>
+                <li>Графік на 24 години для вашої черги</li>
+                <li>Попередження «світло зникне за 30 хв»</li>
+              </ul>
+            </div>
+            <div class="mode">
+              <div class="head"><span class="ficon c-red"><svg><use href="#i-alert" /></svg></span> Тривога</div>
+              <p>Під час тривоги вмикається безпековий режим із критичними діями нагорі.</p>
+              <ul>
+                <li>Жовтий рівень (дрони) і червоний (ракети)</li>
+                <li>Банер тривоги над усім іншим</li>
+                <li>Справи, які можна робити в укритті</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ФУНКЦІЇ ================= -->
+      <section class="section alt" id="features">
+        <div class="wrap">
+          <p class="eyebrow">Функції</p>
+          <h2>Усе для спільного побуту в одному застосунку</h2>
+          <p class="intro">Дванадцять модулів, які працюють разом: покупка стає витратою, витрата ділиться між учасниками, а частка перетворюється на борг.</p>
+
+          <div class="features">
+            <article class="feature">
+              <span class="ficon c-blue"><svg><use href="#i-tasks" /></svg></span>
+              <h3>Справи й рутини</h3>
+              <p>Разові справи одним рядком і повторювані рутини з гнучким розкладом.</p>
+              <ul>
+                <li>Щодня, у дні тижня, раз на N місяців, остання п'ятниця</li>
+                <li>Терміни: сьогодні, завтра, на вихідних</li>
+                <li>Підпункти-чек-листи й історія виконання</li>
+                <li>Видимість: спільна, я й відповідальні, тільки я</li>
+              </ul>
+            </article>
+
+            <article class="feature">
+              <span class="ficon c-violet"><svg><use href="#i-users" /></svg></span>
+              <h3>Черга й «барабан»</h3>
+              <p>Хто виносить сміття цього тижня, вирішує не суперечка, а ModeSync.</p>
+              <ul>
+                <li>Один, кілька чи всі учасники відповідальні</li>
+                <li>«Достатньо одного» або «кожен окремо» (2 з 4)</li>
+                <li>Чергування між відповідальними</li>
+                <li>«Циганський барабан» з історією обертань</li>
+              </ul>
+            </article>
+
+            <article class="feature">
+              <span class="ficon c-amber"><svg><use href="#i-zap" /></svg></span>
+              <h3>Графіки відключень</h3>
+              <p>Актуальний графік світла для вашої черги в кожній локації.</p>
+              <ul>
+                <li>Шкала на 24 години й статус «є / немає / скоро»</li>
+                <li>Сповіщення перед відключенням і про зміни графіка</li>
+                <li>Дані Alerts Energy та власні джерела</li>
+              </ul>
+            </article>
+
+            <article class="feature">
+              <span class="ficon c-red"><svg><use href="#i-alert" /></svg></span>
+              <h3>Повітряні тривоги</h3>
+              <p>Тривога для регіону кожної локації, гучно навіть у тихому режимі.</p>
+              <ul>
+                <li>Жовтий і червоний рівні загрози</li>
+                <li>Один push на кілька локацій, відбій парою до тривоги</li>
+                <li>Безпекові справи піднімаються вгору</li>
+              </ul>
+            </article>
+
+            <article class="feature">
+              <span class="ficon c-green"><svg><use href="#i-cart" /></svg></span>
+              <h3>Покупки</h3>
+              <p>Спільні списки для магазину, які оновлюються в усіх одразу.</p>
+              <ul>
+                <li>Інгредієнти з рецепта в список одним дотиком</li>
+                <li>Бюджет списку й розподіл вартості</li>
+                <li>Куплене одразу стає витратою</li>
+              </ul>
+            </article>
+
+            <article class="feature">
+              <span class="ficon c-orange"><svg><use href="#i-wallet" /></svg></span>
+              <h3>Витрати</h3>
+              <p>Облік витрат з категоріями, тегами й звітами за період.</p>
+              <ul>
+                <li>Розподіл спільної витрати між учасниками</li>
+                <li>Регулярні витрати й необов'язкові бюджети</li>
+                <li>Імпорт і швидке додавання з телефона</li>
+              </ul>
+            </article>
+
+            <article class="feature">
+              <span class="ficon c-violet"><svg><use href="#i-swap" /></svg></span>
+              <h3>Борги</h3>
+              <p>Хто кому скільки винен, з балансом по кожній людині.</p>
+              <ul>
+                <li>Часткові погашення й терміни повернення</li>
+                <li>Нагадування перед датою</li>
+                <li>Кредитор може підтвердити повернення</li>
+              </ul>
+            </article>
+
+            <article class="feature">
+              <span class="ficon c-blue"><svg><use href="#i-calendar" /></svg></span>
+              <h3>Календар і нагадування</h3>
+              <p>Події, справи й терміни боргів в одному календарі.</p>
+              <ul>
+                <li>Місяць, тиждень, день з перетягуванням</li>
+                <li>Нагадування «за день, за годину» та за умовою</li>
+                <li>Google Calendar за вашою згодою</li>
+              </ul>
+            </article>
+
+            <article class="feature">
+              <span class="ficon c-orange"><svg><use href="#i-book" /></svg></span>
+              <h3>Рецепти</h3>
+              <p>Книга рецептів родини, прив'язана до кухні, де їх готують.</p>
+              <ul>
+                <li>Інгредієнти, кроки й умови приготування</li>
+                <li>«Додати в покупки» те, чого бракує</li>
+                <li>Масовий імпорт на вебі</li>
+              </ul>
+            </article>
+
+            <article class="feature">
+              <span class="ficon c-red"><svg><use href="#i-megaphone" /></svg></span>
+              <h3>Оголошення й голосування</h3>
+              <p>Важливе для всіх у локації, з позначкою, хто вже прочитав.</p>
+              <ul>
+                <li>Опитування з одним чи кількома варіантами</li>
+                <li>Коментарі й реакції до справ та оголошень</li>
+                <li>Стрічка «Що нового» з моменту останнього візиту</li>
+              </ul>
+            </article>
+
+            <article class="feature">
+              <span class="ficon c-blue"><svg><use href="#i-bell" /></svg></span>
+              <h3>Гнучкі сповіщення</h3>
+              <p>Кожен телефон і браузер має свій набір того, про що сповіщати.</p>
+              <ul>
+                <li>Профілі «Усе», «Лише важливе», «Тиша крім тривог»</li>
+                <li>Тихі години й пауза для акаунта чи пристрою</li>
+                <li>Центр сповіщень зберігає все</li>
+              </ul>
+            </article>
+
+            <article class="feature">
+              <span class="ficon c-green"><svg><use href="#i-trend" /></svg></span>
+              <h3>Курси й погода</h3>
+              <p>Довідка, яка потрібна щодня, прямо на головному екрані.</p>
+              <ul>
+                <li>Курси НБУ, ПриватБанку й monobank</li>
+                <li>Погода для кожної локації (Open-Meteo)</li>
+                <li>Валюта за замовчуванням у налаштуваннях</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ДОВІРА / ОФЛАЙН ================= -->
+      <section class="section">
+        <div class="wrap">
+          <div class="modes">
+            <div class="mode">
+              <div class="head"><span class="ficon c-blue"><svg><use href="#i-wifi-off" /></svg></span> Офлайн у всіх модулях</div>
+              <p>Відмітити справу, додати покупку чи витрату можна без мережі. Зміни підуть самі, щойно зв'язок повернеться.</p>
+              <ul>
+                <li>Злиття змін по полях</li>
+                <li>Спірні суми й тексти вирішуєте ви</li>
+              </ul>
+            </div>
+            <div class="mode">
+              <div class="head"><span class="ficon c-violet"><svg><use href="#i-home" /></svg></span> Спільні локації</div>
+              <p>Діліться квартирою, дачею чи батьківським домом з тими, з ким живете або допомагаєте.</p>
+              <ul>
+                <li>Власник, Редактор, Учасник, Глядач</li>
+                <li>Особисті «псевдо» для учасників</li>
+              </ul>
+            </div>
+            <div class="mode">
+              <div class="head"><span class="ficon c-green"><svg><use href="#i-download" /></svg></span> Ваші дані — ваші</div>
+              <p>Власний сервер без реклами й продажу даних. Вхід через Google.</p>
+              <ul>
+                <li>Експорт усього в JSON / CSV</li>
+                <li>Видалення акаунта будь-коли</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ВЕБ І ТЕЛЕФОН ================= -->
+      <section class="section alt" id="platforms">
+        <div class="wrap">
+          <p class="eyebrow">Веб і телефон</p>
+          <h2>Один акаунт, два зручні способи</h2>
+          <p class="intro">Обидва клієнти працюють з тими самими даними й синхронізуються в реальному часі. Базові дії доступні всюди.</p>
+
+          <div class="split">
+            <div class="platform">
+              <h3><svg><use href="#i-phone" /></svg> Телефон <span class="status-pill tag amber">Незабаром</span></h3>
+              <p>Для дій «тут і зараз»: швидко, однією рукою.</p>
+              <ul>
+                <li><svg><use href="#i-check" /></svg> Екран «Сьогодні» й перемикання кімнати</li>
+                <li><svg><use href="#i-check" /></svg> Список покупок у магазині</li>
+                <li><svg><use href="#i-check" /></svg> Швидке додавання справи чи витрати</li>
+                <li><svg><use href="#i-check" /></svg> Push про тривоги, світло й нагадування</li>
+              </ul>
+            </div>
+            <div class="platform">
+              <h3><svg><use href="#i-monitor" /></svg> Веб <span class="status-pill tag green">Доступний</span></h3>
+              <p>Для налаштування й «важкої» роботи на великому екрані.</p>
+              <ul>
+                <li><svg><use href="#i-check" /></svg> Складні розклади повторення</li>
+                <li><svg><use href="#i-check" /></svg> Календар з перетягуванням</li>
+                <li><svg><use href="#i-check" /></svg> Звіти, бюджети, категорії й теги</li>
+                <li><svg><use href="#i-check" /></svg> Локації, зони, учасники, імпорт</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ДЕМО ================= -->
+      <section class="section" id="demo">
+        <div class="wrap">
+          <p class="eyebrow">Демо</p>
+          <h2>40 секунд про ModeSync</h2>
+          <p class="intro">Світло, тривоги, справи й покупки у вебзастосунку.</p>
+          <div class="video">
+            <video controls preload="none" playsinline poster="media/demo-poster.jpg">
+              <source src="media/modesync-demo.mp4" type="video/mp4" />
+            </video>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= FAQ ================= -->
+      <section class="section alt" id="faq">
+        <div class="wrap">
+          <p class="eyebrow">Питання</p>
+          <h2>Часті питання</h2>
+          <div class="faq">
+            <details>
+              <summary>Скільки це коштує?</summary>
+              <p>Нічого. ModeSync — некомерційний проєкт на власному сервері автора, без реклами й платних функцій.</p>
+            </details>
+            <details>
+              <summary>Звідки береться графік відключень і тривоги?</summary>
+              <p>Графіки — з Alerts Energy для вашої черги, тривоги — з alerts.in.ua для регіону локації. Місто для погоди визначається за IP, геолокацію телефона ми не використовуємо.</p>
+            </details>
+            <details>
+              <summary>Чи можна користуватися самому, без родини?</summary>
+              <p>Так. Особиста локація працює як повноцінний планер, а спільний доступ можна ввімкнути пізніше.</p>
+            </details>
+            <details>
+              <summary>Що буде, якщо зникне інтернет?</summary>
+              <p>Усі модулі працюють офлайн. Зміни зберігаються на пристрої й синхронізуються, щойно мережа повернеться.</p>
+            </details>
+            <details>
+              <summary>Як забрати свої дані?</summary>
+              <p>У налаштуваннях акаунта є експорт усіх даних у JSON / CSV і видалення акаунта. Деталі — у <a href="privacy.html">політиці конфіденційності</a>.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= CTA ================= -->
+      <section class="section">
+        <div class="wrap">
+          <div class="cta">
+            <svg class="big" aria-hidden="true"><use href="#i-logo" /></svg>
+            <h2>Спробуйте ModeSync</h2>
+            <p>Увійдіть через Google, створіть першу локацію й запросіть рідних. Це займе дві хвилини.</p>
+            <div class="actions">
+              <a class="button js-open-web" href="#">Відкрити у браузері <svg><use href="#i-arrow" /></svg></a>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
 
-    <footer class="wrap foot">
-      <p>
-        Джерела даних:
-        <a href="https://alerts.energy">Alerts Energy</a> (графіки відключень) ·
-        <a href="https://alerts.in.ua">alerts.in.ua</a> (повітряні тривоги) ·
-        <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0) ·
-        <a href="https://db-ip.com">IP Geolocation by DB-IP</a> (CC BY 4.0) · курси НБУ, ПриватБанку й monobank.
-      </p>
-      <p>ModeSync — некомерційний проєкт. <a href="/privacy">Політика конфіденційності</a></p>
+    <footer class="foot">
+      <div class="wrap">
+        <div class="row">
+          <a class="logo" href="#top"><svg><use href="#i-logo" /></svg>ModeSync</a>
+          <span><a href="privacy.html">Політика конфіденційності</a></span>
+        </div>
+        <p>
+          Джерела даних:
+          <a href="https://alerts.energy">Alerts Energy</a> (графіки відключень) ·
+          <a href="https://alerts.in.ua">alerts.in.ua</a> (повітряні тривоги) ·
+          <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0) ·
+          <a href="https://db-ip.com">IP Geolocation by DB-IP</a> (CC BY 4.0) · курси НБУ, ПриватБанку й monobank.
+        </p>
+        <p>ModeSync — некомерційний проєкт.</p>
+      </div>
     </footer>
 
-    <script>
-      document.getElementById('open-web').href = 'https://web.' + location.host
-    </script>
+    <script src="site.js"></script>
   </body>
 </html>

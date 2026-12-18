@@ -40,6 +40,8 @@ public sealed class ChannelTests
             urgent["apns"]!["payload"]!["aps"]!["interruption-level"]!.GetValue<string>()));
         Assert.Equal(("NORMAL", "default"), (normal["android"]!["priority"]!.GetValue<string>(), normal["android"]!["notification"]!["channel_id"]!.GetValue<string>()));
         Assert.Null(normal["apns"]!["payload"]!["aps"]!["interruption-level"]);
+        Assert.Equal(("alert", "alert.wav"), (urgent["android"]!["notification"]!["sound"]!.GetValue<string>(), urgent["apns"]!["payload"]!["aps"]!["sound"]!.GetValue<string>()));
+        Assert.Equal(("default", "default"), (normal["android"]!["notification"]!["sound"]!.GetValue<string>(), normal["apns"]!["payload"]!["aps"]!["sound"]!.GetValue<string>()));
         Assert.Null(silent["notification"]);
         Assert.Equal(1, silent["apns"]!["payload"]!["aps"]!["content-available"]!.GetValue<int>());
     }

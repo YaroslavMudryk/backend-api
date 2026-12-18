@@ -104,7 +104,8 @@ public sealed class FcmPushSender(HttpClient http, IOptions<FcmOptions> options,
             return new JsonObject { ["message"] = message };
         }
 
-        var sound = m.Urgent && m.Sound == "loud" ? "alert.caf" : "default";
+        // Сирена ModeSync у застосунку: Android — res/raw/alert.wav (ім'я ресурсу), iOS — alert.wav у бандлі.
+        var loud = m.Urgent && m.Sound == "loud";
         message["notification"] = new JsonObject { ["title"] = m.Title, ["body"] = m.Body };
         message["android"] = new JsonObject
         {
@@ -112,11 +113,11 @@ public sealed class FcmPushSender(HttpClient http, IOptions<FcmOptions> options,
             ["notification"] = new JsonObject
             {
                 ["channel_id"] = m.Urgent ? "alerts" : "default",
-                ["sound"] = sound,
+                ["sound"] = loud ? "alert" : "default",
                 ["default_vibrate_timings"] = m.Vibrate,
             },
         };
-        var aps = new JsonObject { ["sound"] = sound };
+        var aps = new JsonObject { ["sound"] = loud ? "alert.wav" : "default" };
         if (m.Urgent)
         {
             aps["interruption-level"] = "time-sensitive";
