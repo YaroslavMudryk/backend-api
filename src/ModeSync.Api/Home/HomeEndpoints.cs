@@ -100,6 +100,10 @@ public static class HomeEndpoints
             {
                 safety.Add(new("AIR_ALERT", m.LocationId, "P0", "air_alert_in_location", Key(first, m.Location.AlertStateChangedAt), m.Location.Name, m.Location.AlertStateChangedAt));
             }
+            else if (m.Location.CurrentAlertState == AlertState.YellowAlert)
+            {
+                safety.Add(new("AIR_ALERT", m.LocationId, "P0", "yellow_alert_in_location", Key(first, m.Location.AlertStateChangedAt), m.Location.Name, m.Location.AlertStateChangedAt));
+            }
 
             if (power[m.LocationId].Today?.Status == PowerSchedule.EmergencyShutdowns)
             {
@@ -175,7 +179,7 @@ public static class HomeEndpoints
         var l = m.Location;
         var own = tasks.Where(t => t.LocationId == l.Id).ToList();
         var critical = m.HomeMode == HomeMode.Followed
-            && (l.CurrentAlertState == AlertState.AirAlert || power.Today?.Status == PowerSchedule.EmergencyShutdowns);
+            && (AirAlertRules.IsActive(l.CurrentAlertState) || power.Today?.Status == PowerSchedule.EmergencyShutdowns);
         var soon = power is { NextAt: { } at, NextState: PowerState.Off } && at - now <= Soon;
         var priority = critical ? "P0" : soon ? "P1" : isActive ? "P2" : "P3";
         var group = isActive ? 0 : critical || soon ? 1 : m.IsPinned ? 2 : 3;

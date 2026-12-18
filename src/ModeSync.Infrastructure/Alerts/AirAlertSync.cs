@@ -39,7 +39,7 @@ public sealed record AirAlertPoll(bool Requested, bool Changed, int LocationsUpd
 /// </summary>
 public sealed class AirAlertSync(HttpClient http, IOptions<AlertsInUaOptions> options, IntegrationMeter meter, ModeSyncDbContext db, TimeProvider time)
 {
-    public const string Path = "v1/iot/active_air_raid_alerts.json";
+    public const string Path = "v2/iot/active_air_raid_alerts.json";
 
     public bool Configured => !string.IsNullOrWhiteSpace(options.Value.Token);
 
@@ -116,7 +116,7 @@ public sealed class AirAlertSync(HttpClient http, IOptions<AlertsInUaOptions> op
         {
             if (AirAlertRules.Uid(location.RegionId) is { } uid && stateOf(uid) is { } observed && observed != location.CurrentAlertState)
             {
-                if (location.CurrentAlertState == AlertState.AirAlert)
+                if (AirAlertRules.IsActive(location.CurrentAlertState) && !AirAlertRules.IsActive(observed))
                 {
                     ended.Add(location.Id);
                 }
@@ -191,9 +191,13 @@ public sealed class AirAlertSync(HttpClient http, IOptions<AlertsInUaOptions> op
             var ids = locations.Where(l => AirAlertRules.Uid(l.RegionId) is { } u && uids.Contains(u)).Select(l => l.Id).ToList();
             var recipients = await db.LocationMembers.IgnoreQueryFilters([ModeSyncDbContext.LocationFilter])
                 .Where(m => ids.Contains(m.LocationId)).Select(m => new Recipient(m.UserId, m.LocationId)).ToListAsync(ct);
-            var (type, title) = group.Key == AlertState.AirAlert
-                ? (NotificationCatalog.AlertStarted, "@notify.alert_started") : (NotificationCatalog.AlertEnded, "@notify.alert_ended");
-            await Notifier.PublishAsync(db, new NotificationDraft(type, title, DedupKey: $"{type}:{string.Join(',', uids.Order())}", ListLocations: true), recipients, now, ct);
+            var (type, title) = group.Key switch
+            {
+                AlertState.AirAlert => (NotificationCatalog.AlertStarted, "@notify.alert_started"),
+                AlertState.YellowAlert => (NotificationCatalog.AlertStarted, "@notify.alert_yellow"),
+                _ => (NotificationCatalog.AlertEnded, "@notify.alert_ended"),
+            };
+            await Notifier.PublishAsync(db, new NotificationDraft(type, title, DedupKey: $"{type}:{group.Key}:{string.Join(',', uids.Order())}", ListLocations: true), recipients, now, ct);
         }
     }
 }

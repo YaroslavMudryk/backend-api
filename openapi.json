@@ -10572,7 +10572,8 @@
       "AlertState": {
         "enum": [
           "CLEAR",
-          "AIR_ALERT"
+          "AIR_ALERT",
+          "YELLOW_ALERT"
         ]
       },
       "AlertStatusResponse": {

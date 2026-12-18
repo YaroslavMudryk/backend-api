@@ -39,6 +39,24 @@ public sealed class AirAlertTests(Containers containers) : IDisposable
     }
 
     [Fact]
+    public async Task Yellow_level_is_shown_and_ending_it_triggers_alert_ended_reminders()
+    {
+        await using var node = await StartAsync();
+        var location = await LocationAsync(node);
+        await PollAsync(node);
+
+        fake.Set(Lviv, 'Y');
+        await PollAsync(node);
+        Assert.Equal(AlertState.YellowAlert, await node.DbAsync(db => db.Locations.Where(l => l.Id == location).Select(l => l.CurrentAlertState).SingleAsync(Ct)));
+
+        fake.Set(Lviv, 'R');
+        await PollAsync(node);
+        Assert.Equal(AlertState.AirAlert, await node.DbAsync(db => db.Locations.Where(l => l.Id == location).Select(l => l.CurrentAlertState).SingleAsync(Ct)));
+        Assert.Equal([AlertState.YellowAlert, AlertState.AirAlert],
+            await node.DbAsync(db => db.AirAlertEvents.OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).Select(e => e.Kind).ToListAsync(Ct)));
+    }
+
+    [Fact]
     public async Task Alert_in_the_region_of_two_locations_gives_their_member_one_notification()
     {
         await using var node = await StartAsync();
