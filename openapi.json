@@ -21269,6 +21269,205 @@
           }
         }
       },
+      "WeatherAttribution": {
+        "required": [
+          "name",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "WeatherCondition": {
+        "enum": [
+          "CLEAR",
+          "PARTLY_CLOUDY",
+          "CLOUDY",
+          "FOG",
+          "DRIZZLE",
+          "RAIN",
+          "HEAVY_RAIN",
+          "FREEZING_RAIN",
+          "SNOW",
+          "HEAVY_SNOW",
+          "THUNDERSTORM"
+        ]
+      },
+      "WeatherDay": {
+        "required": [
+          "date",
+          "temperature_max",
+          "temperature_min",
+          "condition",
+          "precipitation_probability",
+          "sunrise",
+          "sunset"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "temperature_max": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "temperature_min": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "condition": {
+            "$ref": "#/components/schemas/WeatherCondition"
+          },
+          "precipitation_probability": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sunrise": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "sunset": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "WeatherHour": {
+        "required": [
+          "time",
+          "temperature",
+          "condition",
+          "precipitation_probability",
+          "wind_gusts"
+        ],
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "temperature": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "condition": {
+            "$ref": "#/components/schemas/WeatherCondition"
+          },
+          "precipitation_probability": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "wind_gusts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "WeatherNow": {
+        "required": [
+          "temperature",
+          "feels_like",
+          "humidity",
+          "wind_speed",
+          "precipitation",
+          "is_day",
+          "condition"
+        ],
+        "type": "object",
+        "properties": {
+          "temperature": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "feels_like": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "humidity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "wind_speed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "precipitation": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "is_day": {
+            "type": "boolean"
+          },
+          "condition": {
+            "$ref": "#/components/schemas/WeatherCondition"
+          }
+        }
+      },
       "WeatherResponse": {
         "required": [
           "geo_key",
@@ -21277,7 +21476,6 @@
           "current",
           "hourly",
           "daily",
-          "units",
           "attribution"
         ],
         "type": "object",
@@ -21293,18 +21491,23 @@
             "type": "boolean"
           },
           "current": {
-            "$ref": "#/components/schemas/JsonElement"
+            "$ref": "#/components/schemas/WeatherNow"
           },
           "hourly": {
-            "$ref": "#/components/schemas/JsonElement"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeatherHour"
+            }
           },
           "daily": {
-            "$ref": "#/components/schemas/JsonElement"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeatherDay"
+            }
           },
-          "units": {
-            "$ref": "#/components/schemas/JsonElement"
-          },
-          "attribution": {}
+          "attribution": {
+            "$ref": "#/components/schemas/WeatherAttribution"
+          }
         }
       },
       "WeekStart": {

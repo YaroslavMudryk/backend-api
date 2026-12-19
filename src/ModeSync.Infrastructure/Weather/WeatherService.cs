@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Domain.Integrations;
 using ModeSync.Domain.Weather;
@@ -9,14 +10,15 @@ using StackExchange.Redis;
 
 namespace ModeSync.Infrastructure.Weather;
 
-public sealed record WeatherResult(string GeoKey, string Forecast, DateTimeOffset FetchedAt, bool Stale);
+public sealed record WeatherResult(string GeoKey, Forecast Forecast, DateTimeOffset FetchedAt, bool Stale);
 
 /// <summary>Населений пункт з геокодера Open-Meteo: назва, область, координати й часовий пояс.</summary>
 public sealed record GeoPlace(string Name, string? Region, string? Country, double Lat, double Lng, string? TimeZone);
 
 /// <summary>
 /// Погода з Open-Meteo на запит: кеш у Redis на 30 хв за округленими координатами, останній знімок у PostgreSQL —
-/// на випадок, коли джерело чи Redis недоступні.
+/// на випадок, коли джерело чи Redis недоступні. Кеш і знімок зберігають прогноз уже у форматі ModeSync
+/// (<see cref="Forecast"/>), тож інший постачальник змінює лише запит і <see cref="OpenMeteo.Parse"/>.
 /// </summary>
 public sealed class WeatherService(HttpClient http, IConnectionMultiplexer redis, ModeSyncDbContext db, IntegrationMeter meter, TimeProvider time)
 {
@@ -32,19 +34,20 @@ public sealed class WeatherService(HttpClient http, IConnectionMultiplexer redis
     /// <summary>Геокодер — окремий хост Open-Meteo; у тестах підміняється обробником HTTP.</summary>
     public const string GeocodingUrl = "https://geocoding-api.open-meteo.com/";
 
-    private const string Query =
-        "&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,wind_speed_10m,precipitation" +
-        "&hourly=temperature_2m,weather_code,precipitation_probability,wind_gusts_10m&forecast_hours=24" +
-        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7&timezone=auto";
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
+    private static string CacheKey(string geoKey) => $"weather:v2:{geoKey}";
+
+    private static Forecast Read(string json) => JsonSerializer.Deserialize<Forecast>(json, Json)!;
 
     public async Task<WeatherResult?> GetAsync(double lat, double lng, CancellationToken ct)
     {
         var (rLat, rLng, key) = WeatherSnapshot.Round(lat, lng);
-        var cache = $"weather:{key}";
+        var cache = CacheKey(key);
         var cached = await TryAsync(() => redis.GetDatabase().StringGetAsync(cache));
         if (cached is { HasValue: true } hit && hit.ToString().Split('\n', 2) is [var at, var body])
         {
-            return new(key, body, DateTimeOffset.Parse(at, CultureInfo.InvariantCulture), Stale: false);
+            return new(key, Read(body), DateTimeOffset.Parse(at, CultureInfo.InvariantCulture), Stale: false);
         }
 
         var now = time.GetUtcNow();
@@ -54,8 +57,9 @@ public sealed class WeatherService(HttpClient http, IConnectionMultiplexer redis
         {
             try
             {
-                var url = string.Create(CultureInfo.InvariantCulture, $"v1/forecast?latitude={rLat:F2}&longitude={rLng:F2}{Query}");
-                var forecast = await http.GetStringAsync(new Uri(url, UriKind.Relative), ct);
+                var url = string.Create(CultureInfo.InvariantCulture, $"v1/forecast?latitude={rLat:F2}&longitude={rLng:F2}{OpenMeteo.Query}");
+                var parsed = OpenMeteo.Parse(await http.GetStringAsync(new Uri(url, UriKind.Relative), ct));
+                var forecast = JsonSerializer.Serialize(parsed, Json);
                 await meter.SucceededAsync(Integration.OpenMeteo, now, ct: ct);
                 await TryAsync(() => redis.GetDatabase().StringSetAsync(cache, $"{now:O}\n{forecast}", Ttl));
                 var snapshot = await db.WeatherSnapshots.SingleOrDefaultAsync(s => s.GeoKey == key, ct);
@@ -69,16 +73,17 @@ public sealed class WeatherService(HttpClient http, IConnectionMultiplexer redis
                 }
 
                 await db.SaveChangesAsync(ct);
-                return new(key, forecast, now, Stale: false);
+                return new(key, parsed, now, Stale: false);
             }
-            catch (Exception e) when (e is HttpRequestException || (e is TaskCanceledException && !ct.IsCancellationRequested))
+            catch (Exception e) when (e is HttpRequestException || e is JsonException || e is KeyNotFoundException || e is InvalidOperationException
+                || (e is TaskCanceledException && !ct.IsCancellationRequested))
             {
                 await meter.FailedAsync(Integration.OpenMeteo, UsageGranularity.Day, day, now, e.Message, rateLimited: false, null, ct);
             }
         }
 
         var last = await db.WeatherSnapshots.AsNoTracking().SingleOrDefaultAsync(s => s.GeoKey == key, ct);
-        return last is null ? null : new(key, last.Forecast, last.FetchedAt, Stale: true);
+        return last is null ? null : new(key, Read(last.Forecast), last.FetchedAt, Stale: true);
     }
 
     /// <summary>
@@ -133,14 +138,14 @@ public sealed class WeatherService(HttpClient http, IConnectionMultiplexer redis
     public async Task<WeatherResult?> CachedAsync(double lat, double lng, CancellationToken ct)
     {
         var (_, _, key) = WeatherSnapshot.Round(lat, lng);
-        var cached = await TryAsync(() => redis.GetDatabase().StringGetAsync($"weather:{key}"));
+        var cached = await TryAsync(() => redis.GetDatabase().StringGetAsync(CacheKey(key)));
         if (cached is { HasValue: true } hit && hit.ToString().Split('\n', 2) is [var at, var body])
         {
-            return new(key, body, DateTimeOffset.Parse(at, CultureInfo.InvariantCulture), Stale: false);
+            return new(key, Read(body), DateTimeOffset.Parse(at, CultureInfo.InvariantCulture), Stale: false);
         }
 
         var last = await db.WeatherSnapshots.AsNoTracking().SingleOrDefaultAsync(s => s.GeoKey == key, ct);
-        return last is null ? null : new(key, last.Forecast, last.FetchedAt, Stale: time.GetUtcNow() - last.FetchedAt > Ttl);
+        return last is null ? null : new(key, Read(last.Forecast), last.FetchedAt, Stale: time.GetUtcNow() - last.FetchedAt > Ttl);
     }
 
     /// <summary>Redis — лише кеш: недоступний Redis не ламає погоду.</summary>

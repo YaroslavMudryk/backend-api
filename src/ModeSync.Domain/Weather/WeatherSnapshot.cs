@@ -7,7 +7,7 @@ public class WeatherSnapshot
 {
     public required string GeoKey { get; set; }
 
-    /// <summary>Відповідь Open-Meteo: <c>current</c>, <c>hourly</c>, <c>daily</c>.</summary>
+    /// <summary>Прогноз у форматі ModeSync (<see cref="Weather.Forecast"/>), JSON.</summary>
     public required string Forecast { get; set; }
 
     public DateTimeOffset FetchedAt { get; set; }

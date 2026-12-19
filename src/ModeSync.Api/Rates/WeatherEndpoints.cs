@@ -4,11 +4,18 @@ using ModeSync.Api.Locations;
 using ModeSync.Application;
 using ModeSync.Domain.Locations;
 using ModeSync.Infrastructure.Persistence;
+using ModeSync.Domain.Weather;
 using ModeSync.Infrastructure.Weather;
 
 namespace ModeSync.Api.Rates;
 
-public sealed record WeatherResponse(string GeoKey, DateTimeOffset FetchedAt, bool Stale, JsonElement Current, JsonElement Hourly, JsonElement Daily, JsonElement Units, object Attribution);
+/// <summary>
+/// Погода у форматі ModeSync, незалежному від постачальника: температура в °C, вітер у м/с, опади в мм, імовірності в %;
+/// <c>condition</c> — власний словник станів погоди.
+/// </summary>
+public sealed record WeatherResponse(string GeoKey, DateTimeOffset FetchedAt, bool Stale, WeatherNow Current, List<WeatherHour> Hourly, List<WeatherDay> Daily, WeatherAttribution Attribution);
+
+public sealed record WeatherAttribution(string Name, string Url);
 
 public static class WeatherEndpoints
 {
@@ -38,11 +45,7 @@ public static class WeatherEndpoints
         return From(result);
     }
 
-    public static WeatherResponse From(WeatherResult result)
-    {
-        var json = JsonElement.Parse(result.Forecast);
-        JsonElement Part(string name) => json.TryGetProperty(name, out var value) ? value : default;
-        return new(result.GeoKey, result.FetchedAt, result.Stale, Part("current"), Part("hourly"), Part("daily"), Part("current_units"),
-            new { name = WeatherService.Attribution, url = WeatherService.AttributionUrl });
-    }
+    public static WeatherResponse From(WeatherResult result) =>
+        new(result.GeoKey, result.FetchedAt, result.Stale, result.Forecast.Current, result.Forecast.Hourly, result.Forecast.Daily,
+            new(WeatherService.Attribution, WeatherService.AttributionUrl));
 }

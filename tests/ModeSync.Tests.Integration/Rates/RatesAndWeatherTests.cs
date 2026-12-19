@@ -8,6 +8,7 @@ using ModeSync.Domain.Rates;
 using ModeSync.Domain.Users;
 using ModeSync.Infrastructure.Persistence;
 using ModeSync.Infrastructure.Rates;
+using ModeSync.Domain.Weather;
 using ModeSync.Infrastructure.Weather;
 using ModeSync.Jobs;
 using ModeSync.Tests.Integration.Api;
@@ -28,7 +29,7 @@ public sealed class RatesAndWeatherTests(Containers containers)
         using var handler = new Handler(_ =>
         {
             calls++;
-            return fail ? new(HttpStatusCode.ServiceUnavailable) : Json("""{"current":{"temperature_2m":-1.5,"weather_code":3},"hourly":{},"daily":{}}""");
+            return fail ? new(HttpStatusCode.ServiceUnavailable) : Json("""{"utc_offset_seconds":7200,"current":{"temperature_2m":-1.5,"weather_code":3},"hourly":{},"daily":{}}""");
         });
         await using var node = await JobNode.StartAsync(containers, Db("weather"), services: s => s.AddHttpClient<WeatherService>().ConfigurePrimaryHttpMessageHandler(() => handler));
         var lat = 44 + Random.Shared.Next(0, 120) * 0.05; // центр клітинки: +0,01 лишається в ній же
@@ -44,7 +45,7 @@ public sealed class RatesAndWeatherTests(Containers containers)
         fail = true;
         var stale = await WeatherAsync(node, 0.01, 0.01);
         Assert.True(stale!.Stale);
-        Assert.Contains("-1.5", stale.Forecast, StringComparison.Ordinal);
+        Assert.Equal((-1.5, WeatherCondition.Cloudy), (stale.Forecast.Current.Temperature, stale.Forecast.Current.Condition));
     }
 
     [Fact]
