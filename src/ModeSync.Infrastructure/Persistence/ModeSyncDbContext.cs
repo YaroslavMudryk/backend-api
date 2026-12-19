@@ -16,6 +16,7 @@ using ModeSync.Domain.Jobs;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Power;
 using ModeSync.Domain.Rates;
+using ModeSync.Domain.History;
 using ModeSync.Domain.Sync;
 using ModeSync.Domain.Tasks;
 using ModeSync.Domain.Users;
@@ -188,6 +189,10 @@ public class ModeSyncDbContext(DbContextOptions options, CurrentUser currentUser
     public DbSet<WeatherSnapshot> WeatherSnapshots => Set<WeatherSnapshot>();
 
     public DbSet<AirAlertEvent> AirAlertEvents => Set<AirAlertEvent>();
+
+    public DbSet<AirAlertPeriod> AirAlertPeriods => Set<AirAlertPeriod>();
+
+    public DbSet<PowerStateChange> PowerStateChanges => Set<PowerStateChange>();
 
     public DbSet<IntegrationUsage> IntegrationUsages => Set<IntegrationUsage>();
 

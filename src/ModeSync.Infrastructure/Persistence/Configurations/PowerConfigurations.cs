@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ModeSync.Domain.Alerts;
+using ModeSync.Domain.History;
 using ModeSync.Domain.Integrations;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Power;
@@ -135,6 +136,26 @@ internal sealed class AirAlertEventConfiguration : IEntityTypeConfiguration<AirA
     {
         builder.Property(e => e.Kind).HasMaxLength(20);
         builder.HasIndex(e => new { e.RegionUid, e.CreatedAt });
+    }
+}
+
+internal sealed class AirAlertPeriodConfiguration : IEntityTypeConfiguration<AirAlertPeriod>
+{
+    public void Configure(EntityTypeBuilder<AirAlertPeriod> builder)
+    {
+        builder.Property(p => p.Level).HasMaxLength(20);
+        builder.HasIndex(p => new { p.RegionUid, p.StartedAt });
+    }
+}
+
+internal sealed class PowerStateChangeConfiguration : IEntityTypeConfiguration<PowerStateChange>
+{
+    public void Configure(EntityTypeBuilder<PowerStateChange> builder)
+    {
+        builder.Property(c => c.State).HasMaxLength(20);
+        builder.Property(c => c.Source).HasMaxLength(20);
+        builder.HasOne<Location>().WithMany().HasForeignKey(c => c.LocationId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(c => new { c.LocationId, c.StartedAt });
     }
 }
 

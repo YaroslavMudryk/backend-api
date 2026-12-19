@@ -25,6 +25,7 @@ using ModeSync.Api.Users;
 using ModeSync.Api.Errors;
 using ModeSync.Api.Health;
 using ModeSync.Api.Localization;
+using ModeSync.Api.History;
 using ModeSync.Api.Home;
 using ModeSync.Api.DataImport;
 using ModeSync.Api.Locations;
@@ -184,6 +185,7 @@ public class Program
         api.MapUserSearchEndpoints();
         api.MapPowerEndpoints();
         api.MapPowerSourceEndpoints();
+        api.MapHistoryEndpoints();
         api.MapAlertEndpoints();
         api.MapRateEndpoints();
         api.MapWeatherEndpoints();

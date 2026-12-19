@@ -54,6 +54,12 @@ public sealed class AirAlertTests(Containers containers) : IDisposable
         Assert.Equal(AlertState.AirAlert, await node.DbAsync(db => db.Locations.Where(l => l.Id == location).Select(l => l.CurrentAlertState).SingleAsync(Ct)));
         Assert.Equal([AlertState.YellowAlert, AlertState.AirAlert],
             await node.DbAsync(db => db.AirAlertEvents.OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).Select(e => e.Kind).ToListAsync(Ct)));
+
+        fake.Set(Lviv, 'N');
+        await PollAsync(node);
+        var periods = await node.DbAsync(db => db.AirAlertPeriods.Where(p => p.RegionUid == Lviv).OrderBy(p => p.StartedAt).ThenBy(p => p.Id).ToListAsync(Ct));
+        Assert.Equal([AlertState.YellowAlert, AlertState.AirAlert], periods.Select(p => p.Level));
+        Assert.All(periods, p => Assert.NotNull(p.EndedAt));
     }
 
     [Fact]

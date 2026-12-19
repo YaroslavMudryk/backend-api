@@ -18,7 +18,7 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "0043_PowerScheduleFallback";
+    public override string LastMigrationId => "0044_HistoryPeriods";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -880,6 +880,78 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_reactions_location_id_created_at");
 
                 b.ToTable("reactions");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.History.AirAlertPeriod", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("EndedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("ended_at");
+
+                b.Property<string>("Level")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("level");
+
+                b.Property<int>("RegionUid")
+                    .HasColumnType("integer")
+                    .HasColumnName("region_uid");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_air_alert_periods");
+
+                b.HasIndex("RegionUid", "StartedAt")
+                    .HasDatabaseName("ix_air_alert_periods_region_uid_started_at");
+
+                b.ToTable("air_alert_periods");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.History.PowerStateChange", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("EndedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("ended_at");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("source");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("state");
+
+                b.HasKey("Id")
+                    .HasName("pk_power_state_changes");
+
+                b.HasIndex("LocationId", "StartedAt")
+                    .HasDatabaseName("ix_power_state_changes_location_id_started_at");
+
+                b.ToTable("power_state_changes");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Integrations.AdminAlertThrottle", b =>
@@ -6898,6 +6970,16 @@ partial class ModeSyncDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_reactions_users_user_id");
+            });
+
+        modelBuilder.Entity("ModeSync.Domain.History.PowerStateChange", b =>
+            {
+                b.HasOne("ModeSync.Domain.Locations.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_power_state_changes_locations_location_id");
             });
 
         modelBuilder.Entity("ModeSync.Domain.Locations.Location", b =>

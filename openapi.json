@@ -3310,6 +3310,100 @@
         ]
       }
     },
+    "/locations/{id}/history/power": {
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PowerHistoryResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/locations/{id}/history/alerts": {
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertHistoryResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/alerts/regions": {
       "get": {
         "tags": [
@@ -10523,6 +10617,89 @@
           }
         }
       },
+      "AlertHistoryPeriod": {
+        "required": [
+          "started_at",
+          "ended_at",
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "level": {
+            "$ref": "#/components/schemas/AlertState"
+          }
+        }
+      },
+      "AlertHistoryResponse": {
+        "required": [
+          "region_set",
+          "summary",
+          "red_count",
+          "yellow_count",
+          "days",
+          "hours",
+          "periods"
+        ],
+        "type": "object",
+        "properties": {
+          "region_set": {
+            "type": "boolean"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/HistorySummary"
+          },
+          "red_count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "yellow_count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryDay"
+            }
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertHistoryPeriod"
+            }
+          }
+        }
+      },
       "AlertRegionKind": {
         "enum": [
           "OBLAST",
@@ -12012,6 +12189,14 @@
           "READY",
           "EXPIRED",
           "FAILED"
+        ]
+      },
+      "DataStatus": {
+        "enum": [
+          "NOT_CONFIGURED",
+          "LOADING",
+          "READY",
+          "UNAVAILABLE"
         ]
       },
       "DateFormat": {
@@ -13591,6 +13776,88 @@
           }
         }
       },
+      "HistoryDay": {
+        "required": [
+          "date",
+          "minutes",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "HistorySummary": {
+        "required": [
+          "count",
+          "minutes",
+          "share",
+          "longest_minutes",
+          "average_minutes"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "share": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "longest_minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "average_minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "HomeItem": {
         "required": [
           "kind",
@@ -13664,7 +13931,9 @@
           "tasks_overdue",
           "whats_new",
           "priority_class",
-          "sort_key"
+          "sort_key",
+          "power_status",
+          "alert_status"
         ],
         "type": "object",
         "properties": {
@@ -13753,6 +14022,12 @@
               "string"
             ],
             "format": "int64"
+          },
+          "power_status": {
+            "$ref": "#/components/schemas/DataStatus"
+          },
+          "alert_status": {
+            "$ref": "#/components/schemas/DataStatus"
           }
         }
       },
@@ -13836,6 +14111,7 @@
           "locations",
           "attention",
           "weather",
+          "weather_status",
           "rates",
           "power_tomorrow",
           "timeline",
@@ -13922,6 +14198,9 @@
                 "$ref": "#/components/schemas/WeatherResponse"
               }
             ]
+          },
+          "weather_status": {
+            "$ref": "#/components/schemas/DataStatus"
           },
           "rates": {
             "type": "array",
@@ -16487,6 +16766,73 @@
           "OPEN",
           "CLOSED"
         ]
+      },
+      "PowerChangeSource": {
+        "enum": [
+          "SCHEDULE",
+          "MANUAL"
+        ]
+      },
+      "PowerHistoryPeriod": {
+        "required": [
+          "started_at",
+          "ended_at",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "source": {
+            "$ref": "#/components/schemas/PowerChangeSource"
+          }
+        }
+      },
+      "PowerHistoryResponse": {
+        "required": [
+          "summary",
+          "days",
+          "hours",
+          "periods"
+        ],
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/HistorySummary"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryDay"
+            }
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PowerHistoryPeriod"
+            }
+          }
+        }
       },
       "PowerQueueResponse": {
         "required": [
@@ -21237,6 +21583,9 @@
     },
     {
       "name": "Expenses"
+    },
+    {
+      "name": "History"
     },
     {
       "name": "Home"

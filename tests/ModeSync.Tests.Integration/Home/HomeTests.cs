@@ -62,6 +62,29 @@ public sealed class HomeTests(Containers containers) : IDisposable
     }
 
     [Fact]
+    public async Task Data_status_tells_not_configured_from_loading_and_ready()
+    {
+        var (me, _) = await UserAsync("status");
+        var flat = await LocationAsync(me, "Квартира");
+        var home = await me.GetFromJsonAsync<JsonElement>("/home", Ct);
+        var card = home.GetProperty("active");
+        Assert.Equal(("NOT_CONFIGURED", "NOT_CONFIGURED", "NOT_CONFIGURED"),
+            (card.GetProperty("power_status").GetString(), card.GetProperty("alert_status").GetString(), home.GetProperty("weather_status").GetString()));
+
+        await DbAsync(db => db.Locations.Where(l => l.Id == flat).ExecuteUpdateAsync(s => s.SetProperty(l => l.RegionId, "27"), Ct));
+        home = await me.GetFromJsonAsync<JsonElement>("/home", Ct);
+        Assert.Equal("LOADING", home.GetProperty("active").GetProperty("alert_status").GetString());
+
+        await DbAsync(async db =>
+        {
+            db.AirAlertRegions.Add(new AirAlertRegion { Uid = 27, State = AlertState.Clear, NotifiedState = AlertState.Clear, ChangedAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync(Ct);
+        });
+        home = await me.GetFromJsonAsync<JsonElement>("/home", Ct);
+        Assert.Equal("READY", home.GetProperty("active").GetProperty("alert_status").GetString());
+    }
+
+    [Fact]
     public async Task Tasks_that_need_power_move_to_unavailable_without_power()
     {
         var (me, _) = await UserAsync("power");

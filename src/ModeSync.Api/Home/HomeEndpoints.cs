@@ -27,6 +27,18 @@ public sealed record HomeItem(string Kind, Guid? LocationId, string PriorityClas
 
 public sealed record HomeTask(TaskResponse Task, string PriorityClass, string Reason, long SortKey, bool Available);
 
+/// <summary>
+/// Стан даних блоку (світло, тривоги, погода): <c>NOT_CONFIGURED</c> — не налаштовано; <c>LOADING</c> — налаштовано, перші дані ще не прийшли;
+/// <c>READY</c> — синхронізовано; <c>UNAVAILABLE</c> — джерело не відповідає.
+/// </summary>
+public enum DataStatus
+{
+    NotConfigured,
+    Loading,
+    Ready,
+    Unavailable,
+}
+
 public sealed record HomeLocationCard(
     Guid Id,
     string Name,
@@ -43,7 +55,9 @@ public sealed record HomeLocationCard(
     int TasksOverdue,
     int WhatsNew,
     string PriorityClass,
-    long SortKey);
+    long SortKey,
+    DataStatus PowerStatus,
+    DataStatus AlertStatus);
 
 public sealed record HomeRate(string Currency, FxSource Source, DateOnly RateDate, decimal? Official, decimal? Buy, decimal? Sell, decimal? Cross);
 
@@ -62,6 +76,7 @@ public sealed record HomeResponse(
     IReadOnlyList<HomeLocationCard> Locations,
     IReadOnlyList<HomeItem> Attention,
     WeatherResponse? Weather,
+    DataStatus WeatherStatus,
     IReadOnlyList<HomeRate> Rates,
     HomeTomorrowPower? PowerTomorrow,
     IReadOnlyList<TimelineItem> Timeline,
@@ -136,7 +151,9 @@ public static class HomeEndpoints
         }).OrderBy(t => t.SortKey).ToList();
 
         var unseen = await WhatsNewEndpoints.UnseenAsync(db, me.UserId!.Value, now, ct);
-        var cards = members.Select(m => Card(m, m == active, power[m.LocationId], tasks, unseen.GetValueOrDefault(m.LocationId), now)).ToList();
+        var uids = members.Select(m => AirAlertRules.Uid(m.Location.RegionId)).OfType<int>().Distinct().ToList();
+        var seenRegions = uids.Count == 0 ? [] : (await db.AirAlertRegions.Where(r => uids.Contains(r.Uid)).Select(r => r.Uid).ToListAsync(ct)).ToHashSet();
+        var cards = members.Select(m => Card(m, m == active, power[m.LocationId], tasks, unseen.GetValueOrDefault(m.LocationId), seenRegions, now)).ToList();
         var ordered = cards.OrderBy(c => c.SortKey).ToList();
 
         var weatherResult = active?.Location is { GeoLat: { } lat, GeoLng: { } lng } ? await weather.CachedAsync(lat, lng, ct) : null;
@@ -167,6 +184,7 @@ public static class HomeEndpoints
             view == HomeView.All ? ordered : [],
             attention,
             weatherResult is null ? null : WeatherEndpoints.From(weatherResult),
+            active?.Location.GeoLat is null ? DataStatus.NotConfigured : weatherResult is null ? DataStatus.Loading : DataStatus.Ready,
             rates,
             active is null ? null : new HomeTomorrowPower(active.LocationId, power[active.LocationId].Tomorrow?.Status, power[active.LocationId].Tomorrow?.Intervals ?? []),
             timeline,
@@ -174,7 +192,8 @@ public static class HomeEndpoints
     }
 
     /// <summary>Картки: активна → з P0/P1 → закріплені в порядку користувача → решта.</summary>
-    private static HomeLocationCard Card(LocationMember m, bool isActive, LocationPower power, List<TaskResponse> tasks, int whatsNew, DateTimeOffset now)
+    private static HomeLocationCard Card(
+        LocationMember m, bool isActive, LocationPower power, List<TaskResponse> tasks, int whatsNew, HashSet<int> seenRegions, DateTimeOffset now)
     {
         var l = m.Location;
         var own = tasks.Where(t => t.LocationId == l.Id).ToList();
@@ -185,7 +204,9 @@ public static class HomeEndpoints
         var group = isActive ? 0 : critical || soon ? 1 : m.IsPinned ? 2 : 3;
         return new HomeLocationCard(
             l.Id, l.Name, m.Color, m.Icon, isActive, m.HomeMode, m.IsPinned, l.CurrentPowerState, power.NextAt, power.NextState, l.CurrentAlertState,
-            own.Count, own.Count(t => t.IsOverdue), whatsNew, priority, group * 1_000_000L + m.SortOrder);
+            own.Count, own.Count(t => t.IsOverdue), whatsNew, priority, group * 1_000_000L + m.SortOrder,
+            l.PowerSourceId is null ? DataStatus.NotConfigured : l.PowerScheduleUnavailable ? DataStatus.Unavailable : power.Today is null ? DataStatus.Loading : DataStatus.Ready,
+            AirAlertRules.Uid(l.RegionId) is not { } uid ? DataStatus.NotConfigured : seenRegions.Contains(uid) ? DataStatus.Ready : DataStatus.Loading);
     }
 
     private sealed record LocationPower(PowerScheduleDay? Today, PowerScheduleDay? Tomorrow, DateTimeOffset? NextAt, PowerState? NextState);

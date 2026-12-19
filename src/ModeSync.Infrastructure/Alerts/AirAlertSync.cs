@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ModeSync.Domain.Alerts;
+using ModeSync.Domain.History;
 using ModeSync.Domain.Integrations;
 using ModeSync.Domain.Notifications;
 using ModeSync.Infrastructure.Integrations;
@@ -103,6 +104,20 @@ public sealed class AirAlertSync(HttpClient http, IOptions<AlertsInUaOptions> op
         return (last is null || time.GetUtcNow() - last > TimeSpan.FromSeconds(options.Value.StaleAfterSeconds), last);
     }
 
+    /// <summary>Історія тривог: закрити відкритий період регіону й відкрити новий, якщо тривога (червона чи жовта) триває.</summary>
+    private async Task RecordAsync(int uid, AlertState state, DateTimeOffset now, CancellationToken ct)
+    {
+        foreach (var open in await db.AirAlertPeriods.Where(p => p.RegionUid == uid && p.EndedAt == null).ToListAsync(ct))
+        {
+            open.EndedAt = now;
+        }
+
+        if (AirAlertRules.IsActive(state))
+        {
+            db.AirAlertPeriods.Add(new AirAlertPeriod { RegionUid = uid, Level = state, StartedAt = now });
+        }
+    }
+
     private async Task<HashSet<int>> WatchedAsync(CancellationToken ct) =>
         (await db.Locations.Where(l => l.RegionId != null).Select(l => l.RegionId).Distinct().ToListAsync(ct))
             .Select(AirAlertRules.Uid).OfType<int>().ToHashSet();
@@ -159,10 +174,18 @@ public sealed class AirAlertSync(HttpClient http, IOptions<AlertsInUaOptions> op
             if (!regions.TryGetValue(uid, out var region))
             {
                 db.AirAlertRegions.Add(new AirAlertRegion { Uid = uid, State = seen, NotifiedState = seen, ChangedAt = now });
+                await RecordAsync(uid, seen, now, ct);
                 continue;
             }
 
-            if (AirAlertRules.Step(region, seen, now) is { } kind)
+            var before = region.State;
+            var step = AirAlertRules.Step(region, seen, now);
+            if (region.State != before)
+            {
+                await RecordAsync(uid, region.State, now, ct);
+            }
+
+            if (step is { } kind)
             {
                 db.AirAlertEvents.Add(new AirAlertEvent { RegionUid = uid, Kind = kind, CreatedAt = now });
                 fired.Add((uid, kind));

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using ModeSync.Api.Locations;
 using ModeSync.Application;
+using ModeSync.Domain.History;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Power;
 using ModeSync.Domain.Tasks;
@@ -154,6 +155,11 @@ public static class PowerSourceEndpoints
         location.CurrentPowerState = state;
         location.PowerStateChangedAt = now;
         location.PowerStateManualUntil = request.Until;
+        if (previous != state)
+        {
+            await PowerHistory.RecordAsync(db, location, PowerChangeSource.Manual, now, ct);
+        }
+
         await db.SaveChangesAsync(ct);
         await PowerNotifications.StateAsync(db, location, previous, me.UserId, now, ct);
         return Results.Ok(new { power_state = location.CurrentPowerState, power_state_manual_until = location.PowerStateManualUntil });

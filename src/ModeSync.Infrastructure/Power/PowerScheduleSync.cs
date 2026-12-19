@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using ModeSync.Domain.History;
 using ModeSync.Domain.Locations;
 using ModeSync.Domain.Power;
 using ModeSync.Domain.Tasks;
@@ -196,6 +197,7 @@ public sealed class PowerScheduleSync(ModeSyncDbContext db, AlertsEnergyClient c
                 changed.Add((location, location.CurrentPowerState));
                 location.CurrentPowerState = state.At(minute);
                 location.PowerStateChangedAt = now;
+                await PowerHistory.RecordAsync(db, location, PowerChangeSource.Schedule, now, ct);
             }
         }
 
